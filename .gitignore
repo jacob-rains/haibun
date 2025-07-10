@@ -1,0 +1,7 @@
+/.zig-cache/
+/zig-out/
+/patches/healed/
+/output/
+
+# Leave this in here for older zig versions
+/zig-cache/
