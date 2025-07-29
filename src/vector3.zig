@@ -1,4 +1,5 @@
 const std = @import("std");
+const testing = std.testing;
 
 pub fn Vector3(comptime T: type) type {
     return struct {
@@ -12,6 +13,14 @@ pub fn Vector3(comptime T: type) type {
             self.x = other.x;
             self.y = other.y;
             self.z = other.z;
+        }
+
+        pub fn equals(self: Self, other: Vector3(T)) bool {
+            return (self.x == other.x) and (self.y == other.y) and (self.z == other.z);
+        }
+
+        pub fn print(self: Self) void {
+            std.debug.print("[{}, {}, {}]", .{ self.x, self.y, self.z });
         }
     };
 }
@@ -64,4 +73,113 @@ pub fn div(comptime T: type, point_1: Vector3(T), point_2: Vector3(T)) Vector3(T
     };
 }
 
-// TODO: Write tests
+test "test_dot" {
+    std.debug.print("\n", .{});
+    const dtype = f64;
+    const vector_1 = Vector3(dtype){
+        .x = 1.6870386533389385,
+        .y = -0.2848695108977957,
+        .z = 0.02286787292340557,
+    };
+    const vector_2 = Vector3(dtype){
+        .x = 0.0718889345788765,
+        .y = -0.14887565740209557,
+        .z = -0.9691997481193391,
+    };
+    const result: dtype = 0.1415260104132519;
+
+    try testing.expect(result == dot(dtype, vector_1, vector_2));
+}
+
+test "test_add" {
+    std.debug.print("\n", .{});
+    const dtype = f64;
+    const vector_1 = Vector3(dtype){
+        .x = 1.6870386533389385,
+        .y = -0.2848695108977957,
+        .z = 0.02286787292340557,
+    };
+    const vector_2 = Vector3(dtype){
+        .x = 0.0718889345788765,
+        .y = -0.14887565740209557,
+        .z = -0.9691997481193391,
+    };
+    const true_sum = Vector3(dtype){
+        .x = 1.758927587917815,
+        .y = -0.4337451682998913,
+        .z = -0.9463318751959335,
+    };
+    const pred_sum = add(dtype, vector_1, vector_2);
+    errdefer pred_sum.print();
+
+    try testing.expect(true_sum.equals(pred_sum));
+}
+
+test "test_sub" {
+    std.debug.print("\n", .{});
+    const dtype = f64;
+    const vector_1 = Vector3(dtype){
+        .x = 1.6870386533389385,
+        .y = -0.2848695108977957,
+        .z = 0.02286787292340557,
+    };
+    const vector_2 = Vector3(dtype){
+        .x = 0.0718889345788765,
+        .y = -0.14887565740209557,
+        .z = -0.9691997481193391,
+    };
+    const true_diff = Vector3(dtype){
+        .x = 1.615149718760062,
+        .y = -0.13599385349570015,
+        .z = 0.9920676210427446,
+    };
+    const pred_diff = sub(dtype, vector_1, vector_2);
+
+    try testing.expect(true_diff.equals(pred_diff));
+}
+
+test "test_mul" {
+    std.debug.print("\n", .{});
+    const dtype = f64;
+    const vector_1 = Vector3(dtype){
+        .x = 1.6870386533389385,
+        .y = -0.2848695108977957,
+        .z = 0.02286787292340557,
+    };
+    const vector_2 = Vector3(dtype){
+        .x = 0.0718889345788765,
+        .y = -0.14887565740209557,
+        .z = -0.9691997481193391,
+    };
+    const true_prod = Vector3(dtype){
+        .x = 0.12127941138191888,
+        .y = 0.04241013570872277,
+        .z = -0.022163536677389737,
+    };
+    const pred_prod = mul(dtype, vector_1, vector_2);
+
+    try testing.expect(true_prod.equals(pred_prod));
+}
+
+test "test_div" {
+    std.debug.print("\n", .{});
+    const dtype = f64;
+    const vector_1 = Vector3(dtype){
+        .x = 1.6870386533389385,
+        .y = -0.2848695108977957,
+        .z = 0.02286787292340557,
+    };
+    const vector_2 = Vector3(dtype){
+        .x = 0.0718889345788765,
+        .y = -0.14887565740209557,
+        .z = -0.9691997481193391,
+    };
+    const true_quot = Vector3(dtype){
+        .x = 23.467292473056762,
+        .y = 1.913472732002095,
+        .z = -0.023594592309561572,
+    };
+    const pred_quot = div(dtype, vector_1, vector_2);
+
+    try testing.expect(true_quot.equals(pred_quot));
+}
