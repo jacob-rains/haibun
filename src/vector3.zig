@@ -8,7 +8,7 @@ pub fn Vector3(comptime T: type) type {
         y: T,
         z: T,
 
-        fn copy(self: *Self, other: Vector3(T)) void {
+        pub fn copy(self: *Self, other: Vector3(T)) void {
             self.x = other.x;
             self.y = other.y;
             self.z = other.z;
@@ -65,4 +65,3 @@ pub fn div(comptime T: type, point_1: Vector3(T), point_2: Vector3(T)) Vector3(T
 }
 
 // TODO: Write tests
-
