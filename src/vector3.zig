@@ -64,3 +64,5 @@ pub fn div(comptime T: type, point_1: Vector3(T), point_2: Vector3(T)) Vector3(T
     };
 }
 
+// TODO: Write tests
+
