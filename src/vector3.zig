@@ -41,6 +41,10 @@ pub fn norm2(comptime T: type, vector: Vector3(T)) T {
     return dot(T, vector, vector);
 }
 
+pub fn norm(comptime T: type, vector: Vector3(T)) T {
+    return @sqrt(norm2(T, vector));
+}
+
 pub fn add(comptime T: type, point_1: Vector3(T), point_2: Vector3(T)) Vector3(T) {
     return Vector3(T){
         .x = point_1.x + point_2.x,
@@ -74,6 +78,7 @@ pub fn div(comptime T: type, point_1: Vector3(T), point_2: Vector3(T)) Vector3(T
 }
 
 test "test_equals" {
+    std.debug.print("\n", .{});
     const dtype = f64;
     const vector_1 = Vector3(dtype){
         .x = 23.467292473056762,
@@ -113,6 +118,21 @@ test "test_dot" {
     const result: dtype = 0.1415260104132519;
 
     try testing.expect(result == dot(dtype, vector_1, vector_2));
+}
+
+test "test_norms" {
+    std.debug.print("\n", .{});
+    const dtype = f64;
+    const vector = Vector3(dtype){
+        .x = 1.6870386533389385,
+        .y = -0.2848695108977957,
+        .z = 0.02286787292340557,
+    };
+
+    const true_norm2: dtype = 2.92777299571085;
+    const true_norm: dtype = 1.7110736383074954;
+    try testing.expect(true_norm2 == norm2(dtype, vector));
+    try testing.expect(true_norm == norm(dtype, vector));
 }
 
 test "test_add" {
