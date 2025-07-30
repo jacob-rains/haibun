@@ -37,14 +37,13 @@ pub fn dot(comptime T: type, vector_1: Vector3(T), vector_2: Vector3(T)) T {
     return vector_1.x * vector_2.x + vector_1.y * vector_2.y + vector_1.z * vector_2.z;
 }
 
-// Point
-// cross(const Point p1, const Point p2) {
-//     return Point(
-//         p1.y * p2.z - p1.z * p2.y,
-//         p1.z * p2.x - p1.x * p2.z,
-//         p1.x * p2.y - p1.y * p2.x
-//     );
-// }
+pub fn cross(comptime T: type, vector_1: Vector3(T), vector_2: Vector3(T)) Vector3(T) {
+    return Vector3(T){
+        .x = vector_1.y * vector_2.z - vector_1.z * vector_2.y,
+        .y = vector_1.z * vector_2.x - vector_1.x * vector_2.z,
+        .z = vector_1.x * vector_2.y - vector_1.y * vector_2.x,
+    };
+}
 
 pub fn norm2(comptime T: type, vector: Vector3(T)) T {
     return dot(T, vector, vector);
@@ -142,6 +141,28 @@ test "test_norms" {
     const true_norm: dtype = 1.7110736383074954;
     try testing.expect(true_norm2 == norm2(dtype, vector));
     try testing.expect(true_norm == norm(dtype, vector));
+}
+
+test "test_cross" {
+    std.debug.print("\n", .{});
+    const dtype = f64;
+    const vector_1 = Vector3(dtype){
+        .x = 23.467292473056762,
+        .y = 1.913472732002095,
+        .z = -0.023594592309561572,
+    };
+    const vector_2 = Vector3(dtype){
+        .x = 1.6870386533389385,
+        .y = -0.2848695108977957,
+        .z = 0.02286787292340557,
+    };
+
+    const true_cross = Vector3(dtype){
+        .x = 0.037035671306767895,
+        .y = -0.5764520513662582,
+        .z = -9.913218589892796,
+    };
+    try testing.expect(true_cross.equals(cross(dtype, vector_1, vector_2)));
 }
 
 test "test_add" {
