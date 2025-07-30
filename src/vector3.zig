@@ -73,6 +73,30 @@ pub fn div(comptime T: type, point_1: Vector3(T), point_2: Vector3(T)) Vector3(T
     };
 }
 
+test "test_equals" {
+    const dtype = f64;
+    const vector_1 = Vector3(dtype){
+        .x = 23.467292473056762,
+        .y = 1.913472732002095,
+        .z = -0.023594592309561572,
+    };
+
+    const vector_1_copy = Vector3(dtype){
+        .x = 23.467292473056762,
+        .y = 1.913472732002095,
+        .z = -0.023594592309561572,
+    };
+
+    const not_vector_1 = Vector3(dtype){
+        .x = 23.467292473156762,
+        .y = 1.913472732002095,
+        .z = -0.023594592309561572,
+    };
+
+    try testing.expect(vector_1.equals(vector_1_copy));
+    try testing.expect(!vector_1.equals(not_vector_1));
+}
+
 test "test_dot" {
     std.debug.print("\n", .{});
     const dtype = f64;
