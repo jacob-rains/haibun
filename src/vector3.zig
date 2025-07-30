@@ -37,6 +37,15 @@ pub fn dot(comptime T: type, vector_1: Vector3(T), vector_2: Vector3(T)) T {
     return vector_1.x * vector_2.x + vector_1.y * vector_2.y + vector_1.z * vector_2.z;
 }
 
+// Point
+// cross(const Point p1, const Point p2) {
+//     return Point(
+//         p1.y * p2.z - p1.z * p2.y,
+//         p1.z * p2.x - p1.x * p2.z,
+//         p1.x * p2.y - p1.y * p2.x
+//     );
+// }
+
 pub fn norm2(comptime T: type, vector: Vector3(T)) T {
     return dot(T, vector, vector);
 }
