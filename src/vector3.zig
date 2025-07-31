@@ -53,6 +53,13 @@ pub fn norm(comptime T: type, vector: Vector3(T)) T {
     return @sqrt(norm2(T, vector));
 }
 
+pub fn normalize(comptime T: type, vector: *Vector3(T)) void {
+    const vector_norm = norm(T, vector.*);
+    vector.x /= vector_norm;
+    vector.y /= vector_norm;
+    vector.z /= vector_norm;
+}
+
 pub fn add(comptime T: type, point_1: Vector3(T), point_2: Vector3(T)) Vector3(T) {
     return Vector3(T){
         .x = point_1.x + point_2.x,
@@ -131,16 +138,23 @@ test "test_dot" {
 test "test_norms" {
     std.debug.print("\n", .{});
     const dtype = f64;
-    const vector = Vector3(dtype){
+    var vector = Vector3(dtype){
         .x = 1.6870386533389385,
         .y = -0.2848695108977957,
         .z = 0.02286787292340557,
+    };
+    const normalized_vector = Vector3(dtype){
+        .x = 0.9859532725941994,
+        .y = -0.16648582768160333,
+        .z = 0.013364634000220631,
     };
 
     const true_norm2: dtype = 2.92777299571085;
     const true_norm: dtype = 1.7110736383074954;
     try testing.expect(true_norm2 == norm2(dtype, vector));
     try testing.expect(true_norm == norm(dtype, vector));
+    normalize(dtype, &vector);
+    try testing.expect(normalized_vector.equals(vector));
 }
 
 test "test_cross" {
