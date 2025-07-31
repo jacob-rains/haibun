@@ -1,6 +1,7 @@
 const std = @import("std");
 const testing = std.testing;
 
+/// 3-D vector struct
 pub fn Vector3(comptime T: type) type {
     return struct {
         const Self = @This();
@@ -9,22 +10,26 @@ pub fn Vector3(comptime T: type) type {
         y: T,
         z: T,
 
+        /// Set own coordinates equal to the values of other
         pub fn copy(self: *Self, other: Vector3(T)) void {
             self.x = other.x;
             self.y = other.y;
             self.z = other.z;
         }
 
+        /// True if both arguments have equal components
         pub fn equals(self: Self, other: Vector3(T)) bool {
             return (self.x == other.x) and (self.y == other.y) and (self.z == other.z);
         }
 
+        /// Print vector
         pub fn print(self: Self) void {
             std.debug.print("[{}, {}, {}]", .{ self.x, self.y, self.z });
         }
     };
 }
 
+/// Return input vector scaled by scalar
 pub fn scale(comptime T: type, scalar: T, point: Vector3(T)) Vector3(T) {
     return Vector3(T){
         .x = point.x * scalar,
@@ -33,10 +38,12 @@ pub fn scale(comptime T: type, scalar: T, point: Vector3(T)) Vector3(T) {
     };
 }
 
+/// Dot product between two vectors
 pub fn dot(comptime T: type, vector_1: Vector3(T), vector_2: Vector3(T)) T {
     return vector_1.x * vector_2.x + vector_1.y * vector_2.y + vector_1.z * vector_2.z;
 }
 
+/// Cross product between two vectors
 pub fn cross(comptime T: type, vector_1: Vector3(T), vector_2: Vector3(T)) Vector3(T) {
     return Vector3(T){
         .x = vector_1.y * vector_2.z - vector_1.z * vector_2.y,
@@ -45,14 +52,17 @@ pub fn cross(comptime T: type, vector_1: Vector3(T), vector_2: Vector3(T)) Vecto
     };
 }
 
+/// Compute the square of the norm of a vector
 pub fn norm2(comptime T: type, vector: Vector3(T)) T {
     return dot(T, vector, vector);
 }
 
+/// Compute the norm of a vector
 pub fn norm(comptime T: type, vector: Vector3(T)) T {
     return @sqrt(norm2(T, vector));
 }
 
+/// Scale a vector so it has norm 1.  Returns the original norm of the input
 pub fn normalize(comptime T: type, vector: *Vector3(T)) T {
     const vector_norm = norm(T, vector.*);
     vector.x /= vector_norm;
@@ -61,6 +71,7 @@ pub fn normalize(comptime T: type, vector: *Vector3(T)) T {
     return vector_norm;
 }
 
+/// Componentwise vector addition
 pub fn add(comptime T: type, point_1: Vector3(T), point_2: Vector3(T)) Vector3(T) {
     return Vector3(T){
         .x = point_1.x + point_2.x,
@@ -69,6 +80,7 @@ pub fn add(comptime T: type, point_1: Vector3(T), point_2: Vector3(T)) Vector3(T
     };
 }
 
+/// Componentwise vector subtraction
 pub fn sub(comptime T: type, point_1: Vector3(T), point_2: Vector3(T)) Vector3(T) {
     return Vector3(T){
         .x = point_1.x - point_2.x,
@@ -77,6 +89,7 @@ pub fn sub(comptime T: type, point_1: Vector3(T), point_2: Vector3(T)) Vector3(T
     };
 }
 
+/// Componentwise vector multiplication
 pub fn mul(comptime T: type, point_1: Vector3(T), point_2: Vector3(T)) Vector3(T) {
     return Vector3(T){
         .x = point_1.x * point_2.x,
@@ -85,6 +98,7 @@ pub fn mul(comptime T: type, point_1: Vector3(T), point_2: Vector3(T)) Vector3(T
     };
 }
 
+/// Componentwise vector division
 pub fn div(comptime T: type, point_1: Vector3(T), point_2: Vector3(T)) Vector3(T) {
     return Vector3(T){
         .x = point_1.x / point_2.x,
