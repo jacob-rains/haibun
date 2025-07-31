@@ -53,11 +53,12 @@ pub fn norm(comptime T: type, vector: Vector3(T)) T {
     return @sqrt(norm2(T, vector));
 }
 
-pub fn normalize(comptime T: type, vector: *Vector3(T)) void {
+pub fn normalize(comptime T: type, vector: *Vector3(T)) T {
     const vector_norm = norm(T, vector.*);
     vector.x /= vector_norm;
     vector.y /= vector_norm;
     vector.z /= vector_norm;
+    return vector_norm;
 }
 
 pub fn add(comptime T: type, point_1: Vector3(T), point_2: Vector3(T)) Vector3(T) {
@@ -153,7 +154,7 @@ test "test_norms" {
     const true_norm: dtype = 1.7110736383074954;
     try testing.expect(true_norm2 == norm2(dtype, vector));
     try testing.expect(true_norm == norm(dtype, vector));
-    normalize(dtype, &vector);
+    _ = normalize(dtype, &vector);
     try testing.expect(normalized_vector.equals(vector));
 }
 
