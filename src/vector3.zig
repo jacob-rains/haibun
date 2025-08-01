@@ -63,12 +63,11 @@ pub fn norm(comptime T: type, vector: Vector3(T)) T {
 }
 
 /// Scale a vector so it has norm 1.  Returns the original norm of the input
-pub fn normalize(comptime T: type, vector: *Vector3(T)) T {
+pub fn normalize(comptime T: type, vector: *Vector3(T)) void {
     const vector_norm = norm(T, vector.*);
     vector.x /= vector_norm;
     vector.y /= vector_norm;
     vector.z /= vector_norm;
-    return vector_norm;
 }
 
 /// Componentwise vector addition
@@ -168,7 +167,7 @@ test "test_norms" {
     const true_norm: dtype = 1.7110736383074954;
     try testing.expect(true_norm2 == norm2(dtype, vector));
     try testing.expect(true_norm == norm(dtype, vector));
-    _ = normalize(dtype, &vector);
+    normalize(dtype, &vector);
     try testing.expect(normalized_vector.equals(vector));
 }
 
