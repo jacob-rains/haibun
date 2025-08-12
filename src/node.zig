@@ -1,0 +1,63 @@
+const std = @import("std");
+const testing = std.testing;
+const vector3 = @import("vector3.zig");
+
+const Vector3 = vector3.Vector3;
+
+pub fn Node(comptime T: type) type {
+    return struct {
+        const Self = @This();
+
+        id: usize,
+        vector: Vector3(T),
+
+        /// True if both arguments have equal components
+        pub fn equals(self: Self, other: Node(T)) bool {
+            return (self.id == other.id) and self.vector.equals(other.vector);
+        }
+    };
+}
+
+test "test_equals" {
+    std.debug.print("\n", .{});
+    const dtype = f64;
+    const node_1 = Node(dtype){
+        .id = 0,
+        .vector = Vector3(dtype){
+            .x = 23.467292473056762,
+            .y = 1.913472732002095,
+            .z = -0.023594592309561572,
+        },
+    };
+
+    const node_1_copy = Node(dtype){
+        .id = 0,
+        .vector = Vector3(dtype){
+            .x = 23.467292473056762,
+            .y = 1.913472732002095,
+            .z = -0.023594592309561572,
+        },
+    };
+
+    const not_node_1_id = Node(dtype){
+        .id = 1,
+        .vector = Vector3(dtype){
+            .x = 23.467292473056762,
+            .y = 1.913472732002095,
+            .z = -0.023594592309561572,
+        },
+    };
+
+    const not_node_1_value = Node(dtype){
+        .id = 0,
+        .vector = Vector3(dtype){
+            .x = 23.467292473156762, // 23.467292473 -> 1 <- 56762
+            .y = 1.913472732002095,
+            .z = -0.023594592309561572,
+        },
+    };
+
+    try testing.expect(node_1.equals(node_1_copy));
+    try testing.expect(!node_1.equals(not_node_1_id));
+    try testing.expect(!node_1.equals(not_node_1_value));
+}
