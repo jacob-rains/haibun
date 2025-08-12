@@ -15,7 +15,27 @@ pub fn Node(comptime T: type) type {
         pub fn equals(self: Self, other: Node(T)) bool {
             return (self.id == other.id) and self.vector.equals(other.vector);
         }
+
+        pub fn print(self: Self) void {
+            std.debug.print("Node {}: [{}, {}, {}]", .{ self.id, self.vector.x, self.vector.y, self.vector.z });
+        }
     };
+}
+
+test "test_print" {
+    std.debug.print("\n", .{});
+    const dtype = f64;
+    const node = Node(dtype){
+        .id = 0,
+        .vector = Vector3(dtype){
+            .x = 23.467292473056762,
+            .y = 1.913472732002095,
+            .z = -0.023594592309561572,
+        },
+    };
+
+    node.print();
+    std.debug.print("\n", .{});
 }
 
 test "test_equals" {
