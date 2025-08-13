@@ -11,7 +11,7 @@ pub fn Node(comptime T: type) type {
         id: usize,
         vector: Vector3(T),
 
-        /// True if both arguments have equal components
+        /// True if both arguments have equal components and they share ID
         pub fn equals(self: Self, other: Node(T)) bool {
             return (self.id == other.id) and self.vector.equals(other.vector);
         }
