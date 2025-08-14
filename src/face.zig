@@ -8,6 +8,8 @@ const node = @import("node.zig");
 const Vector3 = vector3.Vector3;
 const Node = node.Node;
 
+pub const MissingField = error{ Area, Normal, Centroid, Nodes };
+
 pub fn Face(comptime T: type) type {
     return struct {
         const Self = @This();
@@ -32,6 +34,20 @@ pub fn Face(comptime T: type) type {
             self.nodes.deinit();
         }
 
+        pub fn compute_area(self: *Self) MissingField!void {
+            if (self.size() == 0) return MissingField.Nodes;
+            self.area = 0;
+            self.centroid = Vector3(T){
+                .x = 0,
+                .y = 0,
+                .z = 0,
+            };
+        }
+
+        pub fn size(self: Self) usize {
+            return self.nodes.items.len;
+        }
+
         // /// True if both arguments have equal components and they share ID
         // pub fn equals(self: Self, other: Node(T)) bool {
         //     return (self.id == other.id) and self.vector.equals(other.vector);
@@ -43,6 +59,54 @@ pub fn Face(comptime T: type) type {
     };
 }
 
+// Code from previous implementations
+// static fp_t
+// triangle_area_(const Point& p1, const Point& p2, const Point& p3) {
+//     return 0.5 * norm(cross(p2 - p1, p3 - p1));
+// }
+//
+// static Point
+// triangle_centroid_(const Point& p1, const Point& p2, const Point& p3) {
+//     return (p1 + p2 + p3) / 3.0;
+// }
+//
+// static Point
+// compute_center_(const Face& f) {
+//     Point result(0, 0, 0);
+//     for (idx_t point_i = 0; point_i < f.size(); point_i++) {
+//         // Less efficient, more stable
+//         result += f.get(point_i) / f.size();
+//     }
+//     return result;
+// }
+// void
+// Face::compute_centroid_and_surface_area_() {
+//     this->centroid_ = Point(0, 0, 0);
+//     this->area_ = 0;
+//     fp_t tmp_area;
+//
+//     Point center = compute_center_(*this);
+//
+//     for (idx_t point_i = 0; point_i < this->size() - 1; point_i++) {
+//         tmp_area = triangle_area_(
+//             center, this->get(point_i), this->get(point_i + 1)
+//         );
+//         this->area_ += tmp_area;
+//         this->centroid_ += tmp_area * triangle_centroid_(
+//             center, this->get(point_i), this->get(point_i + 1)
+//         );
+//     }
+//     tmp_area = triangle_area_(
+//         center, this->get(this->size() - 1), this->get(0)
+//     );
+//     this->area_ += tmp_area;
+//     this->centroid_ += tmp_area * triangle_centroid_(
+//         center, this->get(this->size() - 1), this->get(0)
+//     );
+//     this->centroid_ /= this->area_;
+// }
+
+// Tests to be implemented
 // test "test_print" {
 //     std.debug.print("\n", .{});
 //     const dtype = f64;
