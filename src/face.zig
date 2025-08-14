@@ -21,12 +21,12 @@ pub fn Face(comptime T: type) type {
         pub fn init(id: usize, allocator: Allocator) !Self {
             return Self{
                 .id = id,
-                .nodes = try ArrayList(T).init(allocator),
+                .nodes = try ArrayList(*Node(T)).init(allocator),
             };
         }
 
         pub fn deinit(self: Self) void {
-            defer self.nodes.deinit();
+            self.nodes.deinit();
         }
 
         // /// True if both arguments have equal components and they share ID
