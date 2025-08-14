@@ -10,7 +10,7 @@ const Vector3 = vector3.Vector3;
 const Node = node.Node;
 const Face = face.Face;
 
-pub const MissingField = error{ Area, Normal, Centroid, Faces };
+pub const MissingField = error{ Volume, Centroid, Faces };
 
 pub fn Element(comptime T: type) type {
     return struct {
