@@ -8,13 +8,6 @@ const node = @import("node.zig");
 const Vector3 = vector3.Vector3;
 const Node = node.Node;
 
-pub const MissingField = error{ Area, Normal, Centroid, Nodes };
-
-// Code from previous implementations
-// static fp_t
-// triangle_area_(const Point& p1, const Point& p2, const Point& p3) {
-//     return 0.5 * norm(cross(p2 - p1, p3 - p1));
-// }
 fn triangle_area(comptime T: type, v_1: Vector3(T), v_2: Vector3(T), v_3: Vector3(T)) T {
     // I explicitly saved area_vector in case I want to return it in the future
     const area_vector = vector3.cross(T, vector3.sub(T, v_2, v_1), vector3.sub(T, v_3, v_1));
@@ -24,12 +17,6 @@ fn triangle_centroid(comptime T: type, v_1: Vector3(T), v_2: Vector3(T), v_3: Ve
     return vector3.scale(T, 1 / 3.0, vector3.add(T, vector3.add(T, v_1, v_2), v_3));
 }
 
-//
-// static Point
-// triangle_centroid_(const Point& p1, const Point& p2, const Point& p3) {
-//     return (p1 + p2 + p3) / 3.0;
-// }
-//
 // static Point
 // compute_center_(const Face& f) {
 //     Point result(0, 0, 0);
@@ -39,6 +26,7 @@ fn triangle_centroid(comptime T: type, v_1: Vector3(T), v_2: Vector3(T), v_3: Ve
 //     }
 //     return result;
 // }
+pub const MissingField = error{ Area, Normal, Centroid, Nodes };
 
 pub fn Face(comptime T: type) type {
     return struct {
