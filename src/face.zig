@@ -18,21 +18,25 @@ pub fn Face(comptime T: type) type {
         centroid: Vector3(T),
         nodes: ArrayList(*Node(T)),
 
-        pub fn init(id: usize, allocator: Allocator) Self {
+        pub fn init(id: usize, allocator: Allocator) !Self {
             return Self{
                 .id = id,
                 .nodes = try ArrayList(T).init(allocator),
             };
         }
 
-        /// True if both arguments have equal components and they share ID
-        pub fn equals(self: Self, other: Node(T)) bool {
-            return (self.id == other.id) and self.vector.equals(other.vector);
+        pub fn deinit(self: Self) void {
+            defer self.nodes.deinit();
         }
 
-        pub fn print(self: Self) void {
-            std.debug.print("Node {}: [{}, {}, {}]", .{ self.id, self.vector.x, self.vector.y, self.vector.z });
-        }
+        // /// True if both arguments have equal components and they share ID
+        // pub fn equals(self: Self, other: Node(T)) bool {
+        //     return (self.id == other.id) and self.vector.equals(other.vector);
+        // }
+
+        // pub fn print(self: Self) void {
+        //     std.debug.print("Node {}: [{}, {}, {}]", .{ self.id, self.vector.x, self.vector.y, self.vector.z });
+        // }
     };
 }
 
