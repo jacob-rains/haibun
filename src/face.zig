@@ -13,14 +13,17 @@ pub fn Face(comptime T: type) type {
         const Self = @This();
 
         id: usize,
-        area: T,
-        normal: Vector3(T),
-        centroid: Vector3(T),
+        area: ?T,
+        normal: ?Vector3(T),
+        centroid: ?Vector3(T),
         nodes: ArrayList(*Node(T)),
 
         pub fn init(id: usize, allocator: Allocator) !Self {
             return Self{
                 .id = id,
+                .area = null,
+                .normal = null,
+                .centroid = null,
                 .nodes = try ArrayList(*Node(T)).init(allocator),
             };
         }
