@@ -29,6 +29,38 @@ pub fn Vector3(comptime T: type) type {
     };
 }
 
+pub fn zero(comptime T: type) Vector3(T) {
+    return Vector3(T){
+        .x = 0,
+        .y = 0,
+        .z = 0,
+    };
+}
+
+pub fn I(comptime T: type) Vector3(T) {
+    return Vector3(T){
+        .x = 1,
+        .y = 0,
+        .z = 0,
+    };
+}
+
+pub fn J(comptime T: type) Vector3(T) {
+    return Vector3(T){
+        .x = 0,
+        .y = 1,
+        .z = 0,
+    };
+}
+
+pub fn K(comptime T: type) Vector3(T) {
+    return Vector3(T){
+        .x = 0,
+        .y = 0,
+        .z = 1,
+    };
+}
+
 /// Return input vector scaled by scalar
 pub fn scale(comptime T: type, scalar: T, point: Vector3(T)) Vector3(T) {
     return Vector3(T){

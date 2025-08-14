@@ -13,19 +13,19 @@ fn triangle_area(comptime T: type, v_1: Vector3(T), v_2: Vector3(T), v_3: Vector
     const area_vector = vector3.cross(T, vector3.sub(T, v_2, v_1), vector3.sub(T, v_3, v_1));
     return 0.5 * vector3.norm(T, area_vector);
 }
+
 fn triangle_centroid(comptime T: type, v_1: Vector3(T), v_2: Vector3(T), v_3: Vector3(T)) Vector3(T) {
     return vector3.scale(T, 1 / 3.0, vector3.add(T, vector3.add(T, v_1, v_2), v_3));
 }
 
-// static Point
-// compute_center_(const Face& f) {
-//     Point result(0, 0, 0);
-//     for (idx_t point_i = 0; point_i < f.size(); point_i++) {
-//         // Less efficient, more stable
-//         result += f.get(point_i) / f.size();
-//     }
-//     return result;
-// }
+fn face_center(comptime T: type, nodes: ArrayList(*Node(T))) Vector3(T) {
+    var center: Vector3(T) = vector3.zero(T);
+    for (nodes) |node_i| {
+        center = vector3.add(T, center, vector3.scale(T, 1.0 / nodes.items.len, node_i));
+    }
+    return center;
+}
+
 pub const MissingField = error{ Area, Normal, Centroid, Nodes };
 
 pub fn Face(comptime T: type) type {
@@ -54,12 +54,10 @@ pub fn Face(comptime T: type) type {
 
         pub fn compute_area(self: *Self) MissingField!void {
             if (self.size() == 0) return MissingField.Nodes;
+            const center = face_center(T, self.nodes);
             self.area = 0;
-            self.centroid = Vector3(T){
-                .x = 0,
-                .y = 0,
-                .z = 0,
-            };
+            // TODO: Finish
+            self.centroid = center;
         }
 
         pub fn size(self: Self) usize {
