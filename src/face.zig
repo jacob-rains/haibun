@@ -15,6 +15,7 @@ const div = vector3.div;
 const scale = vector3.scale;
 const cross = vector3.cross;
 const norm = vector3.norm;
+const normalize = vector3.normalize;
 
 pub const MissingField = error{ Area, Normal, Centroid, Nodes };
 
@@ -51,32 +52,53 @@ fn face_center(comptime T: type, nodes: ArrayList(*Node(T))) MissingField!Vec3(T
     return center;
 }
 
-/// Computes the centroid of a generic face
-fn face_centroid_and_area(comptime T: type, nodes: ArrayList(*Node(T))) MissingField!struct {
+/// Computes the centroid, normal vector, and area of a face.
+fn face_centroid_normal_area(comptime T: type, nodes: ArrayList(*Node(T))) MissingField!struct {
     area: T,
+    normal: Vec3(T),
     centroid: Vec3(T),
 } {
     if (nodes.items.len < 3) return MissingField.Nodes;
     const center: Vec3(T) = try face_center(T, nodes);
-    var centroid: Vec3(T) = vector3.zero(T);
-    var area: T = 0;
+
+    // Initialize values with the values of the last sub-triangle
+    var area: T = triangle_area(
+        T,
+        center,
+        nodes.items[nodes.items.len - 1].vector,
+        nodes.items[0].vector,
+    );
+    // Compute normal vector from last sub-triangle
+    var normal: Vec3(T) = parallelogram_area_vector(
+        T,
+        center,
+        nodes.items[nodes.items.len - 1].vector,
+        nodes.items[0].vector,
+    );
+    normalize(T, &normal);
+    var centroid: Vec3(T) = triangle_centroid(
+        T,
+        center,
+        nodes.items[nodes.items.len - 1].vector,
+        nodes.items[0].vector,
+    );
     // Sub-triangles are created using the face center as one of the vertices.
     // The area is the sum of these areas, and the centroid is computed using
     // these triangles.
-    for (0..nodes.items.len) |node_i| {
+    for (0..nodes.items.len - 1) |node_i| {
         // Compute area of the sub-triangle
         const area_i: T = triangle_area(
             T,
             center,
             nodes.items[node_i].vector,
-            nodes.items[(node_i + 1) % nodes.items.len].vector,
+            nodes.items[node_i + 1].vector,
         );
         // Compute centroid of the sub-triangle
         const centroid_i: Vec3(T) = triangle_centroid(
             T,
             center,
             nodes.items[node_i].vector,
-            nodes.items[(node_i + 1) % nodes.items.len].vector,
+            nodes.items[node_i + 1].vector,
         );
         // Add to the total area
         area += area_i;
@@ -85,6 +107,7 @@ fn face_centroid_and_area(comptime T: type, nodes: ArrayList(*Node(T))) MissingF
     }
     return .{
         .area = area,
+        .normal = normal,
         .centroid = scale(T, 1.0 / area, centroid),
     };
 }
@@ -115,9 +138,10 @@ pub fn Face(comptime T: type) type {
 
         pub fn process_geometry(self: *Self) MissingField!void {
             if (self.size() < 3) return MissingField.Nodes;
-            const centroid_and_area = try face_centroid_and_area(T, self.nodes);
-            self.area = centroid_and_area.area;
-            self.centroid = centroid_and_area.centroid;
+            const centroid_normal_area = try face_centroid_normal_area(T, self.nodes);
+            self.area = centroid_normal_area.area;
+            self.normal = centroid_normal_area.normal;
+            self.centroid = centroid_normal_area.centroid;
         }
 
         /// Return number of Nodes
@@ -186,6 +210,20 @@ test "test_face_process_geometry" {
     try face.process_geometry();
     const true_area: dtype = 0.9744291292336837;
     const test_area: dtype = face.area orelse unreachable;
+    // From previous implementation.  Need to check validity
+    const true_normal: Vec3(dtype) = Vec3(dtype){
+        .x = -0.28907852,
+        .y = 0.45217161,
+        .z = 0.24605318,
+    };
+    // TODO: Check validity with above
+    const test_normal: Vec3(dtype) = scale(dtype, test_area, face.normal orelse unreachable);
+    std.debug.print("true_normal:\n", .{});
+    true_normal.print();
+    std.debug.print("\n", .{});
+    std.debug.print("test_normal:\n", .{});
+    test_normal.print();
+    std.debug.print("\n", .{});
     const true_centroid: Vec3(dtype) = Vec3(dtype){
         .x = -0.29666449086772506,
         .y = 0.46403745078985204,
@@ -193,11 +231,6 @@ test "test_face_process_geometry" {
     };
     const test_centroid: Vec3(dtype) = face.centroid orelse unreachable;
     try testing.expect(true_area == test_area);
+    try testing.expect(true_normal.equals(test_normal));
     try testing.expect(true_centroid.equals(test_centroid));
 }
-// static void
-// test_face_Sf(void) {
-//     const Point test = F1.Sf();
-//     const Point ans(-0.28907852, 0.45217161, 0.24605318);
-//     assert_close(test, ans);
-// }
