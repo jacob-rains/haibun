@@ -161,18 +161,15 @@ test "test_face_process_geometry" {
     try face.process_geometry();
     const true_area: dtype = 0.9744291292336837;
     const test_area: dtype = face.area orelse unreachable;
+    const true_centroid: Vector3(dtype) = Vector3(dtype){
+        .x = -0.29666449086772506,
+        .y = 0.46403745078985204,
+        .z = 0.2525100875670504,
+    };
+    const test_centroid: Vector3(dtype) = face.centroid orelse unreachable;
     try testing.expect(true_area == test_area);
+    try testing.expect(true_centroid.equals(test_centroid));
 }
-//
-// // Construct face from point indices
-// static std::vector<FVM::idx_t> F1_vec = {0, 1, 2, 3};
-// static void
-// test_face_centroid(void) {
-//     const Point test = F1.centroid();
-//     const Point ans(-0.29666449, 0.46403745, 0.25251009);
-//     assert_close(test, ans);
-// }
-//
 // static void
 // test_face_Sf(void) {
 //     const Point test = F1.Sf();
