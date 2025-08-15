@@ -1,7 +1,48 @@
-/.zig-cache/
-/zig-out/
-/patches/healed/
-/output/
+## C/C++ Build results ##                                                                                                                                                                                      1 # Autosave files
+*~
+# Executables
+*.[Ee][Xx][Ee]
+*.[Oo][Uu][Tt]
+*.[Aa][Pp][Pp]
+
+# Object files
+*.[Oo]
+*.[Ss][Oo]
+*.[Oo][Bb][Jj]
+*.[Dd][Ll][Ll]
+
+# Static libraries
+*.[Aa]
+*.[Ll][Ii][Bb]
+*.[Ll][Ii][Bb]64
+
+# Linker files
+*.[Mm][Aa][Pp]
+*.[Ee][Xx][Pp]
+
+# Data files
+*.[Cc][Ss][Vv]
+*.[Dd][Aa][Tt]
+*.[Xx][Ll][Ss][Xx]
+
+# Images
+*.[Pp][Nn][Gg]
+*.[Jj][Pp][Gg]
+*.[Jj][Pp][Ee][Gg]
+*.[Tt][Ii][Ff][Ff]
+*.[Pp][Pp][Mm]
+*.[Pp][Gg][Mm]
+*.[Pp][Nn][Mm]
+*.[Bb][Mm][Pp]
+*.[Gg][Ii][Ff]
+*.[Pp][Ss]
+
+## Excluded folders
+ziglings/
+zig-out/
+.zig-cache/
+patches/healed/
+output/
 
 # Leave this in here for older zig versions
 /zig-cache/
