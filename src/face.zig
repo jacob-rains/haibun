@@ -6,36 +6,47 @@ const test_allocator = testing.allocator;
 const vector3 = @import("vector3.zig");
 const node = @import("node.zig");
 
-const Vector3 = vector3.Vector3;
+const Vec3 = vector3.Vector3;
 const Node = node.Node;
+const add = vector3.add;
+const sub = vector3.sub;
+const mul = vector3.mul;
+const div = vector3.div;
+const scale = vector3.scale;
+const cross = vector3.cross;
+const norm = vector3.norm;
 
 pub const MissingField = error{ Area, Normal, Centroid, Nodes };
 
 /// Computes the square area of a parallelogram defined by v_1, v_2, and v_3
-fn parallelogram_area_vector(comptime T: type, v_1: Vector3(T), v_2: Vector3(T), v_3: Vector3(T)) Vector3(T) {
+fn parallelogram_area_vector(comptime T: type, v_1: Vec3(T), v_2: Vec3(T), v_3: Vec3(T)) Vec3(T) {
     // return (v_2 - v_1) x (v_3 - v_1)
-    return vector3.cross(T, vector3.sub(T, v_2, v_1), vector3.sub(T, v_3, v_1));
+    return cross(T, sub(T, v_2, v_1), sub(T, v_3, v_1));
 }
 
 /// Computes the area of a triangle defined by v_1, v_2, v_3
-fn triangle_area(comptime T: type, v_1: Vector3(T), v_2: Vector3(T), v_3: Vector3(T)) T {
+fn triangle_area(comptime T: type, v_1: Vec3(T), v_2: Vec3(T), v_3: Vec3(T)) T {
     // return 0.5*||(v_2 - v_1) x (v_3 - v_1)||
-    return 0.5 * vector3.norm(T, parallelogram_area_vector(T, v_1, v_2, v_3));
+    return 0.5 * norm(T, parallelogram_area_vector(T, v_1, v_2, v_3));
 }
 
 /// Computes the centroid of a triangle defined by v_1, v_2, v_3
-fn triangle_centroid(comptime T: type, v_1: Vector3(T), v_2: Vector3(T), v_3: Vector3(T)) Vector3(T) {
+fn triangle_centroid(comptime T: type, v_1: Vec3(T), v_2: Vec3(T), v_3: Vec3(T)) Vec3(T) {
     // return (v_1 + v_2 + v_3) / 3
-    return vector3.scale(T, 1.0 / 3.0, vector3.add(T, vector3.add(T, v_1, v_2), v_3));
+    return scale(T, 1.0 / 3.0, add(T, add(T, v_1, v_2), v_3));
 }
 
 /// Computes the center of a generic face
-fn face_center(comptime T: type, nodes: ArrayList(*Node(T))) MissingField!Vector3(T) {
+fn face_center(comptime T: type, nodes: ArrayList(*Node(T))) MissingField!Vec3(T) {
     if (nodes.items.len < 3) return MissingField.Nodes;
-    var center: Vector3(T) = vector3.zero(T);
+    var center: Vec3(T) = vector3.zero(T);
     // This is simply the average of all the nodes comprising the face
     for (0..nodes.items.len) |node_i| {
-        center = vector3.add(T, center, vector3.scale(T, 1.0 / @as(T, @floatFromInt(nodes.items.len)), nodes.items[node_i].vector));
+        center = add(T, center, scale(
+            T,
+            1.0 / @as(T, @floatFromInt(nodes.items.len)),
+            nodes.items[node_i].vector,
+        ));
     }
     return center;
 }
@@ -43,24 +54,38 @@ fn face_center(comptime T: type, nodes: ArrayList(*Node(T))) MissingField!Vector
 /// Computes the centroid of a generic face
 fn face_centroid_and_area(comptime T: type, nodes: ArrayList(*Node(T))) MissingField!struct {
     area: T,
-    centroid: Vector3(T),
+    centroid: Vec3(T),
 } {
     if (nodes.items.len < 3) return MissingField.Nodes;
-    const center: Vector3(T) = try face_center(T, nodes);
-    var centroid: Vector3(T) = vector3.zero(T);
+    const center: Vec3(T) = try face_center(T, nodes);
+    var centroid: Vec3(T) = vector3.zero(T);
     var area: T = 0;
-    // We create small triangles using the face center as one of the vertices
+    // Sub-triangles are created using the face center as one of the vertices.
     // The area is the sum of these areas, and the centroid is computed using
     // these triangles.
     for (0..nodes.items.len) |node_i| {
-        const area_i: T = triangle_area(T, center, nodes.items[node_i].vector, nodes.items[(node_i + 1) % nodes.items.len].vector);
-        const centroid_i: Vector3(T) = triangle_centroid(T, center, nodes.items[node_i].vector, nodes.items[(node_i + 1) % nodes.items.len].vector);
+        // Compute area of the sub-triangle
+        const area_i: T = triangle_area(
+            T,
+            center,
+            nodes.items[node_i].vector,
+            nodes.items[(node_i + 1) % nodes.items.len].vector,
+        );
+        // Compute centroid of the sub-triangle
+        const centroid_i: Vec3(T) = triangle_centroid(
+            T,
+            center,
+            nodes.items[node_i].vector,
+            nodes.items[(node_i + 1) % nodes.items.len].vector,
+        );
+        // Add to the total area
         area += area_i;
-        centroid = vector3.add(T, centroid, vector3.scale(T, area_i, centroid_i));
+        // Add contribution of sub-triangle to centroid
+        centroid = add(T, centroid, scale(T, area_i, centroid_i));
     }
     return .{
         .area = area,
-        .centroid = vector3.scale(T, 1.0 / area, centroid),
+        .centroid = scale(T, 1.0 / area, centroid),
     };
 }
 
@@ -71,8 +96,8 @@ pub fn Face(comptime T: type) type {
         id: usize,
         nodes: ArrayList(*Node(T)),
         area: ?T,
-        normal: ?Vector3(T),
-        centroid: ?Vector3(T),
+        normal: ?Vec3(T),
+        centroid: ?Vec3(T),
 
         pub fn init(id: usize, allocator: Allocator) !Self {
             return Self{
@@ -119,7 +144,7 @@ test "test_face_process_geometry" {
     std.debug.print("\n", .{});
     var node_0 = Node(dtype){
         .id = 0,
-        .vector = Vector3(dtype){
+        .vector = Vec3(dtype){
             .x = -0.6169611,
             .y = 0.24421754,
             .z = -0.12454452,
@@ -127,7 +152,7 @@ test "test_face_process_geometry" {
     };
     var node_1 = Node(dtype){
         .id = 1,
-        .vector = Vector3(dtype){
+        .vector = Vec3(dtype){
             .x = 0.57071717,
             .y = 0.55995162,
             .z = -0.45481479,
@@ -135,7 +160,7 @@ test "test_face_process_geometry" {
     };
     var node_2 = Node(dtype){
         .id = 2,
-        .vector = Vector3(dtype){
+        .vector = Vec3(dtype){
             .x = -0.44707149,
             .y = 0.60374436,
             .z = 0.91627871,
@@ -143,7 +168,7 @@ test "test_face_process_geometry" {
     };
     var node_3 = Node(dtype){
         .id = 3,
-        .vector = Vector3(dtype){
+        .vector = Vec3(dtype){
             .x = -0.88436546,
             .y = 0.50199025,
             .z = 1.08805746,
@@ -161,12 +186,12 @@ test "test_face_process_geometry" {
     try face.process_geometry();
     const true_area: dtype = 0.9744291292336837;
     const test_area: dtype = face.area orelse unreachable;
-    const true_centroid: Vector3(dtype) = Vector3(dtype){
+    const true_centroid: Vec3(dtype) = Vec3(dtype){
         .x = -0.29666449086772506,
         .y = 0.46403745078985204,
         .z = 0.2525100875670504,
     };
-    const test_centroid: Vector3(dtype) = face.centroid orelse unreachable;
+    const test_centroid: Vec3(dtype) = face.centroid orelse unreachable;
     try testing.expect(true_area == test_area);
     try testing.expect(true_centroid.equals(test_centroid));
 }
