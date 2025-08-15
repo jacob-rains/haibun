@@ -23,15 +23,15 @@ fn triangle_area(comptime T: type, v_1: Vector3(T), v_2: Vector3(T), v_3: Vector
 
 /// Computes the centroid of a triangle defined by v_1, v_2, v_3
 fn triangle_centroid(comptime T: type, v_1: Vector3(T), v_2: Vector3(T), v_3: Vector3(T)) Vector3(T) {
-    return vector3.scale(T, @as(T, 1) / @as(T, 3), vector3.add(T, vector3.add(T, v_1, v_2), v_3));
+    return vector3.scale(T, 1.0 / 3.0, vector3.add(T, vector3.add(T, v_1, v_2), v_3));
 }
 
 /// Computes the center of a generic face
 fn face_center(comptime T: type, nodes: ArrayList(*Node(T))) MissingField!Vector3(T) {
-    if (nodes.items.len == 0) return MissingField.Nodes;
+    if (nodes.items.len < 3) return MissingField.Nodes;
     var center: Vector3(T) = vector3.zero(T);
     for (0..nodes.items.len) |node_i| {
-        center = vector3.add(T, center, vector3.scale(T, @as(T, 1) / @as(T, @floatFromInt(nodes.items.len)), nodes.items[node_i].vector));
+        center = vector3.add(T, center, vector3.scale(T, 1.0 / @as(T, @floatFromInt(nodes.items.len)), nodes.items[node_i].vector));
     }
     return center;
 }
@@ -41,16 +41,16 @@ fn face_centroid_and_area(comptime T: type, nodes: ArrayList(*Node(T))) MissingF
     area: T,
     centroid: Vector3(T),
 } {
-    if (nodes.items.len == 0) return MissingField.Nodes;
-    const center = try face_center(T, nodes);
+    if (nodes.items.len < 3) return MissingField.Nodes;
+    const center: Vector3(T) = try face_center(T, nodes);
     var centroid: Vector3(T) = vector3.zero(T);
     var area: T = 0;
     // We create small triangles using the face center as one of the vertices
     // The area is the sum of these areas, and the centroid is computed using
     // these triangles.
-    for (0..nodes.items.len - 1) |node_i| {
-        const area_i = triangle_area(T, center, nodes.items[node_i].vector, nodes.items[node_i + 1].vector);
-        const centroid_i = triangle_centroid(T, center, nodes.items[node_i].vector, nodes.items[node_i + 1].vector);
+    for (0..nodes.items.len) |node_i| {
+        const area_i: T = triangle_area(T, center, nodes.items[node_i].vector, nodes.items[(node_i + 1) % nodes.items.len].vector);
+        const centroid_i: Vector3(T) = triangle_centroid(T, center, nodes.items[node_i].vector, nodes.items[(node_i + 1) % nodes.items.len].vector);
         area += area_i;
         centroid = vector3.add(T, centroid, vector3.scale(T, area_i, centroid_i));
     }
@@ -85,7 +85,7 @@ pub fn Face(comptime T: type) type {
         }
 
         pub fn process_geometry(self: *Self) MissingField!void {
-            if (self.size() == 0) return MissingField.Nodes;
+            if (self.size() < 3) return MissingField.Nodes;
             const centroid_and_area = try face_centroid_and_area(T, self.nodes);
             self.area = centroid_and_area.area;
             self.centroid = centroid_and_area.centroid;
@@ -111,7 +111,7 @@ pub fn Face(comptime T: type) type {
     };
 }
 
-test "test_face_area" {
+test "test_face_process_geometry" {
     const dtype = f64;
     std.debug.print("\n", .{});
     var node_0 = Node(dtype){
@@ -146,29 +146,23 @@ test "test_face_area" {
             .z = 1.08805746,
         },
     };
+    // Initialize the face
     var face: Face(dtype) = try Face(dtype).init(0, test_allocator);
     defer face.deinit();
+    // Add nodes to the face
     try face.nodes.append(&node_0);
     try face.nodes.append(&node_1);
     try face.nodes.append(&node_2);
     try face.nodes.append(&node_3);
-    face.print();
-    std.debug.print("\n", .{});
+    // Compute area and centroid
     try face.process_geometry();
-    // 0.9744291238209714;
-    std.debug.print("{}\n", .{face.area orelse 0});
+    const true_area: dtype = 0.9744291292336837;
+    const test_area: dtype = face.area orelse unreachable;
+    try testing.expect(true_area == test_area);
 }
-
 //
 // // Construct face from point indices
 // static std::vector<FVM::idx_t> F1_vec = {0, 1, 2, 3};
-// static void
-// test_face_area() {
-//     const fp_t test = F1.area();
-//     const fp_t ans = 0.9744291238209714;
-//     assert_close(test, ans);
-// }
-//
 // static void
 // test_face_centroid(void) {
 //     const Point test = F1.centroid();
