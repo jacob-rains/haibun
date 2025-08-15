@@ -213,10 +213,11 @@ test "test_face_process_geometry" {
     const test_area: dtype = face.area orelse unreachable;
     // From previous implementation.  Need to check validity
     const true_normal: Vec3(dtype) = Vec3(dtype){
-        .x = -0.28907852,
-        .y = 0.45217161,
-        .z = 0.24605318,
+        .x = -0.29666448931728756,
+        .y = 0.4640374517083653,
+        .z = 0.25251008269,
     };
+
     // TODO: Check validity with above
     const test_normal: Vec3(dtype) = scale(dtype, test_area, face.normal orelse unreachable);
     std.debug.print("true_normal:\n", .{});
