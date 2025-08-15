@@ -11,42 +11,53 @@ const Node = node.Node;
 
 pub const MissingField = error{ Area, Normal, Centroid, Nodes };
 
+/// Computes the square area of a parallelogram defined by v_1, v_2, and v_3
 fn parallelogram_area_vector(comptime T: type, v_1: Vector3(T), v_2: Vector3(T), v_3: Vector3(T)) Vector3(T) {
     return vector3.cross(T, vector3.sub(T, v_2, v_1), vector3.sub(T, v_3, v_1));
 }
 
+/// Computes the area of a triangle defined by v_1, v_2, v_3
 fn triangle_area(comptime T: type, v_1: Vector3(T), v_2: Vector3(T), v_3: Vector3(T)) T {
     return 0.5 * vector3.norm(T, parallelogram_area_vector(T, v_1, v_2, v_3));
 }
 
+/// Computes the centroid of a triangle defined by v_1, v_2, v_3
 fn triangle_centroid(comptime T: type, v_1: Vector3(T), v_2: Vector3(T), v_3: Vector3(T)) Vector3(T) {
-    return vector3.scale(T, 1 / 3.0, vector3.add(T, vector3.add(T, v_1, v_2), v_3));
+    return vector3.scale(T, @as(T, 1) / @as(T, 3), vector3.add(T, vector3.add(T, v_1, v_2), v_3));
 }
 
+/// Computes the center of a generic face
 fn face_center(comptime T: type, nodes: ArrayList(*Node(T))) MissingField!Vector3(T) {
     if (nodes.items.len == 0) return MissingField.Nodes;
     var center: Vector3(T) = vector3.zero(T);
-    for (nodes) |node_i| {
-        center = vector3.add(T, center, vector3.scale(T, 1.0 / nodes.items.len, node_i));
+    for (0..nodes.items.len) |node_i| {
+        center = vector3.add(T, center, vector3.scale(T, @as(T, 1) / @as(T, @floatFromInt(nodes.items.len)), nodes.items[node_i].vector));
     }
     return center;
 }
 
-fn face_centroid(comptime T: type, nodes: ArrayList(*Node(T))) MissingField!Vector3(T) {
+/// Computes the centroid of a generic face
+fn face_centroid_and_area(comptime T: type, nodes: ArrayList(*Node(T))) MissingField!struct {
+    area: T,
+    centroid: Vector3(T),
+} {
     if (nodes.items.len == 0) return MissingField.Nodes;
-    const center = face_center(T, nodes);
+    const center = try face_center(T, nodes);
     var centroid: Vector3(T) = vector3.zero(T);
     var area: T = 0;
     // We create small triangles using the face center as one of the vertices
     // The area is the sum of these areas, and the centroid is computed using
     // these triangles.
-    for (0..nodes.items.len - 1) |i| {
-        const area_i = triangle_area(T, center, nodes[i], nodes[i + 1]);
-        const centroid_i = triangle_centroid(T, center, nodes[i], nodes[i + 1]);
+    for (0..nodes.items.len - 1) |node_i| {
+        const area_i = triangle_area(T, center, nodes.items[node_i].vector, nodes.items[node_i + 1].vector);
+        const centroid_i = triangle_centroid(T, center, nodes.items[node_i].vector, nodes.items[node_i + 1].vector);
         area += area_i;
         centroid = vector3.add(T, centroid, vector3.scale(T, area_i, centroid_i));
     }
-    return vector3.scale(T, 1.0 / area, centroid);
+    return .{
+        .area = area,
+        .centroid = vector3.scale(T, 1.0 / area, centroid),
+    };
 }
 
 pub fn Face(comptime T: type) type {
@@ -73,14 +84,14 @@ pub fn Face(comptime T: type) type {
             self.nodes.deinit();
         }
 
-        pub fn compute_area(self: *Self) MissingField!void {
+        pub fn process_geometry(self: *Self) MissingField!void {
             if (self.size() == 0) return MissingField.Nodes;
-            const center = face_center(T, self.nodes);
-            self.area = 0;
-            // TODO: Finish
-            self.centroid = center;
+            const centroid_and_area = try face_centroid_and_area(T, self.nodes);
+            self.area = centroid_and_area.area;
+            self.centroid = centroid_and_area.centroid;
         }
 
+        /// Return number of Nodes
         pub fn size(self: Self) usize {
             return self.nodes.items.len;
         }
@@ -90,9 +101,13 @@ pub fn Face(comptime T: type) type {
         //     return (self.id == other.id) and self.vector.equals(other.vector);
         // }
 
-        // pub fn print(self: Self) void {
-        //     std.debug.print("Node {}: [{}, {}, {}]", .{ self.id, self.vector.x, self.vector.y, self.vector.z });
-        // }
+        pub fn print(self: Self) void {
+            std.debug.print("Face {}: [", .{self.id});
+            for (0..self.size() - 1) |node_i| {
+                std.debug.print("{}, ", .{self.nodes.items[node_i].id});
+            }
+            std.debug.print("{}]", .{self.nodes.items[self.size() - 1].id});
+        }
     };
 }
 
@@ -137,6 +152,11 @@ test "test_face_area" {
     try face.nodes.append(&node_1);
     try face.nodes.append(&node_2);
     try face.nodes.append(&node_3);
+    face.print();
+    std.debug.print("\n", .{});
+    try face.process_geometry();
+    // 0.9744291238209714;
+    std.debug.print("{}\n", .{face.area orelse 0});
 }
 
 //
