@@ -100,10 +100,9 @@ pub fn Face(comptime T: type) type {
             return self.nodes.items.len;
         }
 
-        // /// True if both arguments have equal components and they share ID
-        // pub fn equals(self: Self, other: Node(T)) bool {
-        //     return (self.id == other.id) and self.vector.equals(other.vector);
-        // }
+        pub fn equals(self: Self, other: Node(T)) bool {
+            return (self.id == other.id);
+        }
 
         pub fn print(self: Self) void {
             std.debug.print("Face {}: [", .{self.id});
