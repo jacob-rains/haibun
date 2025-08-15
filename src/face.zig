@@ -13,16 +13,19 @@ pub const MissingField = error{ Area, Normal, Centroid, Nodes };
 
 /// Computes the square area of a parallelogram defined by v_1, v_2, and v_3
 fn parallelogram_area_vector(comptime T: type, v_1: Vector3(T), v_2: Vector3(T), v_3: Vector3(T)) Vector3(T) {
+    // return (v_2 - v_1) x (v_3 - v_1)
     return vector3.cross(T, vector3.sub(T, v_2, v_1), vector3.sub(T, v_3, v_1));
 }
 
 /// Computes the area of a triangle defined by v_1, v_2, v_3
 fn triangle_area(comptime T: type, v_1: Vector3(T), v_2: Vector3(T), v_3: Vector3(T)) T {
+    // return 0.5*||(v_2 - v_1) x (v_3 - v_1)||
     return 0.5 * vector3.norm(T, parallelogram_area_vector(T, v_1, v_2, v_3));
 }
 
 /// Computes the centroid of a triangle defined by v_1, v_2, v_3
 fn triangle_centroid(comptime T: type, v_1: Vector3(T), v_2: Vector3(T), v_3: Vector3(T)) Vector3(T) {
+    // return (v_1 + v_2 + v_3) / 3
     return vector3.scale(T, 1.0 / 3.0, vector3.add(T, vector3.add(T, v_1, v_2), v_3));
 }
 
@@ -30,6 +33,7 @@ fn triangle_centroid(comptime T: type, v_1: Vector3(T), v_2: Vector3(T), v_3: Ve
 fn face_center(comptime T: type, nodes: ArrayList(*Node(T))) MissingField!Vector3(T) {
     if (nodes.items.len < 3) return MissingField.Nodes;
     var center: Vector3(T) = vector3.zero(T);
+    // This is simply the average of all the nodes comprising the face
     for (0..nodes.items.len) |node_i| {
         center = vector3.add(T, center, vector3.scale(T, 1.0 / @as(T, @floatFromInt(nodes.items.len)), nodes.items[node_i].vector));
     }
@@ -175,92 +179,4 @@ test "test_face_process_geometry" {
 //     const Point test = F1.Sf();
 //     const Point ans(-0.28907852, 0.45217161, 0.24605318);
 //     assert_close(test, ans);
-// }
-
-// void
-// Face::compute_centroid_and_surface_area_() {
-//     this->centroid_ = Point(0, 0, 0);
-//     this->area_ = 0;
-//     fp_t tmp_area;
-//
-//     Point center = compute_center_(*this);
-//
-//     for (idx_t point_i = 0; point_i < this->size() - 1; point_i++) {
-//         tmp_area = triangle_area_(
-//             center, this->get(point_i), this->get(point_i + 1)
-//         );
-//         this->area_ += tmp_area;
-//         this->centroid_ += tmp_area * triangle_centroid_(
-//             center, this->get(point_i), this->get(point_i + 1)
-//         );
-//     }
-//     tmp_area = triangle_area_(
-//         center, this->get(this->size() - 1), this->get(0)
-//     );
-//     this->area_ += tmp_area;
-//     this->centroid_ += tmp_area * triangle_centroid_(
-//         center, this->get(this->size() - 1), this->get(0)
-//     );
-//     this->centroid_ /= this->area_;
-// }
-
-// Tests to be implemented
-// test "test_print" {
-//     std.debug.print("\n", .{});
-//     const dtype = f64;
-//     const node = Node(dtype){
-//         .id = 0,
-//         .vector = Vector3(dtype){
-//             .x = 23.467292473056762,
-//             .y = 1.913472732002095,
-//             .z = -0.023594592309561572,
-//         },
-//     };
-//
-//     node.print();
-//     std.debug.print("\n", .{});
-// }
-//
-// test "test_equals" {
-//     std.debug.print("\n", .{});
-//     const dtype = f64;
-//     const node_1 = Node(dtype){
-//         .id = 0,
-//         .vector = Vector3(dtype){
-//             .x = 23.467292473056762,
-//             .y = 1.913472732002095,
-//             .z = -0.023594592309561572,
-//         },
-//     };
-//
-//     const node_1_copy = Node(dtype){
-//         .id = 0,
-//         .vector = Vector3(dtype){
-//             .x = 23.467292473056762,
-//             .y = 1.913472732002095,
-//             .z = -0.023594592309561572,
-//         },
-//     };
-//
-//     const not_node_1_id = Node(dtype){
-//         .id = 1,
-//         .vector = Vector3(dtype){
-//             .x = 23.467292473056762,
-//             .y = 1.913472732002095,
-//             .z = -0.023594592309561572,
-//         },
-//     };
-//
-//     const not_node_1_value = Node(dtype){
-//         .id = 0,
-//         .vector = Vector3(dtype){
-//             .x = 23.467292473156762, // 23.467292473 -> 1 <- 56762
-//             .y = 1.913472732002095,
-//             .z = -0.023594592309561572,
-//         },
-//     };
-//
-//     try testing.expect(node_1.equals(node_1_copy));
-//     try testing.expect(!node_1.equals(not_node_1_id));
-//     try testing.expect(!node_1.equals(not_node_1_value));
 // }
