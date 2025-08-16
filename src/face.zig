@@ -207,43 +207,27 @@ test "test_face_process_geometry" {
     try face.nodes.append(&node_1);
     try face.nodes.append(&node_2);
     try face.nodes.append(&node_3);
-    // Compute area and centroid
+    // Compute area, normal vector, and centroid
     try face.process_geometry();
-    const true_area: dtype = 0.9744291238209712;
+
     const test_area: dtype = face.area orelse unreachable;
-    // From previous implementation.  Need to check validity
+    const true_area: dtype = 0.9744291238209712;
+
+    const test_normal: Vec3(dtype) = face.normal orelse unreachable;
     const true_normal: Vec3(dtype) = Vec3(dtype){
         .x = 0.3155855383288899,
         .y = -0.9116115890309876,
         .z = 0.2633820015529965,
     };
 
-    // TODO: Check validity with above
-    const test_normal: Vec3(dtype) = scale(dtype, test_area, face.normal orelse unreachable);
+    const test_centroid: Vec3(dtype) = face.centroid orelse unreachable;
     const true_centroid: Vec3(dtype) = Vec3(dtype){
         .x = -0.2966644916745366,
         .y = 0.46403744927096613,
         .z = 0.2525100868545437,
     };
-    const test_centroid: Vec3(dtype) = face.centroid orelse unreachable;
 
-    std.debug.print("true_area: {}\n", .{true_area});
-    std.debug.print("test_area: {}\n", .{test_area});
     try testing.expect(true_area == test_area);
-
-    std.debug.print("true_normal:\n", .{});
-    true_normal.print();
-    std.debug.print("\nnorm: {}\n", .{norm(dtype, true_normal)});
-    std.debug.print("test_normal:\n", .{});
-    test_normal.print();
-    std.debug.print("\nnorm: {}\n", .{norm(dtype, true_normal)});
-    // try testing.expect(true_normal.equals(test_normal));
-
-    std.debug.print("true_centroid:\n", .{});
-    true_centroid.print();
-    std.debug.print("\n", .{});
-    std.debug.print("test_centroid:\n", .{});
-    test_centroid.print();
-    std.debug.print("\n", .{});
+    try testing.expect(true_normal.equals(test_normal));
     try testing.expect(true_centroid.equals(test_centroid));
 }
