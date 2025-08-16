@@ -14,9 +14,32 @@ const sub = vector3.sub;
 const mul = vector3.mul;
 const div = vector3.div;
 const scale = vector3.scale;
+const dot = vector3.dot;
 const cross = vector3.cross;
 const norm = vector3.norm;
 const normalize = vector3.normalize;
+
+fn pyramid_volume(comptime T: type, apex: Vec3(T), base: Face(T)) !T {
+    const centroid: Vec3(T) = base.centroid orelse return face.MissingField.Centroid;
+    const normal: Vec3(T) = base.normal orelse return face.MissingField.Normal;
+    const area: T = base.area orelse return face.MissingField.Area;
+    const val_1: T = dot(T, centroid, normal);
+    const val_2: T = dot(T, apex, normal);
+    return area * (val_1 - val_2) / 3;
+}
+// static FVM_INLINE fp_t
+// compute_pyramid_volume_(const Point& p, const Face& f) {
+//     return dot(f.centroid() - p, f.Sf()) / 3;
+// }
+// static Point
+// compute_pyramid_center_(const Point& p, const Face& f) {
+//     Point result(0, 0, 0);
+//     for (idx_t point_i = 0; point_i < f.size(); point_i++) {
+//         result += f[point_i] / (f.size() + 1);
+//     }
+//     return result + p / (f.size() + 1);
+// }
+//
 
 pub const MissingField = error{ Volume, Centroid, Faces };
 
@@ -75,19 +98,6 @@ pub fn Element(comptime T: type) type {
 //         result += e.get_point(point_i) / e.point_ids().size();
 //     }
 //     return result;
-// }
-//
-// static FVM_INLINE fp_t
-// compute_pyramid_volume_(const Point& p, const Face& f) {
-//     return dot(f.centroid() - p, f.Sf()) / 3;
-// }
-// static Point
-// compute_pyramid_center_(const Point& p, const Face& f) {
-//     Point result(0, 0, 0);
-//     for (idx_t point_i = 0; point_i < f.size(); point_i++) {
-//         result += f[point_i] / (f.size() + 1);
-//     }
-//     return result + p / (f.size() + 1);
 // }
 //
 // static FVM_INLINE Point
