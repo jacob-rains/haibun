@@ -47,6 +47,36 @@ fn pyramid_centroid(comptime T: type, apex: Vec3(T), base: Face(T)) !Vec3(T) {
     );
 }
 
+/// TODO: Actually implement this
+fn element_center(comptime T: type, faces: ArrayList(*Face(T))) !Vec3(T) {
+    return faces[0].nodes[0].vector;
+}
+
+fn element_centroid_volume(comptime T: type, faces: ArrayList(*Face(T))) !struct {
+    volume: T,
+    centroid: Vec3(T),
+} {
+    const center: Vec3(T) = element_center(T, faces);
+    // Initialize values
+    var centroid: Vec3(T) = vector3.zero(T);
+    var volume: T = 0;
+    // Loop over faces and compute volume and centroids of sub-pyramids
+    for (faces) |face_i| {
+        const tmp_vol = try pyramid_volume(T, center, face_i);
+        const tmp_centroid = try pyramid_centroid(T, center, face_i);
+        volume += tmp_vol;
+        centroid = add(
+            T,
+            centroid,
+            scale(T, tmp_vol, tmp_centroid),
+        );
+    }
+    return .{
+        .volume = volume,
+        .centroid = scale(T, 1.0 / volume, centroid),
+    };
+}
+
 // Code from previous implementations
 // static Point
 // compute_element_center_(const Element& e) {
