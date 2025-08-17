@@ -123,6 +123,7 @@ pub fn Face(comptime T: type) type {
         normal: ?Vec3(T),
         centroid: ?Vec3(T),
 
+        /// Allocate self
         pub fn init(id: usize, allocator: Allocator) !Self {
             return Self{
                 .id = id,
@@ -133,14 +134,36 @@ pub fn Face(comptime T: type) type {
             };
         }
 
+        /// Deallocate self
         pub fn deinit(self: Self) void {
             self.nodes.deinit();
         }
 
+        /// Append node to self
+        pub fn append(self: *Self, new_node: Node(T)) !void {
+            try self.nodes.append(new_node);
+        }
+
+        /// Compute the center of self
         pub fn center(self: Self) MissingField!Vec3(T) {
             return try face_center(T, self.nodes);
         }
 
+        /// Returns if IDs match (TODO: Do this better)
+        pub fn equals(self: Self, other: Node(T)) bool {
+            return (self.id == other.id);
+        }
+
+        /// Print string representation of self to debug
+        pub fn print(self: Self) void {
+            std.debug.print("Face {}: [", .{self.id});
+            for (0..self.size() - 1) |node_i| {
+                std.debug.print("{}, ", .{self.nodes.items[node_i].id});
+            }
+            std.debug.print("{}]", .{self.nodes.items[self.size() - 1].id});
+        }
+
+        /// Compute face area, normal, and centroid and assign values
         pub fn process_geometry(self: *Self) MissingField!void {
             if (self.size() < 3) return MissingField.Nodes;
             const centroid_normal_area = try face_centroid_normal_area(T, self.nodes);
@@ -152,18 +175,6 @@ pub fn Face(comptime T: type) type {
         /// Return number of Nodes
         pub fn size(self: Self) usize {
             return self.nodes.items.len;
-        }
-
-        pub fn equals(self: Self, other: Node(T)) bool {
-            return (self.id == other.id);
-        }
-
-        pub fn print(self: Self) void {
-            std.debug.print("Face {}: [", .{self.id});
-            for (0..self.size() - 1) |node_i| {
-                std.debug.print("{}, ", .{self.nodes.items[node_i].id});
-            }
-            std.debug.print("{}]", .{self.nodes.items[self.size() - 1].id});
         }
     };
 }
@@ -207,10 +218,10 @@ test "test_face_process_geometry" {
     var face: Face(dtype) = try Face(dtype).init(0, test_allocator);
     defer face.deinit();
     // Add nodes to the face
-    try face.nodes.append(&node_0);
-    try face.nodes.append(&node_1);
-    try face.nodes.append(&node_2);
-    try face.nodes.append(&node_3);
+    try face.append(&node_0);
+    try face.append(&node_1);
+    try face.append(&node_2);
+    try face.append(&node_3);
     // Compute area, normal vector, and centroid
     try face.process_geometry();
 
