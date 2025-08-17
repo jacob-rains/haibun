@@ -101,14 +101,11 @@ pub fn Element(comptime T: type) type {
             self.faces.deinit();
         }
 
-        pub fn compute_volume(self: *Self) MissingField!void {
+        pub fn process_geometry(self: *Self) MissingField!void {
             if (self.size() == 0) return MissingField.Faces;
-            self.volume = 0;
-            self.centroid = Vec3(T){
-                .x = 0,
-                .y = 0,
-                .z = 0,
-            };
+            const centroid_volume = element_centroid_volume(T, self.faces);
+            self.centroid = centroid_volume.centroid;
+            self.volume = centroid_volume.volume;
         }
 
         pub fn size(self: Self) usize {
