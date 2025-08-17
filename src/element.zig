@@ -27,6 +27,15 @@ fn pyramid_volume(comptime T: type, apex: Vec3(T), base: Face(T)) !T {
     const val_2: T = dot(T, apex, normal);
     return area * (val_1 - val_2) / 3;
 }
+
+fn pyramid_center(comptime T: type, apex: Vec3(T), base: Face(T)) !Vec3(T) {
+    const size_f: T = @as(T, @floatFromInt(base.size()));
+    return add(
+        T,
+        scale(T, 1.0 / (size_f + 1.0), apex),
+        scale(T, size_f / (size_f + 1.0), try base.center()),
+    );
+}
 // static FVM_INLINE fp_t
 // compute_pyramid_volume_(const Point& p, const Face& f) {
 //     return dot(f.centroid() - p, f.Sf()) / 3;
