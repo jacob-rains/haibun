@@ -64,6 +64,7 @@ expressions = [
     "p1.dot(p2)",
     "np.cross(p1, p2)",
     "triangleArea(p1, p2, p3)",
+    "center(p1, p2, p3, p4)",
     "p_area",
     "p_centroid",
     "p_area * p_centroid",
