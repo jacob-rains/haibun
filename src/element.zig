@@ -37,6 +37,44 @@ fn pyramid_center(comptime T: type, apex: Vec3(T), base: Face(T)) !Vec3(T) {
     );
 }
 
+fn pyramid_centroid(comptime T: type, apex: Vec3(T), base: Face(T)) !Vec3(T) {
+    const center: Vec3(T) = pyramid_center(T, apex, base);
+    const centroid: Vec3(T) = base.centroid orelse return face.MissingField.Centroid;
+    return add(
+        T,
+        scale(T, 0.75, centroid),
+        scale(T, 0.25, center),
+    );
+}
+
+// Code from previous implementations
+// static Point
+// compute_element_center_(const Element& e) {
+//     Point result(0, 0, 0);
+//     for (idx_t point_i = 0; point_i < e.point_ids().size(); point_i++) {
+//         // Less efficient, more stable
+//         result += e.get_point(point_i) / e.point_ids().size();
+//     }
+//     return result;
+// }
+// // Private method definitions
+// void
+// Element::compute_centroid_and_volume_() {
+//     this->centroid_ = Point(0, 0, 0);
+//     this->volume_ = 0;
+//     fp_t tmp_vol;
+//     Point tmp_centroid;
+//
+//     Point center = compute_element_center_(*this);
+//     for (idx_t face_i = 0; face_i < this->size(); face_i++) {
+//         tmp_vol = compute_pyramid_volume_(center, this->get(face_i));
+//         this->centroid_ +=
+//             tmp_vol * compute_pyramid_centroid_(center, this->get(face_i));
+//         this->volume_ += tmp_vol;
+//     }
+//     this->centroid_ /= this->volume_;
+// }
+
 pub const MissingField = error{ Volume, Centroid, Faces };
 
 pub fn Element(comptime T: type) type {
@@ -84,41 +122,6 @@ pub fn Element(comptime T: type) type {
         }
     };
 }
-
-// Code from previous implementations
-// static Point
-// compute_element_center_(const Element& e) {
-//     Point result(0, 0, 0);
-//     for (idx_t point_i = 0; point_i < e.point_ids().size(); point_i++) {
-//         // Less efficient, more stable
-//         result += e.get_point(point_i) / e.point_ids().size();
-//     }
-//     return result;
-// }
-//
-// static FVM_INLINE Point
-// compute_pyramid_centroid_(const Point& p, const Face& f) {
-//     const Point center = compute_pyramid_center_(p, f);
-//     return 0.75 * f.centroid() + 0.25 * center;
-// }
-//
-// // Private method definitions
-// void
-// Element::compute_centroid_and_volume_() {
-//     this->centroid_ = Point(0, 0, 0);
-//     this->volume_ = 0;
-//     fp_t tmp_vol;
-//     Point tmp_centroid;
-//
-//     Point center = compute_element_center_(*this);
-//     for (idx_t face_i = 0; face_i < this->size(); face_i++) {
-//         tmp_vol = compute_pyramid_volume_(center, this->get(face_i));
-//         this->centroid_ +=
-//             tmp_vol * compute_pyramid_centroid_(center, this->get(face_i));
-//         this->volume_ += tmp_vol;
-//     }
-//     this->centroid_ /= this->volume_;
-// }
 
 test "test_element_process_geometry" {
     // const dtype = f64;
