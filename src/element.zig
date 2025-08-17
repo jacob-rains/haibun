@@ -77,34 +77,6 @@ fn element_centroid_volume(comptime T: type, faces: ArrayList(*Face(T))) !struct
     };
 }
 
-// Code from previous implementations
-// static Point
-// compute_element_center_(const Element& e) {
-//     Point result(0, 0, 0);
-//     for (idx_t point_i = 0; point_i < e.point_ids().size(); point_i++) {
-//         // Less efficient, more stable
-//         result += e.get_point(point_i) / e.point_ids().size();
-//     }
-//     return result;
-// }
-// // Private method definitions
-// void
-// Element::compute_centroid_and_volume_() {
-//     this->centroid_ = Point(0, 0, 0);
-//     this->volume_ = 0;
-//     fp_t tmp_vol;
-//     Point tmp_centroid;
-//
-//     Point center = compute_element_center_(*this);
-//     for (idx_t face_i = 0; face_i < this->size(); face_i++) {
-//         tmp_vol = compute_pyramid_volume_(center, this->get(face_i));
-//         this->centroid_ +=
-//             tmp_vol * compute_pyramid_centroid_(center, this->get(face_i));
-//         this->volume_ += tmp_vol;
-//     }
-//     this->centroid_ /= this->volume_;
-// }
-
 pub const MissingField = error{ Volume, Centroid, Faces };
 
 pub fn Element(comptime T: type) type {
