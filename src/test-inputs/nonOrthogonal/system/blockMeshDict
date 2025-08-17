@@ -1,0 +1,117 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2.4.0                                 |
+|   \\  /    A nd           | Web:      www.OpenFOAM.org                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+convertToMeters 1;
+
+vertices
+(
+    (0 1 0)
+    (1 1 0)
+    (1 0.5 0)
+    (1 0 0)
+    (0.5 0 0)
+    (0.5 0.5 0)
+    (0 0.5 0)
+    (0 1 1)
+    (1 1 1)
+    (1 0.5 1)
+    (1 0 1)
+    (0.5 0 1)
+    (0.5 0.5 1)
+    (0 0.5 1)
+);
+
+blocks
+(
+    hex (0 6 2 1 7 13 9 8) (5 10 1) simpleGrading (1 1 1)
+    hex (5 4 3 2 12 11 10 9) (5 5 1) simpleGrading (1 1 1)
+);
+
+edges
+(
+);
+
+boundary
+(
+    P1
+    {
+        type patch;
+        faces
+        (
+            (6 13 9 2)
+        );
+    }
+    P2
+    {
+        type patch;
+        faces
+        (
+            (0 7 8 1)
+            (1 2 9 8)
+            (2 3 10 9)
+        );
+    }
+    P3
+    {
+        type patch;
+        faces
+        (
+            (4 11 10 3)
+        );
+    }
+    P4
+    {
+        type patch;
+        faces
+        (
+            (0 6 13 7)
+        );
+    }
+    P5
+    {
+        type patch;
+        faces
+        (
+            (5 4 11 12)
+        );
+    }
+    internal
+    {
+        type patch;
+        faces
+        (
+            (5 12 9 2)
+        );
+    }
+    frontAndBack
+    {
+        type empty;
+        faces
+        (
+            (0 6 2 1)
+            (5 4 3 2)
+            (7 13 9 8)
+            (12 11 10 9)
+        );
+    }
+);
+
+mergePatchPairs
+(
+    (P1 internal)
+);
+
+// ************************************************************************* //
