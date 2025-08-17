@@ -36,19 +36,6 @@ fn pyramid_center(comptime T: type, apex: Vec3(T), base: Face(T)) !Vec3(T) {
         scale(T, size_f / (size_f + 1.0), try base.center()),
     );
 }
-// static FVM_INLINE fp_t
-// compute_pyramid_volume_(const Point& p, const Face& f) {
-//     return dot(f.centroid() - p, f.Sf()) / 3;
-// }
-// static Point
-// compute_pyramid_center_(const Point& p, const Face& f) {
-//     Point result(0, 0, 0);
-//     for (idx_t point_i = 0; point_i < f.size(); point_i++) {
-//         result += f[point_i] / (f.size() + 1);
-//     }
-//     return result + p / (f.size() + 1);
-// }
-//
 
 pub const MissingField = error{ Volume, Centroid, Faces };
 
