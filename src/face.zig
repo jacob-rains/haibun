@@ -53,10 +53,9 @@ fn face_center(comptime T: type, nodes: ArrayList(*Node(T))) MissingField!Vec3(T
 }
 
 /// Computes the center, centroid, normal vector, and area of a face.
-fn face_center_centroid_normal_area(comptime T: type, nodes: ArrayList(*Node(T))) MissingField!struct {
+fn face_centroid_normal_area(comptime T: type, nodes: ArrayList(*Node(T))) MissingField!struct {
     area: T,
     normal: Vec3(T),
-    center: Vec3(T),
     centroid: Vec3(T),
 } {
     if (nodes.items.len < 3) return MissingField.Nodes;
@@ -110,7 +109,6 @@ fn face_center_centroid_normal_area(comptime T: type, nodes: ArrayList(*Node(T))
     return .{
         .area = area,
         .normal = normal,
-        .center = center,
         .centroid = scale(T, 1.0 / area, centroid),
     };
 }
@@ -123,7 +121,6 @@ pub fn Face(comptime T: type) type {
         nodes: ArrayList(*Node(T)),
         area: ?T,
         normal: ?Vec3(T),
-        center: ?Vec3(T),
         centroid: ?Vec3(T),
 
         pub fn init(id: usize, allocator: Allocator) !Self {
@@ -132,7 +129,6 @@ pub fn Face(comptime T: type) type {
                 .nodes = ArrayList(*Node(T)).init(allocator),
                 .area = null,
                 .normal = null,
-                .center = null,
                 .centroid = null,
             };
         }
@@ -141,13 +137,16 @@ pub fn Face(comptime T: type) type {
             self.nodes.deinit();
         }
 
+        pub fn center(self: Self) !Vec3(T) {
+            return try face_center(T, self.nodes);
+        }
+
         pub fn process_geometry(self: *Self) MissingField!void {
             if (self.size() < 3) return MissingField.Nodes;
-            const center_centroid_normal_area = try face_center_centroid_normal_area(T, self.nodes);
-            self.area = center_centroid_normal_area.area;
-            self.normal = center_centroid_normal_area.normal;
-            self.center = center_centroid_normal_area.center;
-            self.centroid = center_centroid_normal_area.centroid;
+            const centroid_normal_area = try face_centroid_normal_area(T, self.nodes);
+            self.area = centroid_normal_area.area;
+            self.normal = centroid_normal_area.normal;
+            self.centroid = centroid_normal_area.centroid;
         }
 
         /// Return number of Nodes
@@ -225,7 +224,7 @@ test "test_face_process_geometry" {
         .z = 0.2633820015529965,
     };
 
-    const test_center: Vec3(dtype) = face.center orelse unreachable;
+    const test_center: Vec3(dtype) = try face.center();
     const true_center: Vec3(dtype) = Vec3(dtype){
         .x = -0.34442022040318754,
         .y = 0.4774759411085567,
