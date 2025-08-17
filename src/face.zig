@@ -17,7 +17,7 @@ const cross = vector3.cross;
 const norm = vector3.norm;
 const normalize = vector3.normalize;
 
-pub const MissingField = error{ Area, Normal, Center, Centroid, Nodes };
+pub const MissingField = error{ Area, Normal, Centroid, Nodes };
 
 /// Computes the square area of a parallelogram defined by v_1, v_2, and v_3
 fn parallelogram_area_vector(comptime T: type, v_1: Vec3(T), v_2: Vec3(T), v_3: Vec3(T)) Vec3(T) {
@@ -137,7 +137,7 @@ pub fn Face(comptime T: type) type {
             self.nodes.deinit();
         }
 
-        pub fn center(self: Self) !Vec3(T) {
+        pub fn center(self: Self) MissingField!Vec3(T) {
             return try face_center(T, self.nodes);
         }
 
