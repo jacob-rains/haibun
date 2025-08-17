@@ -181,14 +181,14 @@ test "test_element_process_geometry" {
     };
 
     // Define faces
-    var f_0: Face(dtype) = try Face(dtype).init(0, testing.allocator);
+    var f_0 = try Face(dtype).init(0, testing.allocator);
     defer f_0.deinit();
     try f_0.append(&n_2);
     try f_0.append(&n_3);
     try f_0.append(&n_9);
     try f_0.append(&n_8);
 
-    var f_1: Face(dtype) = try Face(dtype).init(1, testing.allocator);
+    var f_1 = try Face(dtype).init(1, testing.allocator);
     defer f_1.deinit();
     try f_1.append(&n_0);
     try f_1.append(&n_4);
@@ -196,55 +196,55 @@ test "test_element_process_geometry" {
     try f_1.append(&n_2);
     try f_1.append(&n_1);
 
-    var f_2: Face(dtype) = try Face(dtype).init(2, testing.allocator);
+    var f_2 = try Face(dtype).init(2, testing.allocator);
     defer f_2.deinit();
     try f_2.append(&n_2);
     try f_2.append(&n_3);
     try f_2.append(&n_5);
 
-    var f_3: Face(dtype) = try Face(dtype).init(3, testing.allocator);
+    var f_3 = try Face(dtype).init(3, testing.allocator);
     defer f_3.deinit();
     try f_3.append(&n_0);
     try f_3.append(&n_1);
     try f_3.append(&n_7);
     try f_3.append(&n_6);
 
-    var f_4: Face(dtype) = try Face(dtype).init(4, testing.allocator);
+    var f_4 = try Face(dtype).init(4, testing.allocator);
     defer f_4.deinit();
     try f_4.append(&n_1);
     try f_4.append(&n_2);
     try f_4.append(&n_8);
     try f_4.append(&n_7);
 
-    var f_5: Face(dtype) = try Face(dtype).init(5, testing.allocator);
+    var f_5 = try Face(dtype).init(5, testing.allocator);
     defer f_5.deinit();
     try f_5.append(&n_3);
     try f_5.append(&n_4);
     try f_5.append(&n_10);
     try f_5.append(&n_9);
 
-    var f_6: Face(dtype) = try Face(dtype).init(6, testing.allocator);
+    var f_6 = try Face(dtype).init(6, testing.allocator);
     defer f_6.deinit();
     try f_6.append(&n_4);
     try f_6.append(&n_0);
     try f_6.append(&n_6);
     try f_6.append(&n_10);
 
-    var f_7: Face(dtype) = try Face(dtype).init(7, testing.allocator);
+    var f_7 = try Face(dtype).init(7, testing.allocator);
     defer f_7.deinit();
     try f_7.append(&n_5);
     try f_7.append(&n_3);
     try f_7.append(&n_9);
     try f_7.append(&n_11);
 
-    var f_8: Face(dtype) = try Face(dtype).init(8, testing.allocator);
+    var f_8 = try Face(dtype).init(8, testing.allocator);
     defer f_8.deinit();
     try f_8.append(&n_2);
     try f_8.append(&n_5);
     try f_8.append(&n_11);
     try f_8.append(&n_8);
 
-    var f_9: Face(dtype) = try Face(dtype).init(9, testing.allocator);
+    var f_9 = try Face(dtype).init(9, testing.allocator);
     defer f_9.deinit();
     try f_9.append(&n_6);
     try f_9.append(&n_7);
@@ -252,14 +252,14 @@ test "test_element_process_geometry" {
     try f_9.append(&n_9);
     try f_9.append(&n_10);
 
-    var f_10: Face(dtype) = try Face(dtype).init(10, testing.allocator);
+    var f_10 = try Face(dtype).init(10, testing.allocator);
     defer f_10.deinit();
     try f_10.append(&n_11);
     try f_10.append(&n_9);
     try f_10.append(&n_8);
 
     // Define elements
-    var e_0: Element(dtype) = try Element(dtype).init(0, testing.allocator);
+    var e_0 = try Element(dtype).init(0, testing.allocator);
     defer e_0.deinit();
     try e_0.append(&f_0);
     try e_0.append(&f_1);
@@ -269,7 +269,7 @@ test "test_element_process_geometry" {
     try e_0.append(&f_6);
     try e_0.append(&f_9);
 
-    var e_1: Element(dtype) = try Element(dtype).init(1, testing.allocator);
+    var e_1 = try Element(dtype).init(1, testing.allocator);
     defer e_1.deinit();
     try e_1.append(&f_2);
     try e_1.append(&f_7);
