@@ -140,7 +140,7 @@ pub fn Face(comptime T: type) type {
         }
 
         /// Append node to self
-        pub fn append(self: *Self, new_node: Node(T)) !void {
+        pub fn append(self: *Self, new_node: *Node(T)) !void {
             try self.nodes.append(new_node);
         }
 
