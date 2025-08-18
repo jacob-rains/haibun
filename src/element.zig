@@ -38,7 +38,7 @@ fn pyramid_center(comptime T: type, apex: Vec3(T), base: Face(T)) !Vec3(T) {
 }
 
 fn pyramid_centroid(comptime T: type, apex: Vec3(T), base: Face(T)) !Vec3(T) {
-    const center: Vec3(T) = pyramid_center(T, apex, base);
+    const center: Vec3(T) = try pyramid_center(T, apex, base);
     const centroid: Vec3(T) = base.centroid orelse return face.MissingField.Centroid;
     return add(
         T,
@@ -49,21 +49,21 @@ fn pyramid_centroid(comptime T: type, apex: Vec3(T), base: Face(T)) !Vec3(T) {
 
 /// TODO: Actually implement this
 fn element_center(comptime T: type, faces: ArrayList(*Face(T))) !Vec3(T) {
-    return faces[0].nodes[0].vector;
+    return faces.items[0].nodes.items[0].vector;
 }
 
 fn element_centroid_volume(comptime T: type, faces: ArrayList(*Face(T))) !struct {
     volume: T,
     centroid: Vec3(T),
 } {
-    const center: Vec3(T) = element_center(T, faces);
+    const center: Vec3(T) = try element_center(T, faces);
     // Initialize values
     var centroid: Vec3(T) = vector3.zero(T);
     var volume: T = 0;
     // Loop over faces and compute volume and centroids of sub-pyramids
-    for (faces) |face_i| {
-        const tmp_vol = try pyramid_volume(T, center, face_i);
-        const tmp_centroid = try pyramid_centroid(T, center, face_i);
+    for (0..faces.items.len) |i_face| {
+        const tmp_vol = try pyramid_volume(T, center, faces.items[i_face].*);
+        const tmp_centroid = try pyramid_centroid(T, center, faces.items[i_face].*);
         volume += tmp_vol;
         centroid = add(
             T,
@@ -105,9 +105,9 @@ pub fn Element(comptime T: type) type {
             try self.faces.append(new_face);
         }
 
-        pub fn process_geometry(self: *Self) MissingField!void {
+        pub fn process_geometry(self: *Self) !void {
             if (self.size() == 0) return MissingField.Faces;
-            const centroid_volume = element_centroid_volume(T, self.faces);
+            const centroid_volume = try element_centroid_volume(T, self.faces);
             self.centroid = centroid_volume.centroid;
             self.volume = centroid_volume.volume;
         }
@@ -118,8 +118,8 @@ pub fn Element(comptime T: type) type {
 
         pub fn print(self: Self) void {
             std.debug.print("Element {}: [", .{self.id});
-            for (0..self.size() - 1) |node_i| {
-                std.debug.print("{}, ", .{self.nodes.items[node_i].id});
+            for (0..self.size() - 1) |i_node| {
+                std.debug.print("{}, ", .{self.nodes.items[i_node].id});
             }
             std.debug.print("{}]", .{self.nodes.items[self.size() - 1].id});
         }
@@ -258,6 +258,19 @@ test "test_element_process_geometry" {
     try f_10.append(&n_9);
     try f_10.append(&n_8);
 
+    // Process face geometry
+    try f_0.process_geometry();
+    try f_1.process_geometry();
+    try f_2.process_geometry();
+    try f_3.process_geometry();
+    try f_4.process_geometry();
+    try f_5.process_geometry();
+    try f_6.process_geometry();
+    try f_7.process_geometry();
+    try f_8.process_geometry();
+    try f_9.process_geometry();
+    try f_10.process_geometry();
+
     // Define elements
     var e_0 = try Element(dtype).init(0, testing.allocator);
     defer e_0.deinit();
@@ -275,4 +288,8 @@ test "test_element_process_geometry" {
     try e_1.append(&f_7);
     try e_1.append(&f_8);
     try e_1.append(&f_10);
+
+    // Process element geometry
+    try e_0.process_geometry();
+    try e_1.process_geometry();
 }
