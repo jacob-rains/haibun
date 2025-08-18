@@ -154,13 +154,18 @@ pub fn Face(comptime T: type) type {
             return (self.id == other.id);
         }
 
+        /// Get node from index
+        pub fn get(self: Self, node_id: usize) *Node(T) {
+            return self.nodes[node_id];
+        }
+
         /// Print string representation of self to debug
         pub fn print(self: Self) void {
             std.debug.print("Face {}: [", .{self.id});
             for (0..self.size() - 1) |i_node| {
-                std.debug.print("{}, ", .{self.nodes.items[i_node].id});
+                std.debug.print("{}, ", .{self.get(i_node).id});
             }
-            std.debug.print("{}]", .{self.nodes.items[self.size() - 1].id});
+            std.debug.print("{}]", .{self.get(self.size() - 1).id});
         }
 
         /// Compute face area, normal, and centroid and assign values
