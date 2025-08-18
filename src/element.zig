@@ -309,4 +309,10 @@ test "test_element_process_geometry" {
     // Process element geometry
     try e_0.process_geometry();
     try e_1.process_geometry();
+
+    std.debug.print("e_0.centroid: \n", .{});
+    e_0.centroid.?.print();
+    std.debug.print("\ne_1.centroid: \n", .{});
+    e_1.centroid.?.print();
+    std.debug.print("\n", .{});
 }
