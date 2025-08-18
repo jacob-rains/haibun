@@ -156,7 +156,7 @@ pub fn Face(comptime T: type) type {
 
         /// Get node from index
         pub fn get(self: Self, node_id: usize) *Node(T) {
-            return self.nodes[node_id];
+            return self.nodes.items[node_id];
         }
 
         /// Print string representation of self to debug

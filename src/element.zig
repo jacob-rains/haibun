@@ -5,10 +5,12 @@ const testing = std.testing;
 const vector3 = @import("vector3.zig");
 const node = @import("node.zig");
 const face = @import("face.zig");
+const set = @import("set.zig");
 
 const Vec3 = vector3.Vector3;
 const Node = node.Node;
 const Face = face.Face;
+const Set = set.Set;
 const add = vector3.add;
 const sub = vector3.sub;
 const mul = vector3.mul;
@@ -43,9 +45,24 @@ fn pyramid_centroid(comptime T: type, apex: Vec3(T), base: Face(T)) !Vec3(T) {
     );
 }
 
-/// TODO: Actually implement this
 fn element_center(comptime T: type, faces: ArrayList(*Face(T))) !Vec3(T) {
-    return faces.items[0].nodes.items[0].vector;
+    var center: Vec3(T) = vector3.zero(T);
+    var unique_nodes = try Set(usize).init(faces.allocator);
+    defer unique_nodes.deinit();
+    // Loop over each face
+    for (0..faces.items.len) |i_face| {
+        const face_i: *Face(T) = faces.items[i_face];
+        // Loop over each node in the face
+        for (0..face_i.size()) |i_node| {
+            const node_i: *Node(T) = face_i.get(i_node);
+            // If the node hasn't been added, add it.
+            if (!unique_nodes.contains(node_i.id)) {
+                try unique_nodes.insert(node_i.id);
+                center = add(T, center, node_i.vector);
+            }
+        }
+    }
+    return scale(T, 1.0 / @as(T, @floatFromInt(unique_nodes.size())), center);
 }
 
 fn element_centroid_volume(comptime T: type, faces: ArrayList(*Face(T))) !struct {
@@ -101,6 +118,18 @@ pub fn Element(comptime T: type) type {
             try self.faces.append(new_face);
         }
 
+        pub fn get(self: Self, face_id: usize) *Face(T) {
+            return self.faces.items[face_id];
+        }
+
+        pub fn print(self: Self) void {
+            std.debug.print("Element {}: [", .{self.id});
+            for (0..self.size() - 1) |i_node| {
+                std.debug.print("{}, ", .{self.get(i_node).id});
+            }
+            std.debug.print("{}]", .{self.get(self.size() - 1).id});
+        }
+
         pub fn process_geometry(self: *Self) !void {
             if (self.size() == 0) return MissingField.Faces;
             const centroid_volume = try element_centroid_volume(T, self.faces);
@@ -110,14 +139,6 @@ pub fn Element(comptime T: type) type {
 
         pub fn size(self: Self) usize {
             return self.faces.items.len;
-        }
-
-        pub fn print(self: Self) void {
-            std.debug.print("Element {}: [", .{self.id});
-            for (0..self.size() - 1) |i_node| {
-                std.debug.print("{}, ", .{self.nodes.items[i_node].id});
-            }
-            std.debug.print("{}]", .{self.nodes.items[self.size() - 1].id});
         }
     };
 }
