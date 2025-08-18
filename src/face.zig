@@ -42,11 +42,11 @@ fn face_center(comptime T: type, nodes: ArrayList(*Node(T))) MissingField!Vec3(T
     if (nodes.items.len < 3) return MissingField.Nodes;
     var center: Vec3(T) = vector3.zero(T);
     // This is simply the average of all the nodes comprising the face
-    for (0..nodes.items.len) |node_i| {
+    for (0..nodes.items.len) |i_node| {
         center = add(T, center, scale(
             T,
             1.0 / @as(T, @floatFromInt(nodes.items.len)),
-            nodes.items[node_i].vector,
+            nodes.items[i_node].vector,
         ));
     }
     return center;
@@ -86,20 +86,20 @@ fn face_centroid_normal_area(comptime T: type, nodes: ArrayList(*Node(T))) Missi
     // Sub-triangles are created using the face center as one of the vertices.
     // The area is the sum of these areas, and the centroid is computed using
     // these triangles.
-    for (0..nodes.items.len - 1) |node_i| {
+    for (0..nodes.items.len - 1) |i_node| {
         // Compute area of the sub-triangle
         const area_i: T = triangle_area(
             T,
             center,
-            nodes.items[node_i].vector,
-            nodes.items[node_i + 1].vector,
+            nodes.items[i_node].vector,
+            nodes.items[i_node + 1].vector,
         );
         // Compute centroid of the sub-triangle
         const centroid_i: Vec3(T) = triangle_centroid(
             T,
             center,
-            nodes.items[node_i].vector,
-            nodes.items[node_i + 1].vector,
+            nodes.items[i_node].vector,
+            nodes.items[i_node + 1].vector,
         );
         // Add to the total area
         area += area_i;
@@ -157,8 +157,8 @@ pub fn Face(comptime T: type) type {
         /// Print string representation of self to debug
         pub fn print(self: Self) void {
             std.debug.print("Face {}: [", .{self.id});
-            for (0..self.size() - 1) |node_i| {
-                std.debug.print("{}, ", .{self.nodes.items[node_i].id});
+            for (0..self.size() - 1) |i_node| {
+                std.debug.print("{}, ", .{self.nodes.items[i_node].id});
             }
             std.debug.print("{}]", .{self.nodes.items[self.size() - 1].id});
         }
