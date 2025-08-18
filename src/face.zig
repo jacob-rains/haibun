@@ -225,10 +225,10 @@ test "test_face_process_geometry" {
     // Compute area, normal vector, and centroid
     try face.process_geometry();
 
-    const test_area: dtype = face.area orelse unreachable;
+    const test_area: dtype = face.area.?;
     const true_area: dtype = 0.9744291238209712;
 
-    const test_normal: Vec3(dtype) = face.normal orelse unreachable;
+    const test_normal: Vec3(dtype) = face.normal.?;
     const true_normal: Vec3(dtype) = Vec3(dtype){
         .x = 0.3155855383288899,
         .y = -0.9116115890309876,
@@ -242,7 +242,7 @@ test "test_face_process_geometry" {
         .z = 0.3562442148369680,
     };
 
-    const test_centroid: Vec3(dtype) = face.centroid orelse unreachable;
+    const test_centroid: Vec3(dtype) = face.centroid.?;
     const true_centroid: Vec3(dtype) = Vec3(dtype){
         .x = -0.2966644916745366,
         .y = 0.46403744927096613,

@@ -20,12 +20,9 @@ const norm = vector3.norm;
 const normalize = vector3.normalize;
 
 fn pyramid_volume(comptime T: type, apex: Vec3(T), base: Face(T)) !T {
-    const centroid: Vec3(T) = base.centroid orelse return face.MissingField.Centroid;
-    const normal: Vec3(T) = base.normal orelse return face.MissingField.Normal;
-    const area: T = base.area orelse return face.MissingField.Area;
-    const val_1: T = dot(T, centroid, normal);
-    const val_2: T = dot(T, apex, normal);
-    return area * (val_1 - val_2) / 3;
+    const val_1: T = dot(T, base.centroid.?, base.normal.?);
+    const val_2: T = dot(T, apex, base.normal.?);
+    return base.area.? * (val_1 - val_2) / 3;
 }
 
 fn pyramid_center(comptime T: type, apex: Vec3(T), base: Face(T)) !Vec3(T) {
@@ -39,10 +36,9 @@ fn pyramid_center(comptime T: type, apex: Vec3(T), base: Face(T)) !Vec3(T) {
 
 fn pyramid_centroid(comptime T: type, apex: Vec3(T), base: Face(T)) !Vec3(T) {
     const center: Vec3(T) = try pyramid_center(T, apex, base);
-    const centroid: Vec3(T) = base.centroid orelse return face.MissingField.Centroid;
     return add(
         T,
-        scale(T, 0.75, centroid),
+        scale(T, 0.75, base.centroid.?),
         scale(T, 0.25, center),
     );
 }
