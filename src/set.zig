@@ -1,0 +1,54 @@
+const std = @import("std");
+const testing = std.testing;
+const Allocator = std.mem.Allocator;
+
+pub fn Set(comptime T: type) type {
+    return struct {
+        const Self = @This();
+
+        map: std.AutoHashMap(T, void),
+
+        pub fn init(allocator: Allocator) !Self {
+            return Self{
+                .map = std.AutoHashMap(T, void).init(allocator),
+            };
+        }
+
+        pub fn deinit(self: *Self) void {
+            self.map.deinit();
+        }
+
+        pub fn size(self: Self) usize {
+            return self.map.count();
+        }
+
+        pub fn insert(self: *Self, item: T) !void {
+            try self.map.put(item, {});
+        }
+
+        pub fn contains(self: Self, item: T) bool {
+            return self.map.contains(item);
+        }
+
+        // Returns true if item existed, false otherwise
+        pub fn remove(self: *Self, item: T) bool {
+            return self.map.remove(item);
+        }
+        // TODO: See if you need to add iterators
+        // TODO: Equality method
+    };
+}
+
+test "test_set" {
+    std.debug.print("\n", .{});
+    const dtype = usize;
+
+    var test_set = try Set(dtype).init(testing.allocator);
+    defer test_set.deinit();
+    try test_set.insert(10);
+    try test_set.insert(12);
+
+    try testing.expect(test_set.contains(10));
+    try testing.expect(!test_set.contains(11));
+    try testing.expect(test_set.size() == 2);
+}
