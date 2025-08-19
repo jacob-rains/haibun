@@ -142,7 +142,10 @@ test "test_element_process_geometry" {
     std.debug.print("\n", .{});
 
     // Define nodes
-    var n_0 = Node(dtype){ .id = 0, .vector = Vec3(dtype){ .x = 0, .y = 1, .z = 1 } };
+    var n_0 = Node(dtype){
+        .id = 0,
+        .vector = Vec3(dtype){ .x = 0, .y = 1, .z = 1 },
+    };
     var n_1 = Node(dtype){
         .id = 1,
         .vector = Vec3(dtype){ .x = 0.5, .y = 3, .z = 1 },
