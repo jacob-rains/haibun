@@ -202,72 +202,62 @@ test "test_element_process_geometry" {
     f_0.nodes[3] = &n_8;
 
     // Another way to do it
-    // 5(0 4 3 2 1)
     var face_1_nodes = [_]*Node(dtype){ &n_0, &n_4, &n_3, &n_2, &n_1 };
-    var f_1 = Face(dtype){
+    var f_1 = Face(dtype){ // 5(0 4 3 2 1)
         .id = 1,
         .nodes = &face_1_nodes,
     };
 
-    // 3(2 3 5)
     var face_2_nodes = [_]*Node(dtype){ &n_2, &n_3, &n_5 };
-    var f_2 = Face(dtype){
+    var f_2 = Face(dtype){ // 3(2 3 5)
         .id = 2,
         .nodes = &face_2_nodes,
     };
 
-    // 4(0 1 7 6)
     var face_3_nodes = [_]*Node(dtype){ &n_0, &n_1, &n_7, &n_6 };
-    var f_3 = Face(dtype){
+    var f_3 = Face(dtype){ // 4(0 1 7 6)
         .id = 3,
         .nodes = &face_3_nodes,
     };
 
-    // 4(1 2 8 7)
     var face_4_nodes = [_]*Node(dtype){ &n_1, &n_2, &n_8, &n_7 };
-    var f_4 = Face(dtype){
+    var f_4 = Face(dtype){ // 4(1 2 8 7)
         .id = 4,
         .nodes = &face_4_nodes,
     };
 
-    // 4(3 4 10 9)
     var face_5_nodes = [_]*Node(dtype){ &n_3, &n_4, &n_10, &n_9 };
-    var f_5 = Face(dtype){
+    var f_5 = Face(dtype){ // 4(3 4 10 9)
         .id = 5,
         .nodes = &face_5_nodes,
     };
 
-    // 4(4 0 6 10)
     var face_6_nodes = [_]*Node(dtype){ &n_4, &n_0, &n_6, &n_10 };
-    var f_6 = Face(dtype){
+    var f_6 = Face(dtype){ // 4(4 0 6 10)
         .id = 6,
         .nodes = &face_6_nodes,
     };
 
-    // 4(5 3 9 11)
     var face_7_nodes = [_]*Node(dtype){ &n_5, &n_3, &n_9, &n_11 };
-    var f_7 = Face(dtype){
+    var f_7 = Face(dtype){ // 4(5 3 9 11)
         .id = 7,
         .nodes = &face_7_nodes,
     };
 
-    // 4(2 5 11 8)
     var face_8_nodes = [_]*Node(dtype){ &n_2, &n_5, &n_11, &n_8 };
-    var f_8 = Face(dtype){
+    var f_8 = Face(dtype){ // 4(2 5 11 8)
         .id = 8,
         .nodes = &face_8_nodes,
     };
 
-    // 5(6 7 8 9 10)
     var face_9_nodes = [_]*Node(dtype){ &n_6, &n_7, &n_8, &n_9, &n_10 };
-    var f_9 = Face(dtype){
+    var f_9 = Face(dtype){ // 5(6 7 8 9 10)
         .id = 9,
         .nodes = &face_9_nodes,
     };
 
-    // 3(11 9 8)
     var face_10_nodes = [_]*Node(dtype){ &n_11, &n_9, &n_8 };
-    var f_10 = Face(dtype){
+    var f_10 = Face(dtype){ // 3(11 9 8)
         .id = 10,
         .nodes = &face_10_nodes,
     };
