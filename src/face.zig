@@ -118,7 +118,6 @@ pub fn Face(comptime T: type) type {
 
         id: usize,
         nodes: []*Node(T),
-        size: usize,
         allocator: ?Allocator = null,
         area: ?T = null,
         normal: ?Vec3(T) = null,
@@ -128,7 +127,6 @@ pub fn Face(comptime T: type) type {
         pub fn init(id: usize, size: usize, allocator: Allocator) !Self {
             return Self{
                 .id = id,
-                .size = size,
                 .nodes = try allocator.alloc(*Node(T), size),
                 .allocator = allocator,
             };
@@ -167,21 +165,68 @@ pub fn Face(comptime T: type) type {
         /// Print string representation of self to debug
         pub fn print(self: Self) void {
             std.debug.print("Face {}: [", .{self.id});
-            for (0..self.size - 1) |i_node| {
+            for (0..self.nodes.len - 1) |i_node| {
                 std.debug.print("{}, ", .{self.get(i_node).id});
             }
-            std.debug.print("{}]", .{self.get(self.size() - 1).id});
+            std.debug.print("{}]", .{self.get(self.nodes.len - 1).id});
         }
 
         /// Compute face area, normal, and centroid and assign values
         pub fn process_geometry(self: *Self) MissingField!void {
-            if (self.size < 3) return MissingField.Nodes;
+            if (self.nodes.len < 3) return MissingField.Nodes;
             const centroid_normal_area = try face_centroid_normal_area(T, self.nodes);
             self.area = centroid_normal_area.area;
             self.normal = centroid_normal_area.normal;
             self.centroid = centroid_normal_area.centroid;
         }
     };
+}
+
+test "test_face_print" {
+    const dtype = f64;
+    var node_0 = Node(dtype){
+        .id = 0,
+        .vector = Vec3(dtype){
+            .x = -0.6169610992422154,
+            .y = 0.2442175420796637,
+            .z = -0.1245445219857710,
+        },
+    };
+    var node_1 = Node(dtype){
+        .id = 1,
+        .vector = Vec3(dtype){
+            .x = 0.5707171674275384,
+            .y = 0.5599516162376070,
+            .z = -0.4548147894347168,
+        },
+    };
+    var node_2 = Node(dtype){
+        .id = 2,
+        .vector = Vec3(dtype){
+            .x = -0.4470714897138066,
+            .y = 0.6037443550700385,
+            .z = 0.9162787073674103,
+        },
+    };
+    var node_3 = Node(dtype){
+        .id = 3,
+        .vector = Vec3(dtype){
+            .x = -0.8843654600842666,
+            .y = 0.5019902510469174,
+            .z = 1.0880574634009494,
+        },
+    };
+    // Initialize the face
+    var face: Face(dtype) = try Face(dtype).init(0, 4, test_allocator);
+    defer face.deinit();
+    // Add nodes to the face
+    face.nodes[0] = &node_0;
+    face.nodes[1] = &node_1;
+    face.nodes[2] = &node_2;
+    face.nodes[3] = &node_3;
+    std.debug.print("\nface:\n", .{});
+    face.print();
+    std.debug.print("\n", .{});
 }
 
 test "test_face_process_geometry" {
