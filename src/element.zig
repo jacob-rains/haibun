@@ -309,7 +309,9 @@ test "test_element_process_geometry" {
     try e_0.process_geometry(testing.allocator);
     try e_1.process_geometry(testing.allocator);
 
-    std.debug.print("e_0.centroid: \n", .{});
+    std.debug.print("f_1.centroid: \n", .{});
+    f_1.centroid.?.print();
+    std.debug.print("\ne_0.centroid: \n", .{});
     e_0.centroid.?.print();
     std.debug.print("\ne_1.centroid: \n", .{});
     e_1.centroid.?.print();
