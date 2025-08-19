@@ -1,5 +1,4 @@
 const std = @import("std");
-const ArrayList = std.ArrayList;
 const Allocator = std.mem.Allocator;
 const testing = std.testing;
 const test_allocator = testing.allocator;
@@ -38,68 +37,68 @@ fn triangle_centroid(comptime T: type, v_1: Vec3(T), v_2: Vec3(T), v_3: Vec3(T))
 }
 
 /// Computes the center of a generic face
-fn face_center(comptime T: type, nodes: ArrayList(*Node(T))) MissingField!Vec3(T) {
-    if (nodes.items.len < 3) return MissingField.Nodes;
+fn face_center(comptime T: type, nodes: []*Node(T)) MissingField!Vec3(T) {
+    if (nodes.len < 3) return MissingField.Nodes;
     var center: Vec3(T) = vector3.zero(T);
     // This is simply the average of all the nodes comprising the face
-    for (0..nodes.items.len) |i_node| {
+    for (0..nodes.len) |i_node| {
         center = add(T, center, scale(
             T,
-            1.0 / @as(T, @floatFromInt(nodes.items.len)),
-            nodes.items[i_node].vector,
+            1.0 / @as(T, @floatFromInt(nodes.len)),
+            nodes[i_node].vector,
         ));
     }
     return center;
 }
 
 /// Computes the center, centroid, normal vector, and area of a face.
-fn face_centroid_normal_area(comptime T: type, nodes: ArrayList(*Node(T))) MissingField!struct {
+fn face_centroid_normal_area(comptime T: type, nodes: []*Node(T)) MissingField!struct {
     area: T,
     normal: Vec3(T),
     centroid: Vec3(T),
 } {
-    if (nodes.items.len < 3) return MissingField.Nodes;
+    if (nodes.len < 3) return MissingField.Nodes;
     const center: Vec3(T) = try face_center(T, nodes);
 
     // Initialize values with the values of the last sub-triangle
     var area: T = triangle_area(
         T,
         center,
-        nodes.items[nodes.items.len - 1].vector,
-        nodes.items[0].vector,
+        nodes[nodes.len - 1].vector,
+        nodes[0].vector,
     );
     // Compute normal vector from last sub-triangle
     var normal: Vec3(T) = parallelogram_area_vector(
         T,
         center,
-        nodes.items[nodes.items.len - 1].vector,
-        nodes.items[0].vector,
+        nodes[nodes.len - 1].vector,
+        nodes[0].vector,
     );
     normalize(T, &normal);
     var centroid: Vec3(T) = triangle_centroid(
         T,
         center,
-        nodes.items[nodes.items.len - 1].vector,
-        nodes.items[0].vector,
+        nodes[nodes.len - 1].vector,
+        nodes[0].vector,
     );
     centroid = scale(T, area, centroid);
     // Sub-triangles are created using the face center as one of the vertices.
     // The area is the sum of these areas, and the centroid is computed using
     // these triangles.
-    for (0..nodes.items.len - 1) |i_node| {
+    for (0..nodes.len - 1) |i_node| {
         // Compute area of the sub-triangle
         const area_i: T = triangle_area(
             T,
             center,
-            nodes.items[i_node].vector,
-            nodes.items[i_node + 1].vector,
+            nodes[i_node].vector,
+            nodes[i_node + 1].vector,
         );
         // Compute centroid of the sub-triangle
         const centroid_i: Vec3(T) = triangle_centroid(
             T,
             center,
-            nodes.items[i_node].vector,
-            nodes.items[i_node + 1].vector,
+            nodes[i_node].vector,
+            nodes[i_node + 1].vector,
         );
         // Add to the total area
         area += area_i;
@@ -118,51 +117,57 @@ pub fn Face(comptime T: type) type {
         const Self = @This();
 
         id: usize,
-        nodes: ArrayList(*Node(T)),
-        area: ?T,
-        normal: ?Vec3(T),
-        centroid: ?Vec3(T),
+        nodes: []*Node(T),
+        size: usize,
+        allocator: ?Allocator = null,
+        area: ?T = null,
+        normal: ?Vec3(T) = null,
+        centroid: ?Vec3(T) = null,
 
         /// Allocate self
-        pub fn init(id: usize, allocator: Allocator) !Self {
+        pub fn init(id: usize, size: usize, allocator: Allocator) !Self {
             return Self{
                 .id = id,
-                .nodes = ArrayList(*Node(T)).init(allocator),
-                .area = null,
-                .normal = null,
-                .centroid = null,
+                .size = size,
+                .nodes = try allocator.alloc(*Node(T), size),
+                .allocator = allocator,
             };
         }
 
         /// Deallocate self
         pub fn deinit(self: Self) void {
-            self.nodes.deinit();
+            self.allocator.?.free(self.nodes);
         }
 
         /// Append node to self
-        pub fn append(self: *Self, new_node: *Node(T)) !void {
-            try self.nodes.append(new_node);
-        }
+        // pub fn append(self: *Self, new_node: *Node(T)) !void {
+        //     try self.nodes.append(new_node);
+        // }
 
         /// Compute the center of self
         pub fn center(self: Self) MissingField!Vec3(T) {
             return try face_center(T, self.nodes);
         }
 
-        /// Returns if IDs match (TODO: Do this better)
-        pub fn equals(self: Self, other: Node(T)) bool {
-            return (self.id == other.id);
+        /// Returns if IDs and nodes match.
+        /// TODO: Implement cyclic invariance
+        pub fn equals(self: Self, other: Face(T)) bool {
+            return (self.id == other.id) and std.mem.eql(
+                *Node(T),
+                self.nodes,
+                other.nodes,
+            );
         }
 
         /// Get node from index
         pub fn get(self: Self, node_id: usize) *Node(T) {
-            return self.nodes.items[node_id];
+            return self.nodes[node_id];
         }
 
         /// Print string representation of self to debug
         pub fn print(self: Self) void {
             std.debug.print("Face {}: [", .{self.id});
-            for (0..self.size() - 1) |i_node| {
+            for (0..self.size - 1) |i_node| {
                 std.debug.print("{}, ", .{self.get(i_node).id});
             }
             std.debug.print("{}]", .{self.get(self.size() - 1).id});
@@ -170,16 +175,11 @@ pub fn Face(comptime T: type) type {
 
         /// Compute face area, normal, and centroid and assign values
         pub fn process_geometry(self: *Self) MissingField!void {
-            if (self.size() < 3) return MissingField.Nodes;
+            if (self.size < 3) return MissingField.Nodes;
             const centroid_normal_area = try face_centroid_normal_area(T, self.nodes);
             self.area = centroid_normal_area.area;
             self.normal = centroid_normal_area.normal;
             self.centroid = centroid_normal_area.centroid;
-        }
-
-        /// Return number of Nodes
-        pub fn size(self: Self) usize {
-            return self.nodes.items.len;
         }
     };
 }
@@ -220,13 +220,13 @@ test "test_face_process_geometry" {
         },
     };
     // Initialize the face
-    var face: Face(dtype) = try Face(dtype).init(0, test_allocator);
+    var face: Face(dtype) = try Face(dtype).init(0, 4, test_allocator);
     defer face.deinit();
     // Add nodes to the face
-    try face.append(&node_0);
-    try face.append(&node_1);
-    try face.append(&node_2);
-    try face.append(&node_3);
+    face.nodes[0] = &node_0;
+    face.nodes[1] = &node_1;
+    face.nodes[2] = &node_2;
+    face.nodes[3] = &node_3;
     // Compute area, normal vector, and centroid
     try face.process_geometry();
 
@@ -254,6 +254,7 @@ test "test_face_process_geometry" {
         .z = 0.2525100868545437,
     };
 
+    try testing.expect(face.equals(face));
     try testing.expect(true_area == test_area);
     try testing.expect(true_normal.equals(test_normal));
     try testing.expect(true_center.equals(test_center));
