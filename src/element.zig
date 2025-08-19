@@ -137,6 +137,20 @@ pub fn Element(comptime T: type) type {
     };
 }
 
+// test "test_pyramid_center" {
+//     // const dtype = f64;
+//     std.debug.print("\n", .{});
+//
+//     std.debug.print("\n", .{});
+// }
+//
+// test "test_pyramid_centroid" {
+//     // const dtype = f64;
+//     std.debug.print("\n", .{});
+//
+//     std.debug.print("\n", .{});
+// }
+
 test "test_element_process_geometry" {
     const dtype = f64;
     std.debug.print("\n", .{});
