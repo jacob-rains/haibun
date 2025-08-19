@@ -28,7 +28,7 @@ fn pyramid_volume(comptime T: type, apex: Vec3(T), base: Face(T)) !T {
 }
 
 fn pyramid_center(comptime T: type, apex: Vec3(T), base: Face(T)) !Vec3(T) {
-    const size_f: T = @as(T, @floatFromInt(base.size()));
+    const size_f: T = @as(T, @floatFromInt(base.size));
     return add(
         T,
         scale(T, 1.0 / (size_f + 1.0), apex),
@@ -53,7 +53,7 @@ fn element_center(comptime T: type, faces: ArrayList(*Face(T))) !Vec3(T) {
     for (0..faces.items.len) |i_face| {
         const face_i: *Face(T) = faces.items[i_face];
         // Loop over each node in the face
-        for (0..face_i.size()) |i_node| {
+        for (0..face_i.size) |i_node| {
             const node_i: *Node(T) = face_i.get(i_node);
             // If the node hasn't been added, add it.
             if (!unique_nodes.contains(node_i.id)) {
@@ -198,82 +198,82 @@ test "test_element_process_geometry" {
     };
 
     // Define faces
-    var f_0 = try Face(dtype).init(0, testing.allocator);
+    var f_0 = try Face(dtype).init(0, 4, testing.allocator);
     defer f_0.deinit();
-    try f_0.append(&n_2);
-    try f_0.append(&n_3);
-    try f_0.append(&n_9);
-    try f_0.append(&n_8);
+    f_0.nodes[0] = &n_2;
+    f_0.nodes[1] = &n_3;
+    f_0.nodes[2] = &n_9;
+    f_0.nodes[3] = &n_8;
 
-    var f_1 = try Face(dtype).init(1, testing.allocator);
-    defer f_1.deinit();
-    try f_1.append(&n_0);
-    try f_1.append(&n_4);
-    try f_1.append(&n_3);
-    try f_1.append(&n_2);
-    try f_1.append(&n_1);
+    var face_1_nodes = [_]*Node(dtype){ &n_0, &n_4, &n_3, &n_2, &n_1 };
+    var f_1 = Face(dtype){
+        .id = 1,
+        .nodes = &face_1_nodes,
+        .size = face_1_nodes.len,
+    };
 
-    var f_2 = try Face(dtype).init(2, testing.allocator);
-    defer f_2.deinit();
-    try f_2.append(&n_2);
-    try f_2.append(&n_3);
-    try f_2.append(&n_5);
+    var face_2_nodes = [_]*Node(dtype){ &n_2, &n_3, &n_5 };
+    var f_2 = Face(dtype){
+        .id = 2,
+        .nodes = &face_2_nodes,
+        .size = face_2_nodes.len,
+    };
 
-    var f_3 = try Face(dtype).init(3, testing.allocator);
-    defer f_3.deinit();
-    try f_3.append(&n_0);
-    try f_3.append(&n_1);
-    try f_3.append(&n_7);
-    try f_3.append(&n_6);
+    var face_3_nodes = [_]*Node(dtype){ &n_0, &n_1, &n_7, &n_6 };
+    var f_3 = Face(dtype){
+        .id = 3,
+        .nodes = &face_3_nodes,
+        .size = face_3_nodes.len,
+    };
 
-    var f_4 = try Face(dtype).init(4, testing.allocator);
-    defer f_4.deinit();
-    try f_4.append(&n_1);
-    try f_4.append(&n_2);
-    try f_4.append(&n_8);
-    try f_4.append(&n_7);
+    var face_4_nodes = [_]*Node(dtype){ &n_1, &n_2, &n_8, &n_7 };
+    var f_4 = Face(dtype){
+        .id = 4,
+        .nodes = &face_4_nodes,
+        .size = face_4_nodes.len,
+    };
 
-    var f_5 = try Face(dtype).init(5, testing.allocator);
-    defer f_5.deinit();
-    try f_5.append(&n_3);
-    try f_5.append(&n_4);
-    try f_5.append(&n_10);
-    try f_5.append(&n_9);
+    var face_5_nodes = [_]*Node(dtype){ &n_3, &n_4, &n_10, &n_9 };
+    var f_5 = Face(dtype){
+        .id = 5,
+        .nodes = &face_5_nodes,
+        .size = face_5_nodes.len,
+    };
 
-    var f_6 = try Face(dtype).init(6, testing.allocator);
-    defer f_6.deinit();
-    try f_6.append(&n_4);
-    try f_6.append(&n_0);
-    try f_6.append(&n_6);
-    try f_6.append(&n_10);
+    var face_6_nodes = [_]*Node(dtype){ &n_4, &n_0, &n_6, &n_10 };
+    var f_6 = Face(dtype){
+        .id = 6,
+        .nodes = &face_6_nodes,
+        .size = face_6_nodes.len,
+    };
 
-    var f_7 = try Face(dtype).init(7, testing.allocator);
-    defer f_7.deinit();
-    try f_7.append(&n_5);
-    try f_7.append(&n_3);
-    try f_7.append(&n_9);
-    try f_7.append(&n_11);
+    var face_7_nodes = [_]*Node(dtype){ &n_5, &n_3, &n_9, &n_11 };
+    var f_7 = Face(dtype){
+        .id = 7,
+        .nodes = &face_7_nodes,
+        .size = face_7_nodes.len,
+    };
 
-    var f_8 = try Face(dtype).init(8, testing.allocator);
-    defer f_8.deinit();
-    try f_8.append(&n_2);
-    try f_8.append(&n_5);
-    try f_8.append(&n_11);
-    try f_8.append(&n_8);
+    var face_8_nodes = [_]*Node(dtype){ &n_2, &n_5, &n_11, &n_8 };
+    var f_8 = Face(dtype){
+        .id = 8,
+        .nodes = &face_8_nodes,
+        .size = face_8_nodes.len,
+    };
 
-    var f_9 = try Face(dtype).init(9, testing.allocator);
-    defer f_9.deinit();
-    try f_9.append(&n_6);
-    try f_9.append(&n_7);
-    try f_9.append(&n_8);
-    try f_9.append(&n_9);
-    try f_9.append(&n_10);
+    var face_9_nodes = [_]*Node(dtype){ &n_6, &n_7, &n_8, &n_9, &n_10 };
+    var f_9 = Face(dtype){
+        .id = 9,
+        .nodes = &face_9_nodes,
+        .size = face_9_nodes.len,
+    };
 
-    var f_10 = try Face(dtype).init(10, testing.allocator);
-    defer f_10.deinit();
-    try f_10.append(&n_11);
-    try f_10.append(&n_9);
-    try f_10.append(&n_8);
+    var face_10_nodes = [_]*Node(dtype){ &n_11, &n_9, &n_8 };
+    var f_10 = Face(dtype){
+        .id = 10,
+        .nodes = &face_10_nodes,
+        .size = face_10_nodes.len,
+    };
 
     // Process face geometry
     try f_0.process_geometry();
