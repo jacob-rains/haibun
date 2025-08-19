@@ -142,63 +142,51 @@ test "test_element_process_geometry" {
     std.debug.print("\n", .{});
 
     // Define nodes
-    // (0 1 1)
-    var n_0 = Node(dtype){
+    var n_0 = Node(dtype){ // (0 1 1)
         .id = 0,
         .vector = Vec3(dtype){ .x = 0, .y = 1, .z = 1 },
     };
-    // (0.5 3 1)
-    var n_1 = Node(dtype){
+    var n_1 = Node(dtype){ // (0.5 3 1)
         .id = 1,
         .vector = Vec3(dtype){ .x = 0.5, .y = 3, .z = 1 },
     };
-    // (2.5 4 1)
-    var n_2 = Node(dtype){
+    var n_2 = Node(dtype){ // (2.5 4 1)
         .id = 2,
         .vector = Vec3(dtype){ .x = 2.5, .y = 4, .z = 1 },
     };
-    // (3.5 1.5 1)
-    var n_3 = Node(dtype){
+    var n_3 = Node(dtype){ // (3.5 1.5 1)
         .id = 3,
         .vector = Vec3(dtype){ .x = 3.5, .y = 1.5, .z = 1 },
     };
-    // (2 0 1)
-    var n_4 = Node(dtype){
+    var n_4 = Node(dtype){ // (2 0 1)
         .id = 4,
         .vector = Vec3(dtype){ .x = 2, .y = 0, .z = 1 },
     };
-    // (6.75 5 1)
-    var n_5 = Node(dtype){
+    var n_5 = Node(dtype){ // (6.75 5 1)
         .id = 5,
         .vector = Vec3(dtype){ .x = 6.75, .y = 5, .z = 1 },
     };
-    // (0 1 0)
-    var n_6 = Node(dtype){
+    var n_6 = Node(dtype){ // (0 1 0)
         .id = 6,
         .vector = Vec3(dtype){ .x = 0, .y = 1, .z = 0 },
     };
-    // (0.5 3 0)
-    var n_7 = Node(dtype){
+    var n_7 = Node(dtype){ // (0.5 3 0)
         .id = 7,
         .vector = Vec3(dtype){ .x = 0.5, .y = 3, .z = 0 },
     };
-    // (2.5 4 0)
-    var n_8 = Node(dtype){
+    var n_8 = Node(dtype){ // (2.5 4 0)
         .id = 8,
         .vector = Vec3(dtype){ .x = 2.5, .y = 4, .z = 0 },
     };
-    // (3.5 1.5 0)
-    var n_9 = Node(dtype){
+    var n_9 = Node(dtype){ // (3.5 1.5 0)
         .id = 9,
         .vector = Vec3(dtype){ .x = 3.5, .y = 1.5, .z = 0 },
     };
-    // (2 0 0)
-    var n_10 = Node(dtype){
+    var n_10 = Node(dtype){ // (2 0 0)
         .id = 10,
         .vector = Vec3(dtype){ .x = 2, .y = 0, .z = 0 },
     };
-    // (6.75 5 0)
-    var n_11 = Node(dtype){
+    var n_11 = Node(dtype){ // (6.75 5 0)
         .id = 11,
         .vector = Vec3(dtype){ .x = 6.75, .y = 5, .z = 0 },
     };
