@@ -137,6 +137,42 @@ pub fn Element(comptime T: type) type {
     };
 }
 
+test "test_pyramid_volume" {
+    const dtype = f64;
+    std.debug.print("\n", .{});
+    var n_0 = Node(dtype){
+        .id = 0,
+        .vector = Vec3(dtype){ .x = 1.0, .y = 6.4, .z = 0.0 },
+    };
+    var n_1 = Node(dtype){
+        .id = 1,
+        .vector = Vec3(dtype){ .x = 0.0, .y = 4.0, .z = 0.0 },
+    };
+    var n_2 = Node(dtype){
+        .id = 2,
+        .vector = Vec3(dtype){ .x = 0.4, .y = 0.0, .z = 0.0 },
+    };
+    var n_3 = Node(dtype){
+        .id = 3,
+        .vector = Vec3(dtype){ .x = 2.0, .y = 0.2, .z = 0.0 },
+    };
+    var n_4 = Node(dtype){
+        .id = 4,
+        .vector = Vec3(dtype){ .x = 2.4, .y = 4.0, .z = 0.0 },
+    };
+
+    var face_0_nodes = [_]*Node(dtype){ &n_0, &n_1, &n_2, &n_3, &n_4 };
+    var base = Face(dtype){ .id = 0, .nodes = &face_0_nodes };
+    try base.process_geometry();
+    const apex = Vec3(dtype){ .x = 1, .y = 3, .z = 1 };
+
+    const true_volume = 3.56;
+    const test_volume = try pyramid_volume(dtype, apex, base);
+    std.debug.print("\ntrue_volume: {}, test_volume: {}\n", .{ true_volume, test_volume });
+
+    try testing.expect(true_volume == test_volume);
+}
+
 test "test_pyramid_center" {
     const dtype = f64;
     std.debug.print("\n", .{});
@@ -174,7 +210,6 @@ test "test_pyramid_center" {
     const test_center = try pyramid_center(dtype, apex, base);
 
     try testing.expect(true_center.equals(test_center));
-    std.debug.print("\n", .{});
 }
 
 test "test_pyramid_centroid" {
@@ -214,14 +249,84 @@ test "test_pyramid_centroid" {
     const test_centroid = try pyramid_centroid(dtype, apex, base);
 
     try testing.expect(true_centroid.equals(test_centroid));
-    std.debug.print("\n", .{});
 }
 
 test "test_element_centroid" {
-    // const dtype = f64;
+    const dtype = f64;
+    std.debug.print("\n", .{});
+    var n_0 = Node(dtype){
+        .id = 0,
+        .vector = Vec3(dtype){ .x = 1.0, .y = 6.4, .z = 0.0 },
+    };
+    var n_1 = Node(dtype){
+        .id = 1,
+        .vector = Vec3(dtype){ .x = 0.0, .y = 4.0, .z = 0.0 },
+    };
+    var n_2 = Node(dtype){
+        .id = 2,
+        .vector = Vec3(dtype){ .x = 0.4, .y = 0.0, .z = 0.0 },
+    };
+    var n_3 = Node(dtype){
+        .id = 3,
+        .vector = Vec3(dtype){ .x = 2.0, .y = 0.2, .z = 0.0 },
+    };
+    var n_4 = Node(dtype){
+        .id = 4,
+        .vector = Vec3(dtype){ .x = 2.4, .y = 4.0, .z = 0.0 },
+    };
+    var n_5 = Node(dtype){
+        .id = 5,
+        .vector = Vec3(dtype){ .x = 1.0, .y = 3.0, .z = 1.0 },
+    };
+
+    var face_0_nodes = [_]*Node(dtype){ &n_0, &n_1, &n_2, &n_3, &n_4 };
+    var f_0 = Face(dtype){ .id = 0, .nodes = &face_0_nodes };
+
+    var face_1_nodes = [_]*Node(dtype){ &n_0, &n_1, &n_5 };
+    var f_1 = Face(dtype){ .id = 1, .nodes = &face_1_nodes };
+
+    var face_2_nodes = [_]*Node(dtype){ &n_1, &n_2, &n_5 };
+    var f_2 = Face(dtype){ .id = 2, .nodes = &face_2_nodes };
+
+    var face_3_nodes = [_]*Node(dtype){ &n_2, &n_3, &n_5 };
+    var f_3 = Face(dtype){ .id = 3, .nodes = &face_3_nodes };
+
+    var face_4_nodes = [_]*Node(dtype){ &n_3, &n_4, &n_5 };
+    var f_4 = Face(dtype){ .id = 4, .nodes = &face_4_nodes };
+
+    var face_5_nodes = [_]*Node(dtype){ &n_4, &n_0, &n_5 };
+    var f_5 = Face(dtype){ .id = 5, .nodes = &face_5_nodes };
+
+    try f_0.process_geometry();
+    try f_1.process_geometry();
+    try f_2.process_geometry();
+    try f_3.process_geometry();
+    try f_4.process_geometry();
+    try f_5.process_geometry();
+
+    var element_0_faces = [_]*Face(dtype){ &f_0, &f_1, &f_2, &f_3, &f_4, &f_5 };
+    var e_0 = Element(dtype){ .id = 0, .faces = &element_0_faces };
+
+    try e_0.process_geometry(testing.allocator);
+
+    const true_centroid = Vec3(dtype){
+        .x = 1.164232209737828,
+        .y = 2.8979400749063675,
+        .z = 0.041666666666666664,
+    };
+    const true_volume: dtype = 1.093663742431265;
+
+    const test_centroid = e_0.centroid.?;
+    const test_volume = e_0.volume.?;
+
+    std.debug.print("\ntrue_centroid:\n", .{});
+    true_centroid.print();
+    std.debug.print("\ntest_centroid:\n", .{});
+    test_centroid.print();
     std.debug.print("\n", .{});
 
-    std.debug.print("\n", .{});
+    try testing.expectEqual(true_volume, test_volume);
+    try testing.expect(true_centroid.equals(test_centroid));
 }
 
 test "test_element_process_geometry" {
