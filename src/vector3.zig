@@ -26,6 +26,86 @@ pub fn Vector3(comptime T: type) type {
         pub fn print(self: Self) void {
             std.debug.print("[{}, {}, {}]", .{ self.x, self.y, self.z });
         }
+
+        /// Componentwise vector addition
+        pub fn add(self: Self, other: Vector3(T)) Vector3(T) {
+            return Vector3(T){
+                .x = self.x + other.x,
+                .y = self.y + other.y,
+                .z = self.z + other.z,
+            };
+        }
+
+        /// Componentwise vector subtraction
+        pub fn sub(self: Self, other: Vector3(T)) Vector3(T) {
+            return Vector3(T){
+                .x = self.x - other.x,
+                .y = self.y - other.y,
+                .z = self.z - other.z,
+            };
+        }
+
+        /// Componentwise vector multiplication
+        pub fn mul(self: Self, other: Vector3(T)) Vector3(T) {
+            return Vector3(T){
+                .x = self.x * other.x,
+                .y = self.y * other.y,
+                .z = self.z * other.z,
+            };
+        }
+
+        /// Componentwise vector division
+        pub fn div(self: Self, other: Vector3(T)) Vector3(T) {
+            return Vector3(T){
+                .x = self.x / other.x,
+                .y = self.y / other.y,
+                .z = self.z / other.z,
+            };
+        }
+
+        /// Return input vector scaled by scalar
+        pub fn scale(self: Self, scalar: T) Vector3(T) {
+            return Vector3(T){
+                .x = self.x * scalar,
+                .y = self.y * scalar,
+                .z = self.z * scalar,
+            };
+        }
+
+        /// Componentwise vector addition
+        pub fn add_eq(self: *Self, other: Vector3(T)) void {
+            self.x += other.x;
+            self.y += other.y;
+            self.z += other.z;
+        }
+
+        /// Componentwise vector subtraction
+        pub fn sub_eq(self: *Self, other: Vector3(T)) void {
+            self.x -= other.x;
+            self.y -= other.y;
+            self.z -= other.z;
+        }
+
+        /// Componentwise vector multiplication
+        pub fn mul_eq(self: *Self, other: Vector3(T)) void {
+            self.x *= other.x;
+            self.y *= other.y;
+            self.z *= other.z;
+        }
+
+        /// Componentwise vector division
+        pub fn div_eq(self: *Self, other: Vector3(T)) void {
+            self.x /= other.x;
+            self.y /= other.y;
+            self.z /= other.z;
+        }
+
+        /// Return input vector scaled by scalar
+        pub fn scale_eq(self: *Self, scalar: T) void {
+            self.x *= scalar;
+            self.y *= scalar;
+            self.z *= scalar;
+        }
     };
 }
 
@@ -61,15 +141,6 @@ pub fn K(comptime T: type) Vector3(T) {
     };
 }
 
-/// Return input vector scaled by scalar
-pub fn scale(comptime T: type, scalar: T, point: Vector3(T)) Vector3(T) {
-    return Vector3(T){
-        .x = point.x * scalar,
-        .y = point.y * scalar,
-        .z = point.z * scalar,
-    };
-}
-
 /// Dot product between two vectors
 pub fn dot(comptime T: type, vector_1: Vector3(T), vector_2: Vector3(T)) T {
     return vector_1.x * vector_2.x + vector_1.y * vector_2.y + vector_1.z * vector_2.z;
@@ -100,42 +171,6 @@ pub fn normalize(comptime T: type, vector: *Vector3(T)) void {
     vector.x /= vector_norm;
     vector.y /= vector_norm;
     vector.z /= vector_norm;
-}
-
-/// Componentwise vector addition
-pub fn add(comptime T: type, point_1: Vector3(T), point_2: Vector3(T)) Vector3(T) {
-    return Vector3(T){
-        .x = point_1.x + point_2.x,
-        .y = point_1.y + point_2.y,
-        .z = point_1.z + point_2.z,
-    };
-}
-
-/// Componentwise vector subtraction
-pub fn sub(comptime T: type, point_1: Vector3(T), point_2: Vector3(T)) Vector3(T) {
-    return Vector3(T){
-        .x = point_1.x - point_2.x,
-        .y = point_1.y - point_2.y,
-        .z = point_1.z - point_2.z,
-    };
-}
-
-/// Componentwise vector multiplication
-pub fn mul(comptime T: type, point_1: Vector3(T), point_2: Vector3(T)) Vector3(T) {
-    return Vector3(T){
-        .x = point_1.x * point_2.x,
-        .y = point_1.y * point_2.y,
-        .z = point_1.z * point_2.z,
-    };
-}
-
-/// Componentwise vector division
-pub fn div(comptime T: type, point_1: Vector3(T), point_2: Vector3(T)) Vector3(T) {
-    return Vector3(T){
-        .x = point_1.x / point_2.x,
-        .y = point_1.y / point_2.y,
-        .z = point_1.z / point_2.z,
-    };
 }
 
 test "test_equals" {
@@ -243,7 +278,7 @@ test "test_add" {
         .y = -0.4337451682998913,
         .z = -0.9463318751959335,
     };
-    const pred_sum = add(dtype, vector_1, vector_2);
+    const pred_sum = vector_1.add(vector_2);
     errdefer pred_sum.print();
 
     try testing.expect(true_sum.equals(pred_sum));
@@ -267,7 +302,7 @@ test "test_sub" {
         .y = -0.13599385349570015,
         .z = 0.9920676210427446,
     };
-    const pred_diff = sub(dtype, vector_1, vector_2);
+    const pred_diff = vector_1.sub(vector_2);
 
     try testing.expect(true_diff.equals(pred_diff));
 }
@@ -290,7 +325,7 @@ test "test_mul" {
         .y = 0.04241013570872277,
         .z = -0.022163536677389737,
     };
-    const pred_prod = mul(dtype, vector_1, vector_2);
+    const pred_prod = vector_1.mul(vector_2);
 
     try testing.expect(true_prod.equals(pred_prod));
 }
@@ -313,7 +348,7 @@ test "test_div" {
         .y = 1.913472732002095,
         .z = -0.023594592309561572,
     };
-    const pred_quot = div(dtype, vector_1, vector_2);
+    const pred_quot = vector_1.div(vector_2);
 
     try testing.expect(true_quot.equals(pred_quot));
 }
