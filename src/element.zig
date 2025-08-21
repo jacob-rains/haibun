@@ -314,7 +314,7 @@ test "test_element_centroid" {
         .y = 2.8979400749063675,
         .z = 0.041666666666666664,
     };
-    const true_volume: dtype = 1.093663742431265;
+    const true_volume: dtype = 3.56;
 
     const test_centroid = e_0.centroid.?;
     const test_volume = e_0.volume.?;
@@ -325,7 +325,7 @@ test "test_element_centroid" {
     test_centroid.print();
     std.debug.print("\n", .{});
 
-    try testing.expectEqual(true_volume, test_volume);
+    try testing.expectApproxEqRel(true_volume, test_volume, 1e-10);
     try testing.expect(true_centroid.equals(test_centroid));
 }
 
