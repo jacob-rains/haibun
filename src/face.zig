@@ -21,7 +21,7 @@ pub const MissingField = error{ Area, Normal, Centroid, Nodes };
 /// Computes the square area of a parallelogram defined by v_1, v_2, and v_3
 fn parallelogram_area_vector(comptime T: type, v_1: Vec3(T), v_2: Vec3(T), v_3: Vec3(T)) Vec3(T) {
     // return (v_2 - v_1) x (v_3 - v_1)
-    return cross(T, sub(T, v_2, v_1), sub(T, v_3, v_1));
+    return cross(T, v_2.sub(v_1), v_3.sub(v_1));
 }
 
 /// Computes the area of a triangle defined by v_1, v_2, v_3
@@ -33,7 +33,7 @@ fn triangle_area(comptime T: type, v_1: Vec3(T), v_2: Vec3(T), v_3: Vec3(T)) T {
 /// Computes the centroid of a triangle defined by v_1, v_2, v_3
 fn triangle_centroid(comptime T: type, v_1: Vec3(T), v_2: Vec3(T), v_3: Vec3(T)) Vec3(T) {
     // return (v_1 + v_2 + v_3) / 3
-    return scale(T, 1.0 / 3.0, add(T, add(T, v_1, v_2), v_3));
+    return (v_1.add(v_2).add(v_3)).scale(1.0 / 3.0);
 }
 
 /// Computes the center of a generic face
@@ -41,12 +41,8 @@ fn face_center(comptime T: type, nodes: []*Node(T)) MissingField!Vec3(T) {
     if (nodes.len < 3) return MissingField.Nodes;
     var center: Vec3(T) = vector3.zero(T);
     // This is simply the average of all the nodes comprising the face
-    for (0..nodes.len) |i_node| {
-        center = add(T, center, scale(
-            T,
-            1.0 / @as(T, @floatFromInt(nodes.len)),
-            nodes[i_node].vector,
-        ));
+    for (nodes) |node_i| {
+        center.add_eq(node_i.vector.scale(1.0 / @as(T, @floatFromInt(nodes.len))));
     }
     return center;
 }
@@ -81,7 +77,7 @@ fn face_centroid_normal_area(comptime T: type, nodes: []*Node(T)) MissingField!s
         nodes[nodes.len - 1].vector,
         nodes[0].vector,
     );
-    centroid = scale(T, area, centroid);
+    centroid.scale_eq(area);
     // Sub-triangles are created using the face center as one of the vertices.
     // The area is the sum of these areas, and the centroid is computed using
     // these triangles.
@@ -103,12 +99,12 @@ fn face_centroid_normal_area(comptime T: type, nodes: []*Node(T)) MissingField!s
         // Add to the total area
         area += area_i;
         // Add contribution of sub-triangle to centroid
-        centroid = add(T, centroid, scale(T, area_i, centroid_i));
+        centroid.add_eq(centroid_i.scale(area_i));
     }
     return .{
         .area = area,
         .normal = normal,
-        .centroid = scale(T, 1.0 / area, centroid),
+        .centroid = centroid.scale(1.0 / area),
     };
 }
 
