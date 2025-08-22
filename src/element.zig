@@ -11,11 +11,6 @@ const Vec3 = vector3.Vector3;
 const Node = node.Node;
 const Face = face.Face;
 const Set = set.Set;
-const add = vector3.add;
-const sub = vector3.sub;
-const mul = vector3.mul;
-const div = vector3.div;
-const scale = vector3.scale;
 const dot = vector3.dot;
 const cross = vector3.cross;
 const norm = vector3.norm;
@@ -24,25 +19,19 @@ const normalize = vector3.normalize;
 fn pyramid_volume(comptime T: type, apex: Vec3(T), base: Face(T)) !T {
     const val_1: T = dot(T, base.centroid.?, base.normal.?);
     const val_2: T = dot(T, apex, base.normal.?);
-    return @abs(base.area.? * (val_1 - val_2) / 3);
+    // return @abs(base.area.? * (val_1 - val_2) / 3);
+    return base.area.? * (val_1 - val_2) / 3;
 }
 
 fn pyramid_center(comptime T: type, apex: Vec3(T), base: Face(T)) !Vec3(T) {
     const size_f: T = @as(T, @floatFromInt(base.nodes.len));
-    return add(
-        T,
-        scale(T, 1.0 / (size_f + 1.0), apex),
-        scale(T, size_f / (size_f + 1.0), try base.center()),
-    );
+    return apex.scale(1.0 / (size_f + 1.0))
+        .add((try base.center()).scale(size_f / (size_f + 1.0)));
 }
 
 fn pyramid_centroid(comptime T: type, apex: Vec3(T), base: Face(T)) !Vec3(T) {
     const center: Vec3(T) = try pyramid_center(T, apex, base);
-    return add(
-        T,
-        scale(T, 0.75, base.centroid.?),
-        scale(T, 0.25, center),
-    );
+    return center.scale(0.25).add(base.centroid.?.scale(0.75));
 }
 
 fn element_center(comptime T: type, faces: []*Face(T), allocator: Allocator) !Vec3(T) {
@@ -50,19 +39,18 @@ fn element_center(comptime T: type, faces: []*Face(T), allocator: Allocator) !Ve
     var unique_nodes = try Set(usize).init(allocator);
     defer unique_nodes.deinit();
     // Loop over each face
-    for (0..faces.len) |i_face| {
-        const face_i: *Face(T) = faces[i_face];
+    for (faces) |face_i| {
         // Loop over each node in the face
         for (0..face_i.nodes.len) |i_node| {
             const node_i: *Node(T) = face_i.get(i_node);
             // If the node hasn't been added, add it.
             if (!unique_nodes.contains(node_i.id)) {
                 try unique_nodes.insert(node_i.id);
-                center = add(T, center, node_i.vector);
+                center.add_eq(node_i.vector);
             }
         }
     }
-    return scale(T, 1.0 / @as(T, @floatFromInt(unique_nodes.size())), center);
+    return center.scale(1.0 / @as(T, @floatFromInt(unique_nodes.size())));
 }
 
 fn element_centroid_volume(comptime T: type, faces: []*Face(T), allocator: Allocator) !struct {
@@ -74,19 +62,16 @@ fn element_centroid_volume(comptime T: type, faces: []*Face(T), allocator: Alloc
     var centroid: Vec3(T) = vector3.zero(T);
     var volume: T = 0;
     // Loop over faces and compute volume and centroids of sub-pyramids
-    for (0..faces.len) |i_face| {
-        const tmp_vol = try pyramid_volume(T, center, faces[i_face].*);
-        const tmp_centroid = try pyramid_centroid(T, center, faces[i_face].*);
+    for (faces) |face_i| {
+        const tmp_vol = try pyramid_volume(T, center, face_i.*);
+        const tmp_centroid = try pyramid_centroid(T, center, face_i.*);
+        std.debug.print("{}\n", .{tmp_vol});
         volume += tmp_vol;
-        centroid = add(
-            T,
-            centroid,
-            scale(T, tmp_vol, tmp_centroid),
-        );
+        centroid.add_eq(tmp_centroid.scale(tmp_vol));
     }
     return .{
         .volume = volume,
-        .centroid = scale(T, 1.0 / volume, centroid),
+        .centroid = centroid.scale(1.0 / volume),
     };
 }
 
@@ -319,10 +304,22 @@ test "test_element_centroid" {
     const test_centroid = e_0.centroid.?;
     const test_volume = e_0.volume.?;
 
+    const true_center = Vec3(dtype){
+        .x = 1.1333333333333335,
+        .y = 2.9333333333333336,
+        .z = 0.16666666666666666,
+    };
+    const test_center: Vec3(dtype) = try element_center(dtype, &element_0_faces, testing.allocator);
+
     std.debug.print("\ntrue_centroid:\n", .{});
     true_centroid.print();
     std.debug.print("\ntest_centroid:\n", .{});
     test_centroid.print();
+
+    std.debug.print("\ntrue_center:\n", .{});
+    true_center.print();
+    std.debug.print("\ntest_center:\n", .{});
+    test_center.print();
     std.debug.print("\n", .{});
 
     try testing.expectApproxEqRel(true_volume, test_volume, 1e-10);
