@@ -19,8 +19,8 @@ const normalize = vector3.normalize;
 fn pyramid_volume(comptime T: type, apex: Vec3(T), base: Face(T)) !T {
     const val_1: T = dot(T, base.centroid.?, base.normal.?);
     const val_2: T = dot(T, apex, base.normal.?);
-    // return @abs(base.area.? * (val_1 - val_2) / 3);
-    return base.area.? * (val_1 - val_2) / 3;
+    return @abs(base.area.? * (val_1 - val_2) / 3);
+    // return base.area.? * (val_1 - val_2) / 3;
 }
 
 fn pyramid_center(comptime T: type, apex: Vec3(T), base: Face(T)) !Vec3(T) {
