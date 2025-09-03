@@ -12,16 +12,19 @@ def center(*points):
 def normalized(vector):
     return vector / np.linalg.norm(vector)
 
-def centroid(*points):
+def centroid(*points, verbose=False):
+    logger = lambda x: print(x) if verbose else lambda x: 0
     p_center = center(*points)
     p_centroid = np.zeros_like(points[0])
     area = 0
     for i in range(len(points) - 1):
         area_tmp = triangleArea(p_center, points[i], points[i + 1])
+        logger(f"Area{(i, i+1)} = {area_tmp}")
         p_centroid += area_tmp * center(p_center, points[i], points[i + 1])
         area += area_tmp
 
     area_tmp = triangleArea(p_center, points[len(points) - 1], points[0])
+    logger(f"Area{(0, len(points) + 1)} ** 2 = {area_tmp} ** 2")
     p_centroid += area_tmp * center(p_center, points[len(points) - 1], points[0])
     area += area_tmp
     return area, p_centroid / area
@@ -62,7 +65,7 @@ def main():
     f_4_center = center(*f_4)
     f_5_center = center(*f_5)
 
-    f_0_area, f_0_centroid = centroid(*f_0)
+    f_0_area, f_0_centroid = centroid(*f_0, verbose=True)
     f_1_area, f_1_centroid = centroid(*f_1)
     f_2_area, f_2_centroid = centroid(*f_2)
     f_3_area, f_3_centroid = centroid(*f_3)
@@ -94,6 +97,9 @@ def main():
     for expression in expressions:
         print(expression, "=", eval(expression))
     print("Done.")
+
+    true_f_0_center = np.array([1.16, 2.92, 0])
+    assert np.allclose(f_0_center, true_f_0_center)
 
 if __name__ == "__main__":
     main()
