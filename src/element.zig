@@ -152,7 +152,7 @@ test "test_pyramid_volume" {
 
     const true_volume = 3.56;
     const test_volume = try pyramid_volume(dtype, apex, base);
-    std.debug.print("\ntrue_volume: {}, test_volume: {}\n", .{ true_volume, test_volume });
+    // std.debug.print("\ntrue_volume: {}, test_volume: {}\n", .{ true_volume, test_volume });
 
     try testing.expect(true_volume == test_volume);
 }
@@ -309,7 +309,7 @@ test "test_element_centroid" {
     var element_0_faces = [_]*Face(dtype){ &f_0, &f_1, &f_2, &f_3, &f_4, &f_5 };
     var e_0 = Element(dtype){ .id = 0, .faces = &element_0_faces };
 
-    std.debug.print("Processing e_0...\n", .{});
+    // std.debug.print("Processing e_0...\n", .{});
     try e_0.process_geometry(testing.allocator);
 
     const true_centroid = Vec3(dtype){
