@@ -41,12 +41,11 @@ fn element_center(comptime T: type, faces: []*Face(T), allocator: Allocator) !Ve
     // Loop over each face
     for (faces) |face_i| {
         // Loop over each node in the face
-        for (0..face_i.nodes.len) |i_node| {
-            const node_i: *Node(T) = face_i.get(i_node);
+        for (face_i.nodes) |node_j| {
             // If the node hasn't been added, add it.
-            if (!unique_nodes.contains(node_i.id)) {
-                try unique_nodes.insert(node_i.id);
-                center.add_eq(node_i.vector);
+            if (!unique_nodes.contains(node_j.id)) {
+                try unique_nodes.insert(node_j.id);
+                center.add_eq(node_j.vector);
             }
         }
     }
