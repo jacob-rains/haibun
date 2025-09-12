@@ -22,6 +22,12 @@ pub fn Vector3(comptime T: type) type {
             return (self.x == other.x) and (self.y == other.y) and (self.z == other.z);
         }
 
+        /// True if the difference between the two vectors is below tolerance
+        pub fn isclose(self: Self, other: Vector3(T), tol: ?T) bool {
+            const tolerance = tol orelse 1e-6;
+            return norm(T, self.sub(other)) <= tolerance * norm(T, self);
+        }
+
         /// Print vector
         pub fn print(self: Self) void {
             std.debug.print("[{}, {}, {}]", .{ self.x, self.y, self.z });
@@ -196,6 +202,32 @@ test "test_equals" {
 
     try testing.expect(vector_1.equals(vector_1_copy));
     try testing.expect(!vector_1.equals(not_vector_1));
+}
+
+test "test_isclose" {
+    std.debug.print("\n", .{});
+    const dtype = f64;
+    const vector_1 = Vector3(dtype){
+        .x = 23.467292473056762,
+        .y = 1.913472732002095,
+        .z = -0.023594592309561572,
+    };
+
+    const vector_1_copy = Vector3(dtype){
+        .x = 23.467292473056762,
+        .y = 1.913472732002095,
+        .z = -0.023594592309561572,
+    };
+
+    const not_vector_1 = Vector3(dtype){
+        //        v
+        .x = 23.468292473056762,
+        .y = 1.913472732002095,
+        .z = -0.023594592309561572,
+    };
+
+    try testing.expect(vector_1.isclose(vector_1_copy, null));
+    try testing.expect(!vector_1.isclose(not_vector_1, null));
 }
 
 test "test_dot" {
