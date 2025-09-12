@@ -30,8 +30,7 @@ fn pyramid_center(comptime T: type, apex: Vec3(T), base: Face(T)) !Vec3(T) {
 }
 
 fn pyramid_centroid(comptime T: type, apex: Vec3(T), base: Face(T)) !Vec3(T) {
-    const center: Vec3(T) = try pyramid_center(T, apex, base);
-    return center.scale(0.25).add(base.centroid.?.scale(0.75));
+    return apex.scale(0.25).add(base.centroid.?.scale(0.75));
 }
 
 fn element_center(comptime T: type, faces: []*Face(T), allocator: Allocator) !Vec3(T) {
@@ -120,6 +119,15 @@ pub fn Element(comptime T: type) type {
     };
 }
 
+//   +----------------------+
+//  /|                     /|
+// +-+--------------------+ |
+// | |                    | |
+// | |                    | |
+// | |                    | |
+// | +--------------------+-+
+// |/                     |/
+// +----------------------+
 // pub fn rectangular_prism_element(
 //     comptime T: type,
 //     center: Vec3(T),
