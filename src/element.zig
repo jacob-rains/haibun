@@ -340,27 +340,6 @@ test "test_element_centroid" {
     const test_centroid = e_0.centroid.?;
     const test_volume = e_0.volume.?;
 
-    const true_center = Vec3(dtype){
-        .x = 1.1333333333333335,
-        .y = 2.9333333333333336,
-        .z = 0.16666666666666666,
-    };
-    const test_center: Vec3(dtype) = try element_center(dtype, &element_0_faces, testing.allocator);
-
-    std.debug.print("\ntrue_volume:\n{}\n", .{true_volume});
-    std.debug.print("test_volume:\n{}\n", .{test_volume});
-
-    std.debug.print("\ntrue_center:\n", .{});
-    true_center.print();
-    std.debug.print("\ntest_center:\n", .{});
-    test_center.print();
-    std.debug.print("\n", .{});
-
-    std.debug.print("\ntrue_centroid:\n", .{});
-    true_centroid.print();
-    std.debug.print("\ntest_centroid:\n", .{});
-    test_centroid.print();
-
     try testing.expectApproxEqRel(true_volume, test_volume, 1e-10);
     try testing.expect(true_centroid.equals(test_centroid));
 }
