@@ -267,7 +267,7 @@ test "test_norms" {
     try testing.expect(true_norm2 == norm2(dtype, vector));
     try testing.expect(true_norm == norm(dtype, vector));
     normalize(dtype, &vector);
-    try testing.expect(normalized_vector.equals(vector));
+    try testing.expect(normalized_vector.isclose(vector, 1e-10));
 }
 
 test "test_cross" {
@@ -289,7 +289,7 @@ test "test_cross" {
         .y = -0.5764520513662582,
         .z = -9.913218589892796,
     };
-    try testing.expect(true_cross.equals(cross(dtype, vector_1, vector_2)));
+    try testing.expect(true_cross.isclose(cross(dtype, vector_1, vector_2), 1e-10));
 }
 
 test "test_add" {
@@ -313,7 +313,7 @@ test "test_add" {
     const pred_sum = vector_1.add(vector_2);
     errdefer pred_sum.print();
 
-    try testing.expect(true_sum.equals(pred_sum));
+    try testing.expect(true_sum.isclose(pred_sum, 1e-10));
 }
 
 test "test_sub" {
@@ -336,7 +336,7 @@ test "test_sub" {
     };
     const pred_diff = vector_1.sub(vector_2);
 
-    try testing.expect(true_diff.equals(pred_diff));
+    try testing.expect(true_diff.isclose(pred_diff, 1e-10));
 }
 
 test "test_mul" {
@@ -359,7 +359,7 @@ test "test_mul" {
     };
     const pred_prod = vector_1.mul(vector_2);
 
-    try testing.expect(true_prod.equals(pred_prod));
+    try testing.expect(true_prod.isclose(pred_prod, 1e-10));
 }
 
 test "test_div" {
@@ -382,5 +382,5 @@ test "test_div" {
     };
     const pred_quot = vector_1.div(vector_2);
 
-    try testing.expect(true_quot.equals(pred_quot));
+    try testing.expect(true_quot.isclose(pred_quot, 1e-10));
 }

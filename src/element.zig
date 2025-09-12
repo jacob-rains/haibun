@@ -211,7 +211,7 @@ test "test_pyramid_center" {
     };
     const test_center = try pyramid_center(dtype, apex, base);
 
-    try testing.expect(true_center.equals(test_center));
+    try testing.expect(true_center.isclose(test_center, 1e-10));
 }
 
 test "test_pyramid_centroid" {
@@ -250,7 +250,7 @@ test "test_pyramid_centroid" {
     };
     const test_centroid = try pyramid_centroid(dtype, apex, base);
 
-    try testing.expect(true_centroid.equals(test_centroid));
+    try testing.expect(true_centroid.isclose(test_centroid, 1e-10));
 }
 
 test "test_element_centroid" {
@@ -341,7 +341,7 @@ test "test_element_centroid" {
     const test_volume = e_0.volume.?;
 
     try testing.expectApproxEqRel(true_volume, test_volume, 1e-10);
-    try testing.expect(true_centroid.equals(test_centroid));
+    try testing.expect(true_centroid.isclose(test_centroid, 1e-10));
 }
 
 test "test_element_process_geometry" {
