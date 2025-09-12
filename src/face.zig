@@ -71,6 +71,14 @@ fn face_centroid_normal_area(comptime T: type, nodes: []*Node(T)) MissingField!s
         nodes[0].vector,
     );
     normalize(T, &normal);
+
+    // If the face is a triangle, skip the loop.
+    if (nodes.len == 3) return .{
+        .area = area,
+        .normal = normal,
+        .centroid = center,
+    };
+
     var centroid: Vec3(T) = triangle_centroid(
         T,
         center,
