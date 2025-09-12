@@ -244,9 +244,9 @@ test "test_pyramid_centroid" {
     const apex = Vec3(dtype){ .x = 1, .y = 3, .z = 1 };
 
     const true_centroid = Vec3(dtype){
-        .x = 1.164232209737828,
-        .y = 2.8979400749063675,
-        .z = 0.041666666666666664,
+        .x = 1.1308988764044945,
+        .y = 2.914606741573034,
+        .z = 0.25,
     };
     const test_centroid = try pyramid_centroid(dtype, apex, base);
 
@@ -331,9 +331,9 @@ test "test_element_centroid" {
     try e_0.process_geometry(testing.allocator);
 
     const true_centroid = Vec3(dtype){
-        .x = 1.164232209737828,
-        .y = 2.8979400749063675,
-        .z = 0.041666666666666664,
+        .x = 1.1308988764044945,
+        .y = 2.9146067415730337,
+        .z = 0.25,
     };
     const true_volume: dtype = 3.56;
 

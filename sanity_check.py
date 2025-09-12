@@ -12,7 +12,7 @@ def center(*points):
 def normalized(vector):
     return vector / np.linalg.norm(vector)
 
-def centroid(*points, verbose=False):
+def area_normal_centroid(*points, verbose=False):
     logger = lambda x: print(x) if verbose else lambda x: 0
     p_center = center(*points)
     p_centroid = np.zeros_like(points[0])
@@ -23,11 +23,28 @@ def centroid(*points, verbose=False):
         p_centroid += area_tmp * center(p_center, points[i], points[i + 1])
         area += area_tmp
 
-    area_tmp = triangleArea(p_center, points[len(points) - 1], points[0])
-    logger(f"Area{(0, len(points) + 1)} ** 2 = {area_tmp} ** 2")
+    area_tmp = parallelogramArea(p_center, points[len(points) - 1], points[0])
+    normal = normalized(area_tmp)
+    area_tmp = 0.5 * np.linalg.norm(area_tmp)
+    logger(f"Area{(0, len(points) + 1)} = {area_tmp}")
     p_centroid += area_tmp * center(p_center, points[len(points) - 1], points[0])
     area += area_tmp
-    return area, p_centroid / area
+    return area, normal, p_centroid / area
+
+class Face:
+    def __init__(self, *nodes):
+        self.nodes = list(nodes)
+        self.area, self.normal, self.centroid = area_normal_centroid(*self.nodes)
+
+
+def pyramid_volume(base, apex):
+    apex_to_centroid = base.centroid - apex
+    pyramid_height = abs(apex_to_centroid.dot(base.normal))
+    pyramid_volume = base.area * pyramid_height / 3
+    return pyramid_volume
+
+def pyramid_centroid(base, apex):
+    return 0.25 * apex + 0.75 * base.centroid
 
 def main():
     n_0 = np.array([
@@ -65,12 +82,23 @@ def main():
     f_4_center = center(*f_4)
     f_5_center = center(*f_5)
 
-    f_0_area, f_0_centroid = centroid(*f_0, verbose=True)
-    f_1_area, f_1_centroid = centroid(*f_1)
-    f_2_area, f_2_centroid = centroid(*f_2)
-    f_3_area, f_3_centroid = centroid(*f_3)
-    f_4_area, f_4_centroid = centroid(*f_4)
-    f_5_area, f_5_centroid = centroid(*f_5)
+    f_0_area, f_0_normal, f_0_centroid = area_normal_centroid(*f_0, verbose=True)
+    f_1_area, f_1_normal, f_1_centroid = area_normal_centroid(*f_1)
+    f_2_area, f_2_normal, f_2_centroid = area_normal_centroid(*f_2)
+    f_3_area, f_3_normal, f_3_centroid = area_normal_centroid(*f_3)
+    f_4_area, f_4_normal, f_4_centroid = area_normal_centroid(*f_4)
+    f_5_area, f_5_normal, f_5_centroid = area_normal_centroid(*f_5)
+
+    face_0 = Face(*f_0)
+    face_1 = Face(*f_1)
+    face_2 = Face(*f_2)
+    face_3 = Face(*f_3)
+    face_4 = Face(*f_4)
+    face_5 = Face(*f_5)
+
+    apex = n_5.copy()
+    element_volume_true = pyramid_volume(face_0, apex)
+    element_centroid_true = pyramid_centroid(face_0, apex)
 
     expressions = [
         "elem_center",
@@ -92,6 +120,8 @@ def main():
         "f_3_centroid",
         "f_4_centroid",
         "f_5_centroid",
+        "element_volume_true ",
+        "element_centroid_true ",
     ]
 
     for expression in expressions:
