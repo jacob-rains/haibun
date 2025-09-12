@@ -54,6 +54,35 @@ fn face_centroid_normal_area(comptime T: type, nodes: []*Node(T)) MissingField!s
     centroid: Vec3(T),
 } {
     if (nodes.len < 3) return MissingField.Nodes;
+    // If the face is a triangle, skip the loop.
+    if (nodes.len == 3) {
+        const area: T = triangle_area(
+            T,
+            nodes[0].vector,
+            nodes[1].vector,
+            nodes[2].vector,
+        );
+        // Compute normal vector from last sub-triangle
+        var normal: Vec3(T) = parallelogram_area_vector(
+            T,
+            nodes[0].vector,
+            nodes[1].vector,
+            nodes[2].vector,
+        );
+        normalize(T, &normal);
+        const centroid: Vec3(T) = triangle_centroid(
+            T,
+            nodes[0].vector,
+            nodes[1].vector,
+            nodes[2].vector,
+        );
+        return .{
+            .area = area,
+            .normal = normal,
+            .centroid = centroid,
+        };
+    }
+
     const center: Vec3(T) = try face_center(T, nodes);
 
     // Initialize values with the values of the last sub-triangle
@@ -71,13 +100,6 @@ fn face_centroid_normal_area(comptime T: type, nodes: []*Node(T)) MissingField!s
         nodes[0].vector,
     );
     normalize(T, &normal);
-
-    // If the face is a triangle, skip the loop.
-    if (nodes.len == 3) return .{
-        .area = area,
-        .normal = normal,
-        .centroid = center,
-    };
 
     var centroid: Vec3(T) = triangle_centroid(
         T,
