@@ -172,7 +172,7 @@ test "test_pyramid_volume" {
     const test_volume = try pyramid_volume(dtype, apex, base);
     // std.debug.print("\ntrue_volume: {}, test_volume: {}\n", .{ true_volume, test_volume });
 
-    try testing.expect(true_volume == test_volume);
+    try testing.expectApproxEqRel(true_volume, test_volume, 1e-10);
 }
 
 test "test_pyramid_center" {

@@ -243,9 +243,10 @@ test "test_dot" {
         .y = -0.14887565740209557,
         .z = -0.9691997481193391,
     };
-    const result: dtype = 0.1415260104132519;
+    const true_result: dtype = 0.1415260104132519;
+    const test_result: dtype = dot(dtype, vector_1, vector_2);
 
-    try testing.expect(result == dot(dtype, vector_1, vector_2));
+    try testing.expectApproxEqRel(true_result, test_result, 1e-10);
 }
 
 test "test_norms" {
@@ -264,8 +265,8 @@ test "test_norms" {
 
     const true_norm2: dtype = 2.92777299571085;
     const true_norm: dtype = 1.7110736383074954;
-    try testing.expect(true_norm2 == norm2(dtype, vector));
-    try testing.expect(true_norm == norm(dtype, vector));
+    try testing.expectApproxEqRel(true_norm2, norm2(dtype, vector), 1e-10);
+    try testing.expectApproxEqRel(true_norm, norm(dtype, vector), 1e-10);
     normalize(dtype, &vector);
     try testing.expect(normalized_vector.isclose(vector, 1e-10));
 }

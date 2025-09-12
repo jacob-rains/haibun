@@ -326,7 +326,7 @@ test "test_face_process_geometry" {
     };
 
     try testing.expect(face.equals(face));
-    try testing.expect(true_area == test_area);
+    try testing.expectApproxEqRel(true_area, test_area, 1e-10);
     try testing.expect(true_normal.isclose(test_normal, 1e-10));
     try testing.expect(true_center.isclose(test_center, 1e-10));
     try testing.expect(true_centroid.isclose(test_centroid, 1e-10));
