@@ -119,26 +119,6 @@ pub fn Element(comptime T: type) type {
     };
 }
 
-//   +----------------------+
-//  /|                     /|
-// +-+--------------------+ |
-// | |                    | |
-// | |                    | |
-// | |                    | |
-// | +--------------------+-+
-// |/                     |/
-// +----------------------+
-// pub fn rectangular_prism_element(
-//     comptime T: type,
-//     center: Vec3(T),
-//     height: T,
-//     width: T,
-//     length: T,
-//     allocator: ?Allocator,
-// ) Element(T) {
-//     // TODO: Implement
-// }
-
 test "test_pyramid_volume" {
     const dtype = f64;
     std.debug.print("\n", .{});
