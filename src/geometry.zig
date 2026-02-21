@@ -8,7 +8,6 @@ const face = @import("face.zig");
 const set = @import("set.zig");
 
 const Vec3 = vector3.Vector3;
-const Node = node.Node;
 const Face = face.Face;
 const Element = element.Element;
 const Set = set.Set;
@@ -16,6 +15,132 @@ const dot = vector3.dot;
 const cross = vector3.cross;
 const norm = vector3.norm;
 const normalize = vector3.normalize;
+
+pub const MissingField = error{ Area, Normal, Centroid, Nodes };
+
+// Face geometry
+
+/// Computes the square area of a parallelogram defined by v_1, v_2, and v_3
+fn parallelogram_area_vector(comptime T: type, v_1: Vec3(T), v_2: Vec3(T), v_3: Vec3(T)) Vec3(T) {
+    // return (v_2 - v_1) x (v_3 - v_1)
+    return cross(T, v_2.sub(v_1), v_3.sub(v_1));
+}
+
+/// Computes the area of a triangle defined by v_1, v_2, v_3
+fn triangle_area(comptime T: type, v_1: Vec3(T), v_2: Vec3(T), v_3: Vec3(T)) T {
+    // return 0.5*||(v_2 - v_1) x (v_3 - v_1)||
+    return 0.5 * norm(T, parallelogram_area_vector(T, v_1, v_2, v_3));
+}
+
+/// Computes the centroid of a triangle defined by v_1, v_2, v_3
+fn triangle_centroid(comptime T: type, v_1: Vec3(T), v_2: Vec3(T), v_3: Vec3(T)) Vec3(T) {
+    // return (v_1 + v_2 + v_3) / 3
+    return (v_1.add(v_2).add(v_3)).scale(1.0 / 3.0);
+}
+
+/// Computes the center of a generic face
+fn face_center(comptime T: type, nodes: []*Vec3(T)) MissingField!Vec3(T) {
+    if (nodes.len < 3) return MissingField.Nodes;
+    var center: Vec3(T) = vector3.zero(T);
+    // This is simply the average of all the nodes comprising the face
+    for (nodes) |node_i| {
+        center.add_eq(node_i.vector.scale(1.0 / @as(T, @floatFromInt(nodes.len))));
+    }
+    return center;
+}
+
+/// Computes the center, centroid, normal vector, and area of a face.
+fn face_centroid_normal_area(comptime T: type, nodes: []*Vec3(T)) MissingField!struct {
+    area: T,
+    normal: Vec3(T),
+    centroid: Vec3(T),
+} {
+    if (nodes.len < 3) return MissingField.Nodes;
+    // If the face is a triangle, skip the loop.
+    if (nodes.len == 3) {
+        const area: T = triangle_area(
+            T,
+            nodes[0],
+            nodes[1],
+            nodes[2],
+        );
+        // Compute normal vector from last sub-triangle
+        var normal: Vec3(T) = parallelogram_area_vector(
+            T,
+            nodes[0],
+            nodes[1],
+            nodes[2],
+        );
+        normalize(T, &normal);
+        const centroid: Vec3(T) = triangle_centroid(
+            T,
+            nodes[0],
+            nodes[1],
+            nodes[2],
+        );
+        return .{
+            .area = area,
+            .normal = normal,
+            .centroid = centroid,
+        };
+    }
+
+    const center: Vec3(T) = try face_center(T, nodes);
+
+    // Initialize values with the values of the last sub-triangle
+    var area: T = triangle_area(
+        T,
+        center,
+        nodes[nodes.len - 1],
+        nodes[0],
+    );
+    // Compute normal vector from last sub-triangle
+    var normal: Vec3(T) = parallelogram_area_vector(
+        T,
+        center,
+        nodes[nodes.len - 1],
+        nodes[0],
+    );
+    normalize(T, &normal);
+
+    var centroid: Vec3(T) = triangle_centroid(
+        T,
+        center,
+        nodes[nodes.len - 1],
+        nodes[0],
+    );
+    centroid.scale_eq(area);
+    // Sub-triangles are created using the face center as one of the vertices.
+    // The area is the sum of these areas, and the centroid is computed using
+    // these triangles.
+    for (0..nodes.len - 1) |i_node| {
+        // Compute area of the sub-triangle
+        const area_i: T = triangle_area(
+            T,
+            center,
+            nodes[i_node],
+            nodes[i_node + 1],
+        );
+        // Compute centroid of the sub-triangle
+        const centroid_i: Vec3(T) = triangle_centroid(
+            T,
+            center,
+            nodes[i_node],
+            nodes[i_node + 1],
+        );
+        // Add to the total area
+        area += area_i;
+        // Add contribution of sub-triangle to centroid
+        centroid.add_eq(centroid_i.scale(area_i));
+    }
+    return .{
+        .area = area,
+        .normal = normal,
+        .centroid = centroid.scale(1.0 / area),
+    };
+}
+
+// Element geometry
 
 fn pyramid_volume(comptime T: type, apex: Vec3(T), base: Face(T)) !T {
     const val_1: T = dot(T, base.centroid.?, base.normal.?);
