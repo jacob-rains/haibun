@@ -1,5 +1,4 @@
 const std = @import("std");
-const ArrayList = std.ArrayList;
 const Allocator = std.mem.Allocator;
 const testing = std.testing;
 const vector3 = @import("vector3.zig");
@@ -118,26 +117,6 @@ pub fn Element(comptime T: type) type {
         }
     };
 }
-
-//   +----------------------+
-//  /|                     /|
-// +-+--------------------+ |
-// | |                    | |
-// | |                    | |
-// | |                    | |
-// | +--------------------+-+
-// |/                     |/
-// +----------------------+
-// pub fn rectangular_prism_element(
-//     comptime T: type,
-//     center: Vec3(T),
-//     height: T,
-//     width: T,
-//     length: T,
-//     allocator: ?Allocator,
-// ) Element(T) {
-//     // TODO: Implement
-// }
 
 test "test_pyramid_volume" {
     const dtype = f64;
@@ -281,39 +260,21 @@ test "test_element_centroid" {
         .vector = Vec3(dtype){ .x = 1.0, .y = 3.0, .z = 1.0 },
     };
 
-    // tmp_vol_0: 5.933333333333333e-1,
-    // tmp_centroid_0: [1.1697877652933835e0, 2.8951622971285897e0, 6.944444444444444e-3]
-    // Face 0: volume = 0.5933333333333333, centroid = <1.1697877652933835, 2.8951622971285897, 0.006944444444444444>
     var face_0_nodes = [_]*Node(dtype){ &n_0, &n_1, &n_2, &n_3, &n_4 };
     var f_0 = Face(dtype){ .id = 0, .nodes = &face_0_nodes };
 
-    // tmp_vol_1: 5.366666666666666e-1,
-    // tmp_centroid_1: [6.958333333333332e-1, 4.370833333333334e0, 3.229166666666667e-1]
-    // Face 1: volume = 0.009399264362137597, centroid = <0.7303111149664817, 4.724153917178263, 0.18938910827359828>
     var face_1_nodes = [_]*Node(dtype){ &n_0, &n_1, &n_5 };
     var f_1 = Face(dtype){ .id = 1, .nodes = &face_1_nodes };
 
-    // tmp_vol_2: 5.844444444444447e-1,
-    // tmp_centroid_2: [5.083333333333333e-1, 2.370833333333333e0, 3.229166666666667e-1]
-    // Face 2: volume = 0.006842783636339768, centroid = <0.6740668163949826, 4.103958746019666, 0.19170849602885842>
     var face_2_nodes = [_]*Node(dtype){ &n_1, &n_2, &n_5 };
     var f_2 = Face(dtype){ .id = 2, .nodes = &face_2_nodes };
 
-    // tmp_vol_3: 6.27777777777778e-1,
-    // tmp_centroid_3: [1.1333333333333333e0, 1.1833333333333331e0, 3.2291666666666663e-1]
-    // Face 3: volume = 0.12002860237611206, centroid = <1.7633142057044795, 6.3381431951338305, 0.3068135841449942>
     var face_3_nodes = [_]*Node(dtype){ &n_2, &n_3, &n_5 };
     var f_3 = Face(dtype){ .id = 3, .nodes = &face_3_nodes };
 
-    // tmp_vol_4: 5.944444444444444e-1,
-    // tmp_centroid_4: [1.7583333333333333e0, 2.433333333333333e0, 3.229166666666667e-1]
-    // Face 4: volume = 0.24181229092129888, centroid = <3.256340651306858, 10.121463896729388, 0.4173028177041355>
     var face_4_nodes = [_]*Node(dtype){ &n_3, &n_4, &n_5 };
     var f_4 = Face(dtype){ .id = 4, .nodes = &face_4_nodes };
 
-    // tmp_vol_5: 6.233333333333327e-1,
-    // tmp_centroid_5: [1.4458333333333329e0, 4.370833333333334e0, 3.2291666666666663e-1]
-    // Face 5: volume = 0.12224746780204358, centroid = <1.9981749281596515, 8.601424153238117, 0.3088266676967465>
     var face_5_nodes = [_]*Node(dtype){ &n_4, &n_0, &n_5 };
     var f_5 = Face(dtype){ .id = 5, .nodes = &face_5_nodes };
 
