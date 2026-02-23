@@ -2,42 +2,26 @@ const std = @import("std");
 const Allocator = std.mem.Allocator;
 const testing = std.testing;
 
-pub fn Face() type {
-    return struct {
-        const Self = @This();
+pub const Face = struct {
+    id: usize,
+    nodes: []usize,
 
-        id: usize,
-        nodes: []usize,
-        allocator: ?Allocator = null,
-
-        /// Allocate self
-        pub fn init(id: usize, size: usize, allocator: Allocator) !Self {
-            return Self{
-                .id = id,
-                .nodes = try allocator.alloc(usize, size),
-                .allocator = allocator,
-            };
+    /// Print string representation of self to debug
+    pub fn print(self: Face) void {
+        std.debug.print("Face {}: [", .{self.id});
+        for (0..self.nodes.len - 1) |i_node| {
+            std.debug.print("{}, ", .{self.nodes[i_node]});
         }
+        std.debug.print("{}]", .{self.nodes[self.nodes.len - 1]});
+    }
+};
 
-        /// Deallocate self
-        pub fn deinit(self: Self) void {
-            self.allocator.?.free(self.nodes);
-        }
-
-        /// Get node from index
-        pub fn get(self: Self, node_id: usize) usize {
-            return self.nodes[node_id];
-        }
-
-        /// Print string representation of self to debug
-        pub fn print(self: Self) void {
-            std.debug.print("Face {}: [", .{self.id});
-            for (0..self.nodes.len - 1) |i_node| {
-                std.debug.print("{}, ", .{self.get(i_node)});
-            }
-            std.debug.print("{}]", .{self.get(self.nodes.len - 1)});
-        }
-    };
+test "test_face_print" {
+    std.debug.print("test_face_print\n", .{});
+    var face_nodes = [_]usize{ 0, 3, 2, 5 };
+    var face = Face{ .id = 0, .nodes = &face_nodes };
+    face.print();
+    std.debug.print("\n", .{});
 }
 
 // test "test_face_print" {

@@ -1,5 +1,6 @@
 const std = @import("std");
 const testing = std.testing;
+const Allocator = std.mem.Allocator;
 
 const vector3 = @import("vector3.zig");
 const face = @import("face.zig");
@@ -13,43 +14,96 @@ pub fn Mesh(comptime T: type) type {
     return struct {
         const Self = @This();
 
-        id: usize,
+        allocator: ?Allocator = null,
+
         nodes: ?[]Vec3(T) = null,
         faces: ?[]Face = null,
         elements: ?[]Element = null,
         owners: ?[]usize = null,
         neighbors: ?[]usize = null,
+
+        pub fn init(allocator: Allocator) !Self {
+            return Self{
+                .allocator = allocator,
+            };
+        }
+
+        pub fn print_nodes(self: Mesh(T)) void {
+            std.debug.print("Nodes: [", .{});
+            for (0..self.nodes.len - 1) |i_node| {
+                std.debug.print("{}, ", .{self.nodes[i_node]});
+            }
+            std.debug.print("{}]", .{self.nodes[self.nodes.len - 1]});
+        }
+
+        pub fn print_faces(self: Mesh(T)) void {
+            std.debug.print("Faces: [", .{});
+            for (0..self.faces.len - 1) |i_face| {
+                std.debug.print("{}, ", .{self.faces[i_face]});
+            }
+            std.debug.print("{}]", .{self.faces[self.faces.len - 1]});
+        }
+
+        pub fn print_elements(self: Mesh(T)) void {
+            std.debug.print("Elements: [", .{});
+            for (0..self.elements.len - 1) |i_elem| {
+                std.debug.print("{}, ", .{self.elements[i_elem]});
+            }
+            std.debug.print("{}]", .{self.elements[self.elements.len - 1]});
+        }
+
+        pub fn print(self: Mesh(T)) void {
+            std.debug.print("Mesh: \n", .{});
+            self.print_nodes();
+            std.debug.print("\n", .{});
+            self.print_faces();
+            std.debug.print("\n", .{});
+            self.print_elements();
+            std.debug.print("\n", .{});
+        }
     };
 }
 
 test "test_mesh" {
     const dtype = f64;
     std.debug.print("\n", .{});
-    var n_0 = Vec3(dtype){ .x = 1.0, .y = 6.4, .z = 0.0 };
-    var n_1 = Vec3(dtype){ .x = 0.0, .y = 4.0, .z = 0.0 };
-    var n_2 = Vec3(dtype){ .x = 0.4, .y = 0.0, .z = 0.0 };
-    var n_3 = Vec3(dtype){ .x = 2.0, .y = 0.2, .z = 0.0 };
-    var n_4 = Vec3(dtype){ .x = 2.4, .y = 4.0, .z = 0.0 };
-    var n_5 = Vec3(dtype){ .x = 1.0, .y = 3.0, .z = 1.0 };
+    const n_0 = Vec3(dtype){ .x = 1.0, .y = 6.4, .z = 0.0 };
+    const n_1 = Vec3(dtype){ .x = 0.0, .y = 4.0, .z = 0.0 };
+    const n_2 = Vec3(dtype){ .x = 0.4, .y = 0.0, .z = 0.0 };
+    const n_3 = Vec3(dtype){ .x = 2.0, .y = 0.2, .z = 0.0 };
+    const n_4 = Vec3(dtype){ .x = 2.4, .y = 4.0, .z = 0.0 };
+    const n_5 = Vec3(dtype){ .x = 1.0, .y = 3.0, .z = 1.0 };
 
     var face_0_nodes = [_]usize{ 0, 1, 2, 3, 4 };
-    var f_0 = Face{ .id = 0, .nodes = &face_0_nodes };
+    const f_0 = Face{ .id = 0, .nodes = &face_0_nodes };
 
     var face_1_nodes = [_]usize{ 0, 1, 5 };
-    var f_1 = Face{ .id = 1, .nodes = &face_1_nodes };
+    const f_1 = Face{ .id = 1, .nodes = &face_1_nodes };
 
     var face_2_nodes = [_]usize{ 1, 2, 5 };
-    var f_2 = Face{ .id = 2, .nodes = &face_2_nodes };
+    const f_2 = Face{ .id = 2, .nodes = &face_2_nodes };
 
     var face_3_nodes = [_]usize{ 2, 3, 5 };
-    var f_3 = Face{ .id = 3, .nodes = &face_3_nodes };
+    const f_3 = Face{ .id = 3, .nodes = &face_3_nodes };
 
     var face_4_nodes = [_]usize{ 3, 4, 5 };
-    var f_4 = Face{ .id = 4, .nodes = &face_4_nodes };
+    const f_4 = Face{ .id = 4, .nodes = &face_4_nodes };
 
     var face_5_nodes = [_]usize{ 4, 0, 5 };
-    var f_5 = Face{ .id = 5, .nodes = &face_5_nodes };
+    const f_5 = Face{ .id = 5, .nodes = &face_5_nodes };
 
     var element_0_faces = [_]usize{ 0, 1, 2, 3, 4, 5 };
-    var e_0 = Element{ .id = 0, .faces = &element_0_faces };
+    const e_0 = Element{ .id = 0, .faces = &element_0_faces };
+
+    var mesh_nodes = [_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5 };
+    var mesh_faces = [_]Face{ f_0, f_1, f_2, f_3, f_4, f_5 };
+    var mesh_elements = [_]Element{e_0};
+
+    const mesh = Mesh(dtype){
+        .nodes = &mesh_nodes,
+        .faces = &mesh_faces,
+        .elements = &mesh_elements,
+    };
+
+    mesh.print();
 }
