@@ -29,27 +29,27 @@ pub fn Mesh(comptime T: type) type {
         }
 
         pub fn print_nodes(self: Mesh(T)) void {
-            std.debug.print("Nodes: [", .{});
-            for (0..self.nodes.len - 1) |i_node| {
-                std.debug.print("{}, ", .{self.nodes[i_node]});
+            std.debug.print("Nodes: [\n", .{});
+            for (0..self.nodes.?.len) |i_node| {
+                std.debug.print("\t{},\n", .{self.nodes.?[i_node]});
             }
-            std.debug.print("{}]", .{self.nodes[self.nodes.len - 1]});
+            std.debug.print("]", .{});
         }
 
         pub fn print_faces(self: Mesh(T)) void {
-            std.debug.print("Faces: [", .{});
-            for (0..self.faces.len - 1) |i_face| {
-                std.debug.print("{}, ", .{self.faces[i_face]});
+            std.debug.print("Faces: [\n", .{});
+            for (0..self.faces.?.len) |i_face| {
+                std.debug.print("\t{},\n", .{self.faces.?[i_face]});
             }
-            std.debug.print("{}]", .{self.faces[self.faces.len - 1]});
+            std.debug.print("]", .{});
         }
 
         pub fn print_elements(self: Mesh(T)) void {
-            std.debug.print("Elements: [", .{});
-            for (0..self.elements.len - 1) |i_elem| {
-                std.debug.print("{}, ", .{self.elements[i_elem]});
+            std.debug.print("Elements: [\n", .{});
+            for (0..self.elements.?.len) |i_elem| {
+                std.debug.print("\t{},\n", .{self.elements.?[i_elem]});
             }
-            std.debug.print("{}]", .{self.elements[self.elements.len - 1]});
+            std.debug.print("]", .{});
         }
 
         pub fn print(self: Mesh(T)) void {
@@ -64,7 +64,7 @@ pub fn Mesh(comptime T: type) type {
     };
 }
 
-test "test_mesh" {
+test "test_mesh_print" {
     const dtype = f64;
     std.debug.print("\n", .{});
     const n_0 = Vec3(dtype){ .x = 1.0, .y = 6.4, .z = 0.0 };

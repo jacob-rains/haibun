@@ -17,7 +17,6 @@ pub const Face = struct {
 };
 
 test "test_face_print" {
-    std.debug.print("test_face_print\n", .{});
     var face_nodes = [_]usize{ 0, 3, 2, 5 };
     var face = Face{ .id = 0, .nodes = &face_nodes };
     face.print();

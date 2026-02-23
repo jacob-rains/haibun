@@ -18,7 +18,6 @@ pub const Element = struct {
 };
 
 test "test_element_print" {
-    std.debug.print("test_element_print\n", .{});
     var elem_faces = [_]usize{ 0, 5, 10, 9 };
     var elem = Element{ .id = 0, .faces = &elem_faces };
     elem.print();
