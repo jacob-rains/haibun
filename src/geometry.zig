@@ -3,7 +3,6 @@ const Allocator = std.mem.Allocator;
 const testing = std.testing;
 const vector3 = @import("vector3.zig");
 const element = @import("element.zig");
-const node = @import("node.zig");
 const face = @import("face.zig");
 const set = @import("set.zig");
 
@@ -201,28 +200,13 @@ fn element_centroid_volume(comptime T: type, faces: []*Face(T), allocator: Alloc
 test "test_pyramid_volume" {
     const dtype = f64;
     std.debug.print("\n", .{});
-    var n_0 = Node(dtype){
-        .id = 0,
-        .vector = Vec3(dtype){ .x = 1.0, .y = 6.4, .z = 0.0 },
-    };
-    var n_1 = Node(dtype){
-        .id = 1,
-        .vector = Vec3(dtype){ .x = 0.0, .y = 4.0, .z = 0.0 },
-    };
-    var n_2 = Node(dtype){
-        .id = 2,
-        .vector = Vec3(dtype){ .x = 0.4, .y = 0.0, .z = 0.0 },
-    };
-    var n_3 = Node(dtype){
-        .id = 3,
-        .vector = Vec3(dtype){ .x = 2.0, .y = 0.2, .z = 0.0 },
-    };
-    var n_4 = Node(dtype){
-        .id = 4,
-        .vector = Vec3(dtype){ .x = 2.4, .y = 4.0, .z = 0.0 },
-    };
+    var n_0 = Vec3(dtype){ .x = 1.0, .y = 6.4, .z = 0.0 };
+    var n_1 = Vec3(dtype){ .x = 0.0, .y = 4.0, .z = 0.0 };
+    var n_2 = Vec3(dtype){ .x = 0.4, .y = 0.0, .z = 0.0 };
+    var n_3 = Vec3(dtype){ .x = 2.0, .y = 0.2, .z = 0.0 };
+    var n_4 = Vec3(dtype){ .x = 2.4, .y = 4.0, .z = 0.0 };
 
-    var face_0_nodes = [_]*Node(dtype){ &n_0, &n_1, &n_2, &n_3, &n_4 };
+    var face_0_nodes = [_]usize{ 0, 1, 2, 3, 4 };
     var base = Face(dtype){ .id = 0, .nodes = &face_0_nodes };
     try base.process_geometry();
     const apex = Vec3(dtype){ .x = 1, .y = 3, .z = 1 };
