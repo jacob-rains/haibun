@@ -1,6 +1,7 @@
 const std = @import("std");
 const testing = std.testing;
 const Allocator = std.mem.Allocator;
+const ArenaAllocator = std.heap.ArenaAllocator;
 
 const vector3 = @import("vector3.zig");
 const face = @import("face.zig");
@@ -9,6 +10,7 @@ const element = @import("element.zig");
 const Vec3 = vector3.Vector3;
 const Face = face.Face;
 const Element = element.Element;
+const Dict = std.AutoHashMap;
 
 pub fn Mesh(comptime T: type) type {
     return struct {
@@ -22,9 +24,18 @@ pub fn Mesh(comptime T: type) type {
         owners: ?[]usize = null,
         neighbors: ?[]usize = null,
 
+        face_scalar_fields: ?Dict([]u8, []T) = null,
+        face_vector_fields: ?Dict([]u8, []Vec3(T)) = null,
+        elem_scalar_fields: ?Dict([]u8, []T) = null,
+        elem_vector_fields: ?Dict([]u8, []Vec3(T)) = null,
+
         pub fn init(allocator: Allocator) !Self {
             return Self{
                 .allocator = allocator,
+                .face_scalar_fields = Dict([]u8, []T).init(allocator),
+                .face_vector_fields = Dict([]u8, []Vec3(T)).init(allocator),
+                .elem_scalar_fields = Dict([]u8, []T).init(allocator),
+                .elem_vector_fields = Dict([]u8, []Vec3(T)).init(allocator),
             };
         }
 
