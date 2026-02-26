@@ -51,7 +51,6 @@ fn face_center(comptime T: type, nodes: []*Vec3(T)) MissingField!Vec3(T) {
 /// Computes the center, centroid, normal vector, and area of a face.
 fn face_centroid_normal_area(comptime T: type, nodes: []*Vec3(T)) MissingField!struct {
     area: T,
-    normal: Vec3(T),
     centroid: Vec3(T),
 } {
     if (nodes.len < 3) return MissingField.Nodes;
@@ -79,7 +78,6 @@ fn face_centroid_normal_area(comptime T: type, nodes: []*Vec3(T)) MissingField!s
         );
         return .{
             .area = area,
-            .normal = normal,
             .centroid = centroid,
         };
     }
@@ -207,8 +205,7 @@ test "test_pyramid_volume" {
     var n_4 = Vec3(dtype){ .x = 2.4, .y = 4.0, .z = 0.0 };
 
     var face_0_nodes = [_]usize{ 0, 1, 2, 3, 4 };
-    var base = Face(dtype){ .id = 0, .nodes = &face_0_nodes };
-    try base.process_geometry();
+    var base = Face{ .id = 0, .nodes = &face_0_nodes };
     const apex = Vec3(dtype){ .x = 1, .y = 3, .z = 1 };
 
     const true_volume = 3.56;
