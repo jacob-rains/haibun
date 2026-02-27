@@ -7,21 +7,39 @@ const Face = @import("face.zig").Face;
 const Element = @import("element.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
-pub fn plot_face(comptime T: type, file: *std.fs.File, mesh: Mesh(T), face: Face) !void {
-    try file.writeAll(try std.fmt.allocPrint(mesh.allocator.?, "set object {} polygon from ", .{face.id}));
-    for (0..,face.nodes) |i, node_i| {
-        try file.writeAll(try std.fmt.allocPrint(mesh.allocator.?, "{}, {}, {}", .{
+pub fn plot_face(comptime T: type, file: *std.fs.File, mesh: *Mesh(T), face: Face) !void {
+    const arena = std.heap.ArenaAllocator.init(mesh.allocator.?);
+    defer arena.deinit();
+    const fmt_allocator = arena.allocator();
+    try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "set object {} polygon from ", .{face.id + 1}));
+    for (face.nodes) |node_i| {
+        try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "{}, {}, {} to ", .{
             mesh.nodes.?[node_i].x,
             mesh.nodes.?[node_i].y,
             mesh.nodes.?[node_i].z,
         }));
-        if (i == face.nodes.len - 1) {
-            try file.writeAll("\n");
-            try file.writeAll(try std.fmt.allocPrint(mesh.allocator.?, "set object {} depthorder clip lw 2.0  dashtype solid fc  rgb \"gray\"  fillstyle  transparent solid 0.80 border rgb \"black\" ", .{face.id}));
-        } else {
-            try file.writeAll(" to ");
-        }
     }
+    try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "{}, {}, {}\n", .{
+        mesh.nodes.?[face.nodes[0]].x,
+        mesh.nodes.?[face.nodes[0]].y,
+        mesh.nodes.?[face.nodes[0]].z,
+    }));
+    try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "set object {} depthorder clip lw 2.0  dashtype solid fc  rgb \"gray\"  fillstyle  transparent solid 0.80 border rgb \"black\" ", .{face.id + 1}));
+}
+
+pub fn plot_mesh(comptime T: type, file: *std.fs.File, mesh: *Mesh(T)) !void {
+    for (mesh.faces.?) |face_i| {
+        try plot_face(T, file, mesh, face_i);
+        try file.writeAll("\n");
+    }
+    // try file.writeAll("set view 30, 30, 1.5, 1\n");
+    // try file.writeAll("set view equal xyz\n");
+    try file.writeAll("set style data lines\n");
+    try file.writeAll("set title \"Face 0\"\n");
+    try file.writeAll("set xrange [ 0 : 2.4 ] noreverse nowriteback\n");
+    try file.writeAll("set yrange [ 0 : 6.4 ] noreverse nowriteback\n");
+    try file.writeAll("set zrange [ 0 : 1 ] noreverse nowriteback\n");
+    try file.writeAll("splot 0\n");
 }
 
 test "test_mesh_plot" {
@@ -67,7 +85,7 @@ test "test_mesh_plot" {
 
     mesh_0.print();
 
-    var file: std.fs.File = try std.fs.cwd().createFile("face_0.gp", .{});
+    var file: std.fs.File = try std.fs.cwd().createFile("mesh_0.gp", .{});
     defer file.close();
-    try plot_face(dtype, &file, mesh_0, f_0);
+    try plot_mesh(dtype, &file, &mesh_0);
 }
