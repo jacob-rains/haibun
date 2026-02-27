@@ -5,11 +5,22 @@ const Face = @import("face.zig").Face;
 const Element = @import("element.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
-// pub fn plot_face() void {
-//
-// "set object {} polygon from 0.00000, 1.00000, 1.61803 to 1.00000, 1.61803, 0.00000 to -1.00000, 1.61803, 0.00000 to 0.00000, 1.00000, 1.61803"
-// "set object {} depthorder clip lw 2.0  dashtype solid fc  rgb \"gray\"  fillstyle  transparent solid 0.80 border rgb \"black\" "
-// }
+pub fn plot_face(comptime T: type, file: *std.fs.File, mesh: Mesh(T), face: Face) !void {
+    try file.write("set object {} polygon from ", .{face.id});
+    for (0..,face.nodes) |i, node_i| {
+        try file.write("{}. {}, {}", .{
+            mesh.nodes[node_i].x,
+            mesh.nodes[node_i].y,
+            mesh.nodes[node_i].z,
+        });
+        if (i == face.nodes.len - 1) {
+            file.write("\n", .{});
+            file.write("set object {} depthorder clip lw 2.0  dashtype solid fc  rgb \"gray\"  fillstyle  transparent solid 0.80 border rgb \"black\" ", .{face.id});
+        } else {
+            file.write(" to ", .{});
+        }
+    }
+}
 
 test "test_mesh_plot" {
     const dtype = f64;
@@ -53,4 +64,8 @@ test "test_mesh_plot" {
     };
 
     mesh_0.print();
+
+    var file: std.fs.File = try std.fs.cwd().createFile("face_0.gp", .{});
+    defer file.close();
+    plot_face(dtype, &file, mesh_0, f_0);
 }
