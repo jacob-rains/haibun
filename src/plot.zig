@@ -8,7 +8,7 @@ const Element = @import("element.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
 pub fn plot_face(comptime T: type, file: *std.fs.File, mesh: *Mesh(T), face: Face) !void {
-    const arena = std.heap.ArenaAllocator.init(mesh.allocator.?);
+    var arena = std.heap.ArenaAllocator.init(mesh.allocator.?);
     defer arena.deinit();
     const fmt_allocator = arena.allocator();
     try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "set object {} polygon from ", .{face.id + 1}));
