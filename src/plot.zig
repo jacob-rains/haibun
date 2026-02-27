@@ -1,4 +1,6 @@
 const std = @import("std");
+const testing = std.testing;
+const test_allocator = testing.allocator;
 
 const Vec3 = @import("vector3.zig").Vector3;
 const Face = @import("face.zig").Face;
@@ -6,18 +8,18 @@ const Element = @import("element.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
 pub fn plot_face(comptime T: type, file: *std.fs.File, mesh: Mesh(T), face: Face) !void {
-    try file.write("set object {} polygon from ", .{face.id});
+    try file.writeAll(try std.fmt.allocPrint(mesh.allocator.?, "set object {} polygon from ", .{face.id}));
     for (0..,face.nodes) |i, node_i| {
-        try file.write("{}. {}, {}", .{
-            mesh.nodes[node_i].x,
-            mesh.nodes[node_i].y,
-            mesh.nodes[node_i].z,
-        });
+        try file.writeAll(try std.fmt.allocPrint(mesh.allocator.?, "{}, {}, {}", .{
+            mesh.nodes.?[node_i].x,
+            mesh.nodes.?[node_i].y,
+            mesh.nodes.?[node_i].z,
+        }));
         if (i == face.nodes.len - 1) {
-            file.write("\n", .{});
-            file.write("set object {} depthorder clip lw 2.0  dashtype solid fc  rgb \"gray\"  fillstyle  transparent solid 0.80 border rgb \"black\" ", .{face.id});
+            try file.writeAll("\n");
+            try file.writeAll(try std.fmt.allocPrint(mesh.allocator.?, "set object {} depthorder clip lw 2.0  dashtype solid fc  rgb \"gray\"  fillstyle  transparent solid 0.80 border rgb \"black\" ", .{face.id}));
         } else {
-            file.write(" to ", .{});
+            try file.writeAll(" to ");
         }
     }
 }
@@ -57,15 +59,15 @@ test "test_mesh_plot" {
     var mesh_faces = [_]Face{ f_0, f_1, f_2, f_3, f_4, f_5 };
     var mesh_elements = [_]Element{e_0};
 
-    const mesh_0 = Mesh(dtype){
-        .nodes = &mesh_nodes,
-        .faces = &mesh_faces,
-        .elements = &mesh_elements,
-    };
+    var mesh_0 = try Mesh(dtype).init(test_allocator);
+    defer mesh_0.deinit();
+    mesh_0.nodes = &mesh_nodes;
+    mesh_0.faces = &mesh_faces;
+    mesh_0.elements = &mesh_elements;
 
     mesh_0.print();
 
     var file: std.fs.File = try std.fs.cwd().createFile("face_0.gp", .{});
     defer file.close();
-    plot_face(dtype, &file, mesh_0, f_0);
+    try plot_face(dtype, &file, mesh_0, f_0);
 }
