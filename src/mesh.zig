@@ -39,6 +39,13 @@ pub fn Mesh(comptime T: type) type {
             };
         }
 
+        pub fn deinit(self: *Mesh(T)) void {
+            self.face_scalar_fields.?.deinit();
+            self.face_vector_fields.?.deinit();
+            self.elem_scalar_fields.?.deinit();
+            self.elem_vector_fields.?.deinit();
+        }
+
         pub fn print_nodes(self: Mesh(T)) void {
             std.debug.print("Nodes: [\n", .{});
             for (0..self.nodes.?.len) |i_node| {
