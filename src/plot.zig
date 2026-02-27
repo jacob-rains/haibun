@@ -77,15 +77,15 @@ test "test_mesh_plot" {
     var mesh_faces = [_]Face{ f_0, f_1, f_2, f_3, f_4, f_5 };
     var mesh_elements = [_]Element{e_0};
 
-    var mesh_0 = try Mesh(dtype).init(test_allocator);
-    defer mesh_0.deinit();
-    mesh_0.nodes = &mesh_nodes;
-    mesh_0.faces = &mesh_faces;
-    mesh_0.elements = &mesh_elements;
+    var mesh = try Mesh(dtype).init(test_allocator);
+    defer mesh.deinit();
+    mesh.nodes = &mesh_nodes;
+    mesh.faces = &mesh_faces;
+    mesh.elements = &mesh_elements;
 
-    mesh_0.print();
+    mesh.print();
 
     var file: std.fs.File = try std.fs.cwd().createFile("mesh_0.gp", .{});
     defer file.close();
-    try plot_mesh(dtype, &file, &mesh_0);
+    try plot_mesh(dtype, &file, &mesh);
 }
