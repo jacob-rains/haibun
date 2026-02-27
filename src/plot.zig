@@ -2,14 +2,12 @@ const std = @import("std");
 const testing = std.testing;
 const test_allocator = testing.allocator;
 
-const File = std.fs.File;
-
 const Vec3 = @import("vector3.zig").Vector3;
 const Face = @import("face.zig").Face;
 const Element = @import("element.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
-pub fn plot_face(comptime T: type, file: *File, mesh: *Mesh(T), face: Face) !void {
+pub fn plot_face(comptime T: type, file: *std.fs.File, mesh: *Mesh(T), face: Face) !void {
     var arena = std.heap.ArenaAllocator.init(mesh.allocator.?);
     defer arena.deinit();
     const fmt_allocator = arena.allocator();
@@ -29,13 +27,11 @@ pub fn plot_face(comptime T: type, file: *File, mesh: *Mesh(T), face: Face) !voi
     try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "set object {} depthorder clip lw 2.0 dashtype solid fc rgb \"gray\" fillstyle transparent solid 0.80 border rgb \"black\" ", .{face.id + 1}));
 }
 
-pub fn plot_mesh(comptime T: type, file: *File, mesh: *Mesh(T)) !void {
+pub fn plot_mesh(comptime T: type, file: *std.fs.File, mesh: *Mesh(T)) !void {
     for (mesh.faces.?) |face_i| {
         try plot_face(T, file, mesh, face_i);
         try file.writeAll("\n");
     }
-    // try file.writeAll("set view 30, 30, 1.5, 1\n");
-    // try file.writeAll("set view equal xyz\n");
     try file.writeAll("set style data lines\n");
     try file.writeAll("set title \"Face 0\"\n");
     try file.writeAll("set xrange [ 0 : 2.4 ] noreverse nowriteback\n");
@@ -87,7 +83,7 @@ test "test_mesh_plot" {
 
     mesh.print();
 
-    var file: File = try std.fs.cwd().createFile("mesh_0.gp", .{});
+    var file: std.fs.File = try std.fs.cwd().createFile("mesh_0.gp", .{});
     defer file.close();
     try plot_mesh(dtype, &file, &mesh);
 }
