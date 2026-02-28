@@ -8,7 +8,7 @@ const Face = @import("face.zig").Face;
 const Element = @import("element.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
-pub fn plot_face(comptime T: type, fmt_allocator: Allocator, file: *std.fs.File, mesh: *Mesh(T), face: Face) !void {
+fn plot_face(comptime T: type, fmt_allocator: Allocator, file: *std.fs.File, mesh: *Mesh(T), face: Face) !void {
     try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "set object {} polygon from ", .{face.id + 1}));
     for (face.nodes) |node_i| {
         try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "{}, {}, {} to ", .{
@@ -25,7 +25,7 @@ pub fn plot_face(comptime T: type, fmt_allocator: Allocator, file: *std.fs.File,
     try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "set object {} depthorder clip lw 2.0 dashtype solid fc rgb \"gray\" fillstyle transparent solid 0.80 border rgb \"black\"\n", .{face.id + 1}));
 }
 
-pub fn mesh_extents(comptime T: type, mesh: Mesh(T)) struct {
+fn mesh_extents(comptime T: type, mesh: Mesh(T)) struct {
     lower_bound: Vec3(T),
     upper_bound: Vec3(T),
 } {
