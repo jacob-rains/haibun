@@ -27,6 +27,27 @@ pub fn plot_face(comptime T: type, file: *std.fs.File, mesh: *Mesh(T), face: Fac
     try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "set object {} depthorder clip lw 2.0 dashtype solid fc rgb \"gray\" fillstyle transparent solid 0.80 border rgb \"black\" ", .{face.id + 1}));
 }
 
+pub fn mesh_extents(comptime T: type, mesh: Mesh(T)) struct {
+    lower_bound: Vec3(T),
+    upper_bound: Vec3(T),
+} {
+    var lower_bound = mesh.nodes.?[0];
+    var upper_bound = mesh.nodes.?[0];
+    for (mesh.nodes.?) |node_i| {
+        lower_bound.x = @min(lower_bound.x, node_i.x);
+        lower_bound.y = @min(lower_bound.y, node_i.y);
+        lower_bound.z = @min(lower_bound.z, node_i.z);
+
+        upper_bound.x = @max(upper_bound.x, node_i.x);
+        upper_bound.y = @max(upper_bound.y, node_i.y);
+        upper_bound.z = @max(upper_bound.z, node_i.z);
+    }
+    return .{
+        .lower_bound = lower_bound,
+        .upper_bound = upper_bound,
+    };
+}
+
 pub fn plot_mesh(comptime T: type, file: *std.fs.File, mesh: *Mesh(T)) !void {
     for (mesh.faces.?) |face_i| {
         try plot_face(T, file, mesh, face_i);
