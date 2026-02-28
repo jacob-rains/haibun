@@ -2,15 +2,13 @@ const std = @import("std");
 const testing = std.testing;
 const test_allocator = testing.allocator;
 
+const Allocator = std.mem.Allocator;
 const Vec3 = @import("vector3.zig").Vector3;
 const Face = @import("face.zig").Face;
 const Element = @import("element.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
-pub fn plot_face(comptime T: type, file: *std.fs.File, mesh: *Mesh(T), face: Face) !void {
-    var arena = std.heap.ArenaAllocator.init(mesh.allocator.?);
-    defer arena.deinit();
-    const fmt_allocator = arena.allocator();
+pub fn plot_face(comptime T: type, fmt_allocator: Allocator, file: *std.fs.File, mesh: *Mesh(T), face: Face) !void {
     try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "set object {} polygon from ", .{face.id + 1}));
     for (face.nodes) |node_i| {
         try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "{}, {}, {} to ", .{
@@ -24,7 +22,7 @@ pub fn plot_face(comptime T: type, file: *std.fs.File, mesh: *Mesh(T), face: Fac
         mesh.nodes.?[face.nodes[0]].y,
         mesh.nodes.?[face.nodes[0]].z,
     }));
-    try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "set object {} depthorder clip lw 2.0 dashtype solid fc rgb \"gray\" fillstyle transparent solid 0.80 border rgb \"black\" ", .{face.id + 1}));
+    try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "set object {} depthorder clip lw 2.0 dashtype solid fc rgb \"gray\" fillstyle transparent solid 0.80 border rgb \"black\"\n", .{face.id + 1}));
 }
 
 pub fn mesh_extents(comptime T: type, mesh: Mesh(T)) struct {
@@ -49,15 +47,27 @@ pub fn mesh_extents(comptime T: type, mesh: Mesh(T)) struct {
 }
 
 pub fn plot_mesh(comptime T: type, file: *std.fs.File, mesh: *Mesh(T)) !void {
+    var arena = std.heap.ArenaAllocator.init(mesh.allocator.?);
+    defer arena.deinit();
+    const fmt_allocator = arena.allocator();
     for (mesh.faces.?) |face_i| {
-        try plot_face(T, file, mesh, face_i);
-        try file.writeAll("\n");
+        try plot_face(T, fmt_allocator, file, mesh, face_i);
     }
+    const extents = mesh_extents(T, mesh.*);
     try file.writeAll("set style data lines\n");
-    try file.writeAll("set title \"Face 0\"\n");
-    try file.writeAll("set xrange [ 0 : 2.4 ] noreverse nowriteback\n");
-    try file.writeAll("set yrange [ 0 : 6.4 ] noreverse nowriteback\n");
-    try file.writeAll("set zrange [ 0 : 1 ] noreverse nowriteback\n");
+    try file.writeAll("set title \"Mesh\"\n");
+    try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "set xrange [ {} : {} ] noreverse nowriteback\n", .{
+        extents.lower_bound.x,
+        extents.upper_bound.x,
+    }));
+    try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "set yrange [ {} : {} ] noreverse nowriteback\n", .{
+        extents.lower_bound.y,
+        extents.upper_bound.y,
+    }));
+    try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "set zrange [ {} : {} ] noreverse nowriteback\n", .{
+        extents.lower_bound.z,
+        extents.upper_bound.z,
+    }));
     try file.writeAll("splot -10\n");
 }
 
