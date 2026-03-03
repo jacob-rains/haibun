@@ -1,17 +1,14 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const testing = std.testing;
+
 const vector3 = @import("vector3.zig");
-const element = @import("element.zig");
-const face = @import("face.zig");
-const mesh = @import("mesh.zig");
-const set = @import("set.zig");
 
 const Vec3 = vector3.Vector3;
-const Element = element.Element;
-const Face = face.Face;
-const Mesh = mesh.Mesh;
-const Set = set.Set;
+const Element = @import("element.zig").Element;
+const Face = @import("face.zig").Face;
+const Mesh = @import("mesh.zig").Mesh;
+const Set = @import("set.zig").Set;
 
 const dot = vector3.dot;
 const cross = vector3.cross;
@@ -33,37 +30,36 @@ fn triangle_centroid(comptime T: type, v_1: Vec3(T), v_2: Vec3(T), v_3: Vec3(T))
     return (v_1.add(v_2).add(v_3)).scale(1.0 / 3.0);
 }
 
-/// Computes the center of a generic face
-fn face_center(comptime T: type, nodes: []*Vec3(T)) MissingField!Vec3(T) {
-    if (nodes.len < 3) return MissingField.Nodes;
+fn face_center(comptime T: type, mesh: Mesh, face: Face) MissingField!Vec3(T) {
+    if (face.nodes.len < 3) return MissingField.Nodes;
     var center: Vec3(T) = vector3.zero(T);
     // This is simply the average of all the nodes comprising the face
-    for (nodes) |node_i| {
-        center.add_eq(node_i.scale(1.0 / @as(T, @floatFromInt(nodes.len))));
+    for (face.nodes) |node_i| {
+        center.add_eq(mesh.nodes.?[node_i].scale(1.0 / @as(T, @floatFromInt(face.nodes.len))));
     }
     return center;
 }
 
 /// Computes the center, centroid, normal vector, and area of a face.
-fn face_area_centroid(comptime T: type, nodes: []*Vec3(T)) MissingField!struct {
+fn face_area_centroid(comptime T: type, mesh: Mesh, face: Face) MissingField!struct {
     area: Vec3(T),
     centroid: Vec3(T),
 } {
-    if (nodes.len < 3) return MissingField.Nodes;
+    if (face.nodes.len < 3) return MissingField.Nodes;
     // If the face is a triangle, skip the loop.
-    if (nodes.len == 3) {
+    if (face.nodes.len == 3) {
         const area: Vec3(T) = triangle_area(
             T,
-            nodes[0],
-            nodes[1],
-            nodes[2],
+            mesh.nodes.?[face.nodes[0]],
+            mesh.nodes.?[face.nodes[1]],
+            mesh.nodes.?[face.nodes[2]],
         );
         // Compute normal vector from last sub-triangle
         const centroid: Vec3(T) = triangle_centroid(
             T,
-            nodes[0],
-            nodes[1],
-            nodes[2],
+            mesh.nodes.?[face.nodes[0]],
+            mesh.nodes.?[face.nodes[1]],
+            mesh.nodes.?[face.nodes[2]],
         );
         return .{
             .area = area,
@@ -71,39 +67,39 @@ fn face_area_centroid(comptime T: type, nodes: []*Vec3(T)) MissingField!struct {
         };
     }
 
-    const center: Vec3(T) = try face_center(T, nodes);
+    const center: Vec3(T) = try face_center(T, mesh, face);
 
     // Initialize values with the values of the last sub-triangle
     var area: Vec3(T) = triangle_area(
         T,
         center,
-        nodes[nodes.len - 1],
-        nodes[0],
+        mesh.nodes.?[face.nodes[face.nodes.len - 1]],
+        mesh.nodes.?[face.nodes[0]],
     );
     var centroid: Vec3(T) = triangle_centroid(
         T,
         center,
-        nodes[nodes.len - 1],
-        nodes[0],
+        mesh.nodes.?[face.nodes[face.nodes.len - 1]],
+        mesh.nodes.?[face.nodes[0]],
     );
     centroid.scale_eq(norm(area));
     // Sub-triangles are created using the face center as one of the vertices.
     // The area is the sum of these areas, and the centroid is computed using
     // these triangles.
-    for (0..nodes.len - 1) |i_node| {
+    for (0..face.nodes.len - 1) |i_node| {
         // Compute area of the sub-triangle
         const area_i: Vec3(T) = triangle_area(
             T,
             center,
-            nodes[i_node],
-            nodes[i_node + 1],
+            mesh.nodes.?[face.nodes[i_node]],
+            mesh.nodes.?[face.nodes[i_node + 1]],
         );
         // Compute centroid of the sub-triangle
         const centroid_i: Vec3(T) = triangle_centroid(
             T,
             center,
-            nodes[i_node],
-            nodes[i_node + 1],
+            mesh.nodes.?[face.nodes[i_node]],
+            mesh.nodes.?[face.nodes[i_node + 1]],
         );
         // Add to the total area
         area.add_eq(area_i);
