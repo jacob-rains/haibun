@@ -30,8 +30,7 @@ fn triangle_centroid(comptime T: type, v_1: Vec3(T), v_2: Vec3(T), v_3: Vec3(T))
     return (v_1.add(v_2).add(v_3)).scale(1.0 / 3.0);
 }
 
-fn face_center(comptime T: type, mesh: Mesh, face: Face) MissingField!Vec3(T) {
-    if (face.nodes.len < 3) return MissingField.Nodes;
+fn face_center(comptime T: type, mesh: Mesh, face: Face) !Vec3(T) {
     var center: Vec3(T) = vector3.zero(T);
     // This is simply the average of all the nodes comprising the face
     for (face.nodes) |node_i| {
@@ -41,11 +40,10 @@ fn face_center(comptime T: type, mesh: Mesh, face: Face) MissingField!Vec3(T) {
 }
 
 /// Computes the center, centroid, normal vector, and area of a face.
-fn face_area_centroid(comptime T: type, mesh: Mesh, face: Face) MissingField!struct {
+fn face_area_centroid(comptime T: type, mesh: Mesh, face: Face) !struct {
     area: Vec3(T),
     centroid: Vec3(T),
 } {
-    if (face.nodes.len < 3) return MissingField.Nodes;
     // If the face is a triangle, skip the loop.
     if (face.nodes.len == 3) {
         const area: Vec3(T) = triangle_area(
@@ -114,51 +112,57 @@ fn face_area_centroid(comptime T: type, mesh: Mesh, face: Face) MissingField!str
 
 // Element geometry
 
-fn pyramid_volume(comptime T: type, apex: Vec3(T), base: Face) !T {
-    const val_1: T = dot(T, base.centroid.?, base.normal.?);
-    const val_2: T = dot(T, apex, base.normal.?);
-    return @abs(base.area.? * (val_1 - val_2) / 3);
+fn pyramid_volume(comptime T: type, apex: Vec3(T), base_area: Vec3(T), base_centroid: Vec3(T)) T {
+    // vol = |<C, Sf> - <A, Sf>| / 3
+    const val_1: T = dot(T, base_centroid, base_area);
+    const val_2: T = dot(T, apex, base_area);
+    return @abs((val_1 - val_2) / 3);
     // return base.area.? * (val_1 - val_2) / 3;
 }
 
-fn pyramid_center(comptime T: type, apex: Vec3(T), base: Face) !Vec3(T) {
-    const size_f: T = @as(T, @floatFromInt(base.nodes.len));
+fn pyramid_center(comptime T: type, apex: Vec3(T), base_center: Vec3(T), base_len: usize) !Vec3(T) {
+    // Average of all nodes making up pyramid
+    const size_f: T = @as(T, @floatFromInt(base_len));
     return apex.scale(1.0 / (size_f + 1.0))
-        .add((try base.center()).scale(size_f / (size_f + 1.0)));
+        .add(base_center.scale(size_f / (size_f + 1.0)));
 }
 
-fn pyramid_centroid(comptime T: type, apex: Vec3(T), base: Face) !Vec3(T) {
-    return apex.scale(0.25).add(base.centroid.?.scale(0.75));
+fn pyramid_centroid(comptime T: type, apex: Vec3(T), base_centroid: Vec3(T)) !Vec3(T) {
+    // C = A / 4 + 3 * B_C / 4
+    return apex.scale(0.25).add(base_centroid.scale(0.75));
 }
 
-fn element_center(comptime T: type, faces: []*Face, allocator: Allocator) !Vec3(T) {
+fn element_center(comptime T: type, mesh: Mesh(T), elem: Element) !Vec3(T) {
     var center: Vec3(T) = vector3.zero(T);
-    var unique_nodes = try Set(usize).init(allocator);
+    // Create a set of nodes that comprise element.  Avoids duplicate entries
+    // by using a Set.
+    var unique_nodes = try Set(usize).init(mesh.allocator);
     defer unique_nodes.deinit();
     // Loop over each face
-    for (faces) |face_i| {
+    for (elem.faces) |face_i| {
         // Loop over each node in the face
-        for (face_i.nodes) |node_j| {
+        for (mesh.nodes.?[face_i].nodes) |node_j| {
             // If the node hasn't been added, add it.
-            if (!unique_nodes.contains(node_j.id)) {
-                try unique_nodes.insert(node_j.id);
-                center.add_eq(node_j.vector);
+            if (!unique_nodes.contains(node_j)) {
+                try unique_nodes.insert(node_j);
+                center.add_eq(mesh.nodes.?[node_j]);
             }
         }
     }
     return center.scale(1.0 / @as(T, @floatFromInt(unique_nodes.size())));
 }
 
-fn element_centroid_volume(comptime T: type, faces: []*Face, allocator: Allocator) !struct {
+// FIXME: Refactor using mesh and elem.
+fn element_centroid_volume(comptime T: type, mesh: Mesh(T), elem: Element) !struct {
     volume: T,
     centroid: Vec3(T),
 } {
-    const center: Vec3(T) = try element_center(T, faces, allocator);
+    const center: Vec3(T) = try element_center(T, mesh, elem);
     // Initialize values
     var centroid: Vec3(T) = vector3.zero(T);
     var volume: T = 0;
     // Loop over faces and compute volume and centroids of sub-pyramids
-    for (faces) |face_i| {
+    for (elem.faces) |face_i| {
         const tmp_vol = try pyramid_volume(T, center, face_i.*);
         const tmp_centroid = try pyramid_centroid(T, center, face_i.*);
         volume += tmp_vol;
