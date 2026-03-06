@@ -2,6 +2,7 @@ const std = @import("std");
 const testing = std.testing;
 const Allocator = std.mem.Allocator;
 const ArenaAllocator = std.heap.ArenaAllocator;
+const StringHashMap = std.StringHashMap;
 
 const vector3 = @import("vector3.zig");
 const face = @import("face.zig");
@@ -10,13 +11,12 @@ const element = @import("element.zig");
 const Vec3 = vector3.Vector3;
 const Face = face.Face;
 const Element = element.Element;
-const Dict = std.AutoHashMap;
 
 pub fn Mesh(comptime T: type) type {
     return struct {
         const Self = @This();
 
-        allocator: ?Allocator = null,
+        arena: ?ArenaAllocator = null,
 
         nodes: ?[]Vec3(T) = null,
         faces: ?[]Face = null,
@@ -24,48 +24,50 @@ pub fn Mesh(comptime T: type) type {
         owners: ?[]usize = null,
         neighbors: ?[]usize = null,
 
-        face_scalar_fields: ?Dict([]u8, []T) = null,
-        face_vector_fields: ?Dict([]u8, []Vec3(T)) = null,
-        elem_scalar_fields: ?Dict([]u8, []T) = null,
-        elem_vector_fields: ?Dict([]u8, []Vec3(T)) = null,
+        face_scalar_fields: ?StringHashMap([]T) = null,
+        face_vector_fields: ?StringHashMap([]Vec3(T)) = null,
+        elem_scalar_fields: ?StringHashMap([]T) = null,
+        elem_vector_fields: ?StringHashMap([]Vec3(T)) = null,
 
         pub fn init(allocator: Allocator) !Self {
+            var arena = ArenaAllocator.init(allocator);
             return Self{
-                .allocator = allocator,
-                .face_scalar_fields = Dict([]u8, []T).init(allocator),
-                .face_vector_fields = Dict([]u8, []Vec3(T)).init(allocator),
-                .elem_scalar_fields = Dict([]u8, []T).init(allocator),
-                .elem_vector_fields = Dict([]u8, []Vec3(T)).init(allocator),
+                .arena = arena,
+                .face_scalar_fields = StringHashMap([]T).init(arena.allocator()),
+                .face_vector_fields = StringHashMap([]Vec3(T)).init(arena.allocator()),
+                .elem_scalar_fields = StringHashMap([]T).init(arena.allocator()),
+                .elem_vector_fields = StringHashMap([]Vec3(T)).init(arena.allocator()),
             };
         }
 
         pub fn deinit(self: *Mesh(T)) void {
-            self.face_scalar_fields.?.deinit();
-            self.face_vector_fields.?.deinit();
-            self.elem_scalar_fields.?.deinit();
-            self.elem_vector_fields.?.deinit();
+            defer self.arena.?.deinit();
+            // self.face_scalar_fields.?.deinit();
+            // self.face_vector_fields.?.deinit();
+            // self.elem_scalar_fields.?.deinit();
+            // self.elem_vector_fields.?.deinit();
         }
 
         pub fn print_nodes(self: Mesh(T)) void {
             std.debug.print("Nodes: [\n", .{});
-            for (0..self.nodes.?.len) |i_node| {
-                std.debug.print("\t{},\n", .{self.nodes.?[i_node]});
+            for (self.nodes.?) |node_i| {
+                std.debug.print("\t{},\n", .{node_i});
             }
             std.debug.print("]", .{});
         }
 
         pub fn print_faces(self: Mesh(T)) void {
             std.debug.print("Faces: [\n", .{});
-            for (0..self.faces.?.len) |i_face| {
-                std.debug.print("\t{},\n", .{self.faces.?[i_face]});
+            for (self.faces.?) |face_i| {
+                std.debug.print("\t{},\n", .{face_i});
             }
             std.debug.print("]", .{});
         }
 
         pub fn print_elements(self: Mesh(T)) void {
             std.debug.print("Elements: [\n", .{});
-            for (0..self.elements.?.len) |i_elem| {
-                std.debug.print("\t{},\n", .{self.elements.?[i_elem]});
+            for (self.elements.?) |elem_i| {
+                std.debug.print("\t{},\n", .{elem_i});
             }
             std.debug.print("]", .{});
         }

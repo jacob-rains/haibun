@@ -46,10 +46,7 @@ fn mesh_extents(comptime T: type, mesh: Mesh(T)) struct {
     };
 }
 
-pub fn plot_mesh(comptime T: type, file: *std.fs.File, mesh: *Mesh(T)) !void {
-    var arena = std.heap.ArenaAllocator.init(mesh.allocator.?);
-    defer arena.deinit();
-    const fmt_allocator = arena.allocator();
+pub fn plot_mesh(comptime T: type, file: *std.fs.File, mesh: *Mesh(T), fmt_allocator: Allocator) !void {
     for (mesh.faces.?) |face_i| {
         try plot_face(T, fmt_allocator, file, mesh, face_i);
     }
@@ -128,7 +125,11 @@ test "test_mesh_plot" {
 
     mesh.print();
 
+    var arena = std.heap.ArenaAllocator.init(test_allocator);
+    defer arena.deinit();
+    const fmt_allocator = arena.allocator();
+
     var file: std.fs.File = try std.fs.cwd().createFile("mesh.gp", .{});
     defer file.close();
-    try plot_mesh(dtype, &file, &mesh);
+    try plot_mesh(dtype, &file, &mesh, fmt_allocator);
 }
