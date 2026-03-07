@@ -48,6 +48,42 @@ pub fn Mesh(comptime T: type) type {
             // self.elem_vector_fields.?.deinit();
         }
 
+        pub fn init_face_scalar_field(self: *Mesh(T), field_name: []const u8) !void {
+            if (!self.face_scalar_fields.?.contains(field_name)) {
+                self.face_scalar_fields.?.put(
+                    field_name,
+                    try self.arena.?.allocator().alloc(T, self.faces.?.len),
+                );
+            }
+        }
+
+        pub fn init_face_vector_field(self: *Mesh(T), field_name: []const u8) !void {
+            if (!self.face_vector_fields.?.contains(field_name)) {
+                self.face_vector_fields.?.put(
+                    field_name,
+                    try self.arena.?.allocator().alloc(Vec3(T), self.faces.?.len),
+                );
+            }
+        }
+
+        pub fn init_elem_scalar_field(self: *Mesh(T), field_name: []const u8) !void {
+            if (!self.elem_scalar_fields.?.contains(field_name)) {
+                self.elem_scalar_fields.?.put(
+                    field_name,
+                    try self.arena.?.allocator().alloc(T, self.elements.?.len),
+                );
+            }
+        }
+
+        pub fn init_elem_vector_field(self: *Mesh(T), field_name: []const u8) !void {
+            if (!self.elem_vector_fields.?.contains(field_name)) {
+                self.elem_vector_fields.?.put(
+                    field_name,
+                    try self.arena.?.allocator().alloc(Vec3(T), self.elements.?.len),
+                );
+            }
+        }
+
         pub fn print_nodes(self: Mesh(T)) void {
             std.debug.print("Nodes: [\n", .{});
             for (self.nodes.?) |node_i| {
