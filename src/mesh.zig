@@ -60,10 +60,8 @@ pub fn Mesh(comptime T: type) type {
 
         pub fn init_face_vector_field(self: *Mesh(T), field_name: []const u8) !void {
             if (!self.face_vector_fields.?.contains(field_name)) {
-                var field_slice = try self.arena.?.allocator().alloc(u8, field_name.len);
-                field_slice = field_name;
                 try self.face_vector_fields.?.put(
-                    field_slice,
+                    field_name,
                     try self.arena.?.allocator().alloc(Vec3(T), self.faces.?.len),
                 );
             }
