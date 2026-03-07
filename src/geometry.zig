@@ -182,10 +182,6 @@ pub fn process_face_geometry(comptime T: type, mesh: *Mesh(T)) !void {
         mesh.face_vector_fields.?.get("centroid").?[face_i.id] = area_centroid.centroid;
     }
 }
-    var mesh = try Mesh(dtype).init(testing.allocator);
-    mesh.nodes = &mesh_nodes;
-    mesh.faces = &mesh_faces;
-    mesh.elements = &mesh_elements;
 
 pub fn process_element_geometry(comptime T: type, mesh: *Mesh(T)) !void {
     try mesh.init_elem_scalar_field("volume");
