@@ -1,6 +1,7 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const testing = std.testing;
+const test_allocator = testing.allocator;
 
 const vector3 = @import("vector3.zig");
 
@@ -30,7 +31,7 @@ fn triangle_centroid(comptime T: type, v_1: Vec3(T), v_2: Vec3(T), v_3: Vec3(T))
     return (v_1.add(v_2).add(v_3)).scale(1.0 / 3.0);
 }
 
-fn face_center(comptime T: type, mesh: Mesh, face: Face) !Vec3(T) {
+fn face_center(comptime T: type, mesh: Mesh(T), face: Face) !Vec3(T) {
     var center: Vec3(T) = vector3.zero(T);
     // This is simply the average of all the nodes comprising the face
     for (face.nodes) |node_i| {
@@ -40,7 +41,7 @@ fn face_center(comptime T: type, mesh: Mesh, face: Face) !Vec3(T) {
 }
 
 /// Computes the center, centroid, normal vector, and area of a face.
-fn face_area_centroid(comptime T: type, mesh: Mesh, face: Face) !struct {
+fn face_area_centroid(comptime T: type, mesh: Mesh(T), face: Face) !struct {
     area: Vec3(T),
     centroid: Vec3(T),
 } {
@@ -120,13 +121,6 @@ fn pyramid_volume(comptime T: type, apex: Vec3(T), base_area: Vec3(T), base_cent
     // return base.area.? * (val_1 - val_2) / 3;
 }
 
-fn pyramid_center(comptime T: type, apex: Vec3(T), base_center: Vec3(T), base_len: usize) !Vec3(T) {
-    // Average of all nodes making up pyramid
-    const size_f: T = @as(T, @floatFromInt(base_len));
-    return apex.scale(1.0 / (size_f + 1.0))
-        .add(base_center.scale(size_f / (size_f + 1.0)));
-}
-
 fn pyramid_centroid(comptime T: type, apex: Vec3(T), base_centroid: Vec3(T)) !Vec3(T) {
     // C = A / 4 + 3 * B_C / 4
     return apex.scale(0.25).add(base_centroid.scale(0.75));
@@ -141,7 +135,7 @@ fn element_center(comptime T: type, mesh: Mesh(T), elem: Element) !Vec3(T) {
     // Loop over each face
     for (elem.faces) |face_i| {
         // Loop over each node in the face
-        for (mesh.nodes.?[face_i].nodes) |node_j| {
+        for (mesh.faces.?[face_i].nodes) |node_j| {
             // If the node hasn't been added, add it.
             if (!unique_nodes.contains(node_j)) {
                 try unique_nodes.insert(node_j);
@@ -177,102 +171,73 @@ fn element_centroid_volume(comptime T: type, mesh: Mesh(T), elem: Element) !stru
     };
 }
 
-test "test_pyramid_volume" {
-    const dtype = f64;
-    std.debug.print("\n", .{});
-    var n_0 = Vec3(dtype){ .x = 1.0, .y = 6.4, .z = 0.0 };
-    var n_1 = Vec3(dtype){ .x = 0.0, .y = 4.0, .z = 0.0 };
-    var n_2 = Vec3(dtype){ .x = 0.4, .y = 0.0, .z = 0.0 };
-    var n_3 = Vec3(dtype){ .x = 2.0, .y = 0.2, .z = 0.0 };
-    var n_4 = Vec3(dtype){ .x = 2.4, .y = 4.0, .z = 0.0 };
+pub fn process_face_geometry(comptime T: type, mesh: *Mesh(T)) !void {
+    try mesh.init_face_vector_field("area");
+    try mesh.init_face_vector_field("centroid");
 
-    var face_0_nodes = [_]usize{ 0, 1, 2, 3, 4 };
-    var base = Face{ .id = 0, .nodes = &face_0_nodes };
-    const apex = Vec3(dtype){ .x = 1, .y = 3, .z = 1 };
-
-    const true_volume = 3.56;
-    const test_volume = try pyramid_volume(dtype, apex, base);
-    // std.debug.print("\ntrue_volume: {}, test_volume: {}\n", .{ true_volume, test_volume });
-
-    try testing.expectApproxEqRel(true_volume, test_volume, 1e-10);
+    for (mesh.faces.?) |face_i| {
+        const area_centroid = try face_area_centroid(T, mesh.*, face_i);
+        mesh.face_vector_fields.?.get("area")[face_i.id] = area_centroid.area;
+        mesh.face_vector_fields.?.get("centroid")[face_i.id] = area_centroid.centroid;
+    }
 }
 
-test "test_pyramid_center" {
-    const dtype = f64;
-    std.debug.print("\n", .{});
-    var n_0 = Vec3(dtype){ .x = 1.0, .y = 6.4, .z = 0.0 };
-    var n_1 = Vec3(dtype){ .x = 0.0, .y = 4.0, .z = 0.0 };
-    var n_2 = Vec3(dtype){ .x = 0.4, .y = 0.0, .z = 0.0 };
-    var n_3 = Vec3(dtype){ .x = 2.0, .y = 0.2, .z = 0.0 };
-    var n_4 = Vec3(dtype){ .x = 2.4, .y = 4.0, .z = 0.0 };
+pub fn process_element_geometry(comptime T: type, mesh: *Mesh(T)) !void {
+    try mesh.init_elem_vector_field("volume");
+    try mesh.init_elem_vector_field("centroid");
 
-    var face_0_nodes = [_]usize{ 0, 1, 2, 3, 4 };
-    var base = Face{ .id = 0, .nodes = &face_0_nodes };
-    const apex = Vec3(dtype){ .x = 1, .y = 3, .z = 1 };
-
-    const true_center = Vec3(dtype){
-        .x = 1.1333333333333335,
-        .y = 2.9333333333333336,
-        .z = 0.16666666666666666,
-    };
-    const test_center = try pyramid_center(dtype, apex, base);
-
-    try testing.expect(true_center.isclose(test_center, 1e-10));
+    for (mesh.elements.?) |elem_i| {
+        const centroid_volume = try element_centroid_volume(T, mesh.*, elem_i);
+        mesh.elem_vector_fields.?.get("volume")[elem_i.id] = centroid_volume.volume;
+        mesh.elem_vector_fields.?.get("centroid")[elem_i.id] = centroid_volume.centroid;
+    }
 }
 
-test "test_pyramid_centroid" {
-    const dtype = f64;
-    std.debug.print("\n", .{});
-    var n_0 = Vec3(dtype){ .x = 1.0, .y = 6.4, .z = 0.0 };
-    var n_1 = Vec3(dtype){ .x = 0.0, .y = 4.0, .z = 0.0 };
-    var n_2 = Vec3(dtype){ .x = 0.4, .y = 0.0, .z = 0.0 };
-    var n_3 = Vec3(dtype){ .x = 2.0, .y = 0.2, .z = 0.0 };
-    var n_4 = Vec3(dtype){ .x = 2.4, .y = 4.0, .z = 0.0 };
-
-    var face_0_nodes = [_]usize{ 0, 1, 2, 3, 4 };
-    var base = Face{ .id = 0, .nodes = &face_0_nodes };
-    const apex = Vec3(dtype){ .x = 1, .y = 3, .z = 1 };
-
-    const true_centroid = Vec3(dtype){
-        .x = 1.1308988764044945,
-        .y = 2.914606741573034,
-        .z = 0.25,
-    };
-    const test_centroid = try pyramid_centroid(dtype, apex, base);
-
-    try testing.expect(true_centroid.isclose(test_centroid, 1e-10));
+pub fn process_mesh_geometry(comptime T: type, mesh: *Mesh(T)) !void {
+    try process_face_geometry(T, mesh);
+    try process_element_geometry(T, mesh);
 }
 
 test "test_element_centroid" {
     const dtype = f64;
     std.debug.print("\n", .{});
-    var n_0 = Vec3(dtype){ .x = 1.0, .y = 6.4, .z = 0.0 };
-    var n_1 = Vec3(dtype){ .x = 0.0, .y = 4.0, .z = 0.0 };
-    var n_2 = Vec3(dtype){ .x = 0.4, .y = 0.0, .z = 0.0 };
-    var n_3 = Vec3(dtype){ .x = 2.0, .y = 0.2, .z = 0.0 };
-    var n_4 = Vec3(dtype){ .x = 2.4, .y = 4.0, .z = 0.0 };
-    var n_5 = Vec3(dtype){ .x = 1.0, .y = 3.0, .z = 1.0 };
+    const n_0 = Vec3(dtype){ .x = 1.0, .y = 6.4, .z = 0.0 };
+    const n_1 = Vec3(dtype){ .x = 0.0, .y = 4.0, .z = 0.0 };
+    const n_2 = Vec3(dtype){ .x = 0.4, .y = 0.0, .z = 0.0 };
+    const n_3 = Vec3(dtype){ .x = 2.0, .y = 0.2, .z = 0.0 };
+    const n_4 = Vec3(dtype){ .x = 2.4, .y = 4.0, .z = 0.0 };
+    const n_5 = Vec3(dtype){ .x = 1.0, .y = 3.0, .z = 1.0 };
 
     var face_0_nodes = [_]usize{ 0, 1, 2, 3, 4 };
-    var f_0 = Face{ .id = 0, .nodes = &face_0_nodes };
+    const f_0 = Face{ .id = 0, .nodes = &face_0_nodes };
 
     var face_1_nodes = [_]usize{ 0, 1, 5 };
-    var f_1 = Face{ .id = 1, .nodes = &face_1_nodes };
+    const f_1 = Face{ .id = 1, .nodes = &face_1_nodes };
 
     var face_2_nodes = [_]usize{ 1, 2, 5 };
-    var f_2 = Face{ .id = 2, .nodes = &face_2_nodes };
+    const f_2 = Face{ .id = 2, .nodes = &face_2_nodes };
 
     var face_3_nodes = [_]usize{ 2, 3, 5 };
-    var f_3 = Face{ .id = 3, .nodes = &face_3_nodes };
+    const f_3 = Face{ .id = 3, .nodes = &face_3_nodes };
 
     var face_4_nodes = [_]usize{ 3, 4, 5 };
-    var f_4 = Face{ .id = 4, .nodes = &face_4_nodes };
+    const f_4 = Face{ .id = 4, .nodes = &face_4_nodes };
 
     var face_5_nodes = [_]usize{ 4, 0, 5 };
-    var f_5 = Face{ .id = 5, .nodes = &face_5_nodes };
+    const f_5 = Face{ .id = 5, .nodes = &face_5_nodes };
 
     var element_0_faces = [_]usize{ 0, 1, 2, 3, 4, 5 };
-    var e_0 = Element{ .id = 0, .faces = &element_0_faces };
+    const e_0 = Element{ .id = 0, .faces = &element_0_faces };
+
+    var mesh_nodes = [_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5 };
+    var mesh_faces = [_]Face{ f_0, f_1, f_2, f_3, f_4, f_5 };
+    var mesh_elements = [_]Element{e_0};
+
+    var mesh = try Mesh(dtype).init(test_allocator);
+    defer mesh.deinit();
+    mesh.nodes = &mesh_nodes;
+    mesh.faces = &mesh_faces;
+    mesh.elements = &mesh_elements;
 
     const true_centroid = Vec3(dtype){
         .x = 1.1308988764044945,
@@ -281,8 +246,9 @@ test "test_element_centroid" {
     };
     const true_volume: dtype = 3.56;
 
-    const test_centroid = e_0.centroid.?;
-    const test_volume = e_0.volume.?;
+    const centroid_volume = try element_centroid_volume(dtype, mesh, e_0);
+    const test_centroid = centroid_volume.centroid;
+    const test_volume = centroid_volume.volume;
 
     try testing.expectApproxEqRel(true_volume, test_volume, 1e-10);
     try testing.expect(true_centroid.isclose(test_centroid, 1e-10));
@@ -293,64 +259,80 @@ test "test_element_process_geometry" {
     std.debug.print("\n", .{});
 
     // Define nodes
-    var n_0 = Vec3(dtype){ .x = 0, .y = 1, .z = 1 };
-    var n_1 = Vec3(dtype){ .x = 0.5, .y = 3, .z = 1 };
-    var n_2 = Vec3(dtype){ .x = 2.5, .y = 4, .z = 1 };
-    var n_3 = Vec3(dtype){ .x = 3.5, .y = 1.5, .z = 1 };
-    var n_4 = Vec3(dtype){ .x = 2, .y = 0, .z = 1 };
-    var n_5 = Vec3(dtype){ .x = 6.75, .y = 5, .z = 1 };
-    var n_6 = Vec3(dtype){ .x = 0, .y = 1, .z = 0 };
-    var n_7 = Vec3(dtype){ .x = 0.5, .y = 3, .z = 0 };
-    var n_8 = Vec3(dtype){ .x = 2.5, .y = 4, .z = 0 };
-    var n_9 = Vec3(dtype){ .x = 3.5, .y = 1.5, .z = 0 };
-    var n_10 = Vec3(dtype){ .x = 2, .y = 0, .z = 0 };
-    var n_11 = Vec3(dtype){ .x = 6.75, .y = 5, .z = 0 };
+    const n_0 = Vec3(dtype){ .x = 0, .y = 1, .z = 1 };
+    const n_1 = Vec3(dtype){ .x = 0.5, .y = 3, .z = 1 };
+    const n_2 = Vec3(dtype){ .x = 2.5, .y = 4, .z = 1 };
+    const n_3 = Vec3(dtype){ .x = 3.5, .y = 1.5, .z = 1 };
+    const n_4 = Vec3(dtype){ .x = 2, .y = 0, .z = 1 };
+    const n_5 = Vec3(dtype){ .x = 6.75, .y = 5, .z = 1 };
+    const n_6 = Vec3(dtype){ .x = 0, .y = 1, .z = 0 };
+    const n_7 = Vec3(dtype){ .x = 0.5, .y = 3, .z = 0 };
+    const n_8 = Vec3(dtype){ .x = 2.5, .y = 4, .z = 0 };
+    const n_9 = Vec3(dtype){ .x = 3.5, .y = 1.5, .z = 0 };
+    const n_10 = Vec3(dtype){ .x = 2, .y = 0, .z = 0 };
+    const n_11 = Vec3(dtype){ .x = 6.75, .y = 5, .z = 0 };
 
     // Define faces
+    var face_0_nodes = [_]usize{ 2, 3, 9, 8 };
+    const f_0 = Face{ .id = 0, .nodes = &face_0_nodes };
+
     // 5(0 4 3 2 1)
     var face_1_nodes = [_]usize{ 0, 4, 3, 2, 1 };
-    var f_1 = Face{ .id = 1, .nodes = &face_1_nodes };
+    const f_1 = Face{ .id = 1, .nodes = &face_1_nodes };
 
     // 3(2 3 5)
     var face_2_nodes = [_]usize{ 2, 3, 5 };
-    var f_2 = Face{ .id = 2, .nodes = &face_2_nodes };
+    const f_2 = Face{ .id = 2, .nodes = &face_2_nodes };
 
     // 4(0 1 7 6)
     var face_3_nodes = [_]usize{ 0, 1, 7, 6 };
-    var f_3 = Face{ .id = 3, .nodes = &face_3_nodes };
+    const f_3 = Face{ .id = 3, .nodes = &face_3_nodes };
 
     // 4(1 2 8 7)
     var face_4_nodes = [_]usize{ 1, 2, 8, 7 };
-    var f_4 = Face{ .id = 4, .nodes = &face_4_nodes };
+    const f_4 = Face{ .id = 4, .nodes = &face_4_nodes };
 
     // 4(3 4 10 9)
     var face_5_nodes = [_]usize{ 3, 4, 10, 9 };
-    var f_5 = Face{ .id = 5, .nodes = &face_5_nodes };
+    const f_5 = Face{ .id = 5, .nodes = &face_5_nodes };
 
     // 4(4 0 6 10)
     var face_6_nodes = [_]usize{ 4, 0, 6, 10 };
-    var f_6 = Face{ .id = 6, .nodes = &face_6_nodes };
+    const f_6 = Face{ .id = 6, .nodes = &face_6_nodes };
 
     // 4(5 3 9 11)
     var face_7_nodes = [_]usize{ 5, 3, 9, 11 };
-    var f_7 = Face{ .id = 7, .nodes = &face_7_nodes };
+    const f_7 = Face{ .id = 7, .nodes = &face_7_nodes };
 
     // 4(2 5 11 8)
     var face_8_nodes = [_]usize{ 2, 5, 11, 8 };
-    var f_8 = Face{ .id = 8, .nodes = &face_8_nodes };
+    const f_8 = Face{ .id = 8, .nodes = &face_8_nodes };
 
     // 5(6 7 8 9 10)
     var face_9_nodes = [_]usize{ 6, 7, 8, 9, 10 };
-    var f_9 = Face{ .id = 9, .nodes = &face_9_nodes };
+    const f_9 = Face{ .id = 9, .nodes = &face_9_nodes };
 
     // 3(11 9 8)
     var face_10_nodes = [_]usize{ 11, 9, 8 };
-    var f_10 = Face{ .id = 10, .nodes = &face_10_nodes };
+    const f_10 = Face{ .id = 10, .nodes = &face_10_nodes };
 
     // Define elements
     // One way to do it
     var element_0_faces = [_]usize{ 0, 1, 3, 4, 5, 6, 9 };
-    var e_0 = Element{ .id = 0, .faces = &element_0_faces };
+    const e_0 = Element{ .id = 0, .faces = &element_0_faces };
+
+    var element_1_faces = [_]usize{ 2, 7, 8, 10 };
+    const e_1 = Element{ .id = 1, .faces = &element_1_faces };
+
+    var mesh_nodes = [_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7, n_8, n_9, n_10, n_11 };
+    var mesh_faces = [_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8, f_9, f_10 };
+    var mesh_elements = [_]Element{ e_0, e_1 };
+
+    var mesh = try Mesh(dtype).init(test_allocator);
+    defer mesh.deinit();
+    mesh.nodes = &mesh_nodes;
+    mesh.faces = &mesh_faces;
+    mesh.elements = &mesh_elements;
 
     // std.debug.print("f_1.centroid: \n", .{});
     // f_1.centroid.?.print();
