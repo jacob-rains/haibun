@@ -65,6 +65,8 @@ pub fn plot_mesh(comptime T: type, file: *std.fs.File, mesh: *Mesh(T), fmt_alloc
         extents.lower_bound.z,
         extents.upper_bound.z,
     }));
+    try file.writeAll("unset label\n");
+    try file.writeAll("unset key\n");
     try file.writeAll("splot -10\n");
 }
 
