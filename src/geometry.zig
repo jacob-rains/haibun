@@ -136,7 +136,7 @@ fn element_center(comptime T: type, mesh: Mesh(T), elem: Element) !Vec3(T) {
     var center: Vec3(T) = vector3.zero(T);
     // Create a set of nodes that comprise element.  Avoids duplicate entries
     // by using a Set.
-    var unique_nodes = try Set(usize).init(mesh.allocator);
+    var unique_nodes = try Set(usize).init(mesh.arena.?.child_allocator);
     defer unique_nodes.deinit();
     // Loop over each face
     for (elem.faces) |face_i| {
@@ -152,7 +152,6 @@ fn element_center(comptime T: type, mesh: Mesh(T), elem: Element) !Vec3(T) {
     return center.scale(1.0 / @as(T, @floatFromInt(unique_nodes.size())));
 }
 
-// FIXME: Refactor using mesh and elem.
 fn element_centroid_volume(comptime T: type, mesh: Mesh(T), elem: Element) !struct {
     volume: T,
     centroid: Vec3(T),
@@ -163,8 +162,12 @@ fn element_centroid_volume(comptime T: type, mesh: Mesh(T), elem: Element) !stru
     var volume: T = 0;
     // Loop over faces and compute volume and centroids of sub-pyramids
     for (elem.faces) |face_i| {
-        const tmp_vol = try pyramid_volume(T, center, face_i.*);
-        const tmp_centroid = try pyramid_centroid(T, center, face_i.*);
+        const face_area = mesh.face_vector_fields.?.get("area")[face_i];
+        const face_centroid = mesh.face_vector_fields.?.get("centroid")[face_i];
+
+        const tmp_vol = try pyramid_volume(T, center, face_area, face_centroid);
+        const tmp_centroid = try pyramid_centroid(T, center, face_centroid);
+
         volume += tmp_vol;
         centroid.add_eq(tmp_centroid.scale(tmp_vol));
     }
