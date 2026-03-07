@@ -1,5 +1,15 @@
 # TODO
 
+## Refactor
+- [x] element.zig
+- [x] face.zig
+- [ ] geometry.zig
+- [x] main.zig
+- [x] mesh.zig
+- [x] root.zig
+- [x] set.zig
+- [x] vector3.zig
+
 ## Operator Discretization
 - [ ] Discretize Gradient
 - [ ] Discretize Laplacian
