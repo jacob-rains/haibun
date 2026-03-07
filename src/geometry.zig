@@ -346,5 +346,10 @@ test "test_element_process_geometry" {
 
     try process_mesh_geometry(dtype, &mesh);
 
+    const face_areas = mesh.face_vector_fields.?.get("area").?;
+    for (face_areas, 0..) |area, i_face| {
+        std.debug.print("Face {} area: {}\n", .{ i_face, area});
+    }
+
     std.debug.print("\n", .{});
 }
