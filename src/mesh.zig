@@ -97,6 +97,51 @@ pub fn Mesh(comptime T: type) type {
             self.neighbors = try self.allocator.?.alloc(usize, num_neighbors);
         }
 
+        pub fn set_nodes(self: *Mesh(T), nodes: []const Vec3(T)) !void {
+            if (self.nodes) |*arr| {
+                @memcpy(arr.*, nodes);
+            } else {
+                try self.init_nodes(nodes.len);
+                @memcpy(self.nodes.?, nodes);
+            }
+        }
+
+        pub fn set_faces(self: *Mesh(T), faces: []const Face) !void {
+            if (self.faces) |*arr| {
+                @memcpy(arr.*, faces);
+            } else {
+                try self.init_faces(faces.len);
+                @memcpy(self.faces.?, faces);
+            }
+        }
+
+        pub fn set_elements(self: *Mesh(T), elements: []const Element) !void {
+            if (self.elements) |*arr| {
+                @memcpy(arr.*, elements);
+            } else {
+                try self.init_elements(elements.len);
+                @memcpy(self.elements.?, elements);
+            }
+        }
+
+        pub fn set_owners(self: *Mesh(T), owners: []const usize) !void {
+            if (self.owners) |*arr| {
+                @memcpy(arr.*, owners);
+            } else {
+                try self.init_owners(owners.len);
+                @memcpy(self.owners.?, owners);
+            }
+        }
+
+        pub fn set_neighbors(self: *Mesh(T), neighbors: []const usize) !void {
+            if (self.neighbors) |*arr| {
+                @memcpy(arr.*, neighbors);
+            } else {
+                try self.init_neighbors(neighbors.len);
+                @memcpy(self.neighbors.?, neighbors);
+            }
+        }
+
         pub fn init_face_scalar_field(self: *Mesh(T), field_name: []const u8) !void {
             if (!self.face_scalar_fields.?.contains(field_name)) {
                 try self.face_scalar_fields.?.put(
@@ -258,11 +303,9 @@ test "test_mesh_init_face_fields" {
 
     var mesh = Mesh(dtype).init(testing_allocator);
     defer mesh.deinit();
-    try mesh.init_nodes(mesh_nodes.len);
-    try mesh.init_faces(mesh_faces.len);
-    try mesh.init_elements(mesh_elements.len);
-    @memcpy(mesh.nodes.?, &mesh_nodes);
-    @memcpy(mesh.faces.?, &mesh_faces);
-    @memcpy(mesh.elements.?, &mesh_elements);
+    try mesh.set_nodes(&mesh_nodes);
+    try mesh.set_faces(&mesh_faces);
+    try mesh.set_elements(&mesh_elements);
+
     try mesh.init_face_scalar_field("area");
 }
