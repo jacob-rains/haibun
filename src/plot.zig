@@ -115,18 +115,11 @@ test "test_mesh_0_plot" {
     var element_1_faces = [_]usize{ 4, 5, 6, 7, 8 };
     const e_1 = Element{ .id = 1, .faces = &element_1_faces };
 
-    var mesh_nodes = [_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7 };
-    var mesh_faces = [_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8 };
-    var mesh_elements = [_]Element{ e_0, e_1 };
-
     var mesh = Mesh(dtype).init(test_allocator);
     defer mesh.deinit();
-    try mesh.init_nodes(mesh_nodes.len);
-    try mesh.init_faces(mesh_faces.len);
-    try mesh.init_elements(mesh_elements.len);
-    @memcpy(mesh.nodes.?, &mesh_nodes);
-    @memcpy(mesh.faces.?, &mesh_faces);
-    @memcpy(mesh.elements.?, &mesh_elements);
+    try mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7 });
+    try mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8 });
+    try mesh.set_elements(&[_]Element{ e_0, e_1 });
 
     mesh.print();
 
@@ -209,18 +202,11 @@ test "test_mesh_1_plot" {
     var element_1_faces = [_]usize{ 2, 7, 8, 10 };
     const e_1 = Element{ .id = 1, .faces = &element_1_faces };
 
-    var mesh_nodes = [_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7, n_8, n_9, n_10, n_11 };
-    var mesh_faces = [_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8, f_9, f_10 };
-    var mesh_elements = [_]Element{ e_0, e_1 };
-
     var mesh = Mesh(dtype).init(test_allocator);
     defer mesh.deinit();
-    try mesh.init_nodes(mesh_nodes.len);
-    try mesh.init_faces(mesh_faces.len);
-    try mesh.init_elements(mesh_elements.len);
-    @memcpy(mesh.nodes.?, &mesh_nodes);
-    @memcpy(mesh.faces.?, &mesh_faces);
-    @memcpy(mesh.elements.?, &mesh_elements);
+    try mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7, n_8, n_9, n_10, n_11 });
+    try mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8, f_9, f_10 });
+    try mesh.set_elements(&[_]Element{ e_0, e_1 });
 
     var arena = std.heap.ArenaAllocator.init(test_allocator);
     defer arena.deinit();

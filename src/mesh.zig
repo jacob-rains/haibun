@@ -297,15 +297,11 @@ test "test_mesh_init_face_fields" {
     var element_0_faces = [_]usize{ 0, 1, 2, 3, 4, 5 };
     const e_0 = Element{ .id = 0, .faces = &element_0_faces };
 
-    const mesh_nodes = [_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5 };
-    const mesh_faces = [_]Face{ f_0, f_1, f_2, f_3, f_4, f_5 };
-    const mesh_elements = [_]Element{e_0};
-
     var mesh = Mesh(dtype).init(testing_allocator);
     defer mesh.deinit();
-    try mesh.set_nodes(&mesh_nodes);
-    try mesh.set_faces(&mesh_faces);
-    try mesh.set_elements(&mesh_elements);
+    try mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5 });
+    try mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5 });
+    try mesh.set_elements(&[_]Element{e_0});
 
     try mesh.init_face_scalar_field("area");
 }
