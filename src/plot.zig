@@ -119,11 +119,14 @@ test "test_mesh_0_plot" {
     var mesh_faces = [_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8 };
     var mesh_elements = [_]Element{ e_0, e_1 };
 
-    var mesh = try Mesh(dtype).init(test_allocator);
+    var mesh = Mesh(dtype).init(test_allocator);
     defer mesh.deinit();
-    mesh.nodes = &mesh_nodes;
-    mesh.faces = &mesh_faces;
-    mesh.elements = &mesh_elements;
+    try mesh.init_nodes(mesh_nodes.len);
+    try mesh.init_faces(mesh_faces.len);
+    try mesh.init_elements(mesh_elements.len);
+    @memcpy(mesh.nodes.?, &mesh_nodes);
+    @memcpy(mesh.faces.?, &mesh_faces);
+    @memcpy(mesh.elements.?, &mesh_elements);
 
     mesh.print();
 
@@ -210,11 +213,14 @@ test "test_mesh_1_plot" {
     var mesh_faces = [_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8, f_9, f_10 };
     var mesh_elements = [_]Element{ e_0, e_1 };
 
-    var mesh = try Mesh(dtype).init(test_allocator);
+    var mesh = Mesh(dtype).init(test_allocator);
     defer mesh.deinit();
-    mesh.nodes = &mesh_nodes;
-    mesh.faces = &mesh_faces;
-    mesh.elements = &mesh_elements;
+    try mesh.init_nodes(mesh_nodes.len);
+    try mesh.init_faces(mesh_faces.len);
+    try mesh.init_elements(mesh_elements.len);
+    @memcpy(mesh.nodes.?, &mesh_nodes);
+    @memcpy(mesh.faces.?, &mesh_faces);
+    @memcpy(mesh.elements.?, &mesh_elements);
 
     var arena = std.heap.ArenaAllocator.init(test_allocator);
     defer arena.deinit();
