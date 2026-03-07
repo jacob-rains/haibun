@@ -131,7 +131,7 @@ fn element_center(comptime T: type, mesh: Mesh(T), elem: Element) !Vec3(T) {
     // Create a set of nodes that comprise element.  Avoids duplicate entries
     // by using a Set.
     std.debug.print("element {}\n", .{elem.id});
-    var unique_nodes = try Set(usize).init(mesh.arena.?.child_allocator);
+    var unique_nodes = try Set(usize).init(mesh.allocator.?);
     defer unique_nodes.deinit();
     // Loop over each face
     for (elem.faces) |face_i| {
@@ -234,11 +234,14 @@ test "test_element_centroid" {
     var mesh_faces = [_]Face{ f_0, f_1, f_2, f_3, f_4, f_5 };
     var mesh_elements = [_]Element{e_0};
 
-    var mesh = try Mesh(dtype).init(test_allocator);
+    var mesh = Mesh(dtype).init(test_allocator);
     defer mesh.deinit();
-    mesh.nodes = &mesh_nodes;
-    mesh.faces = &mesh_faces;
-    mesh.elements = &mesh_elements;
+    try mesh.init_nodes(mesh_nodes.len);
+    try mesh.init_faces(mesh_faces.len);
+    try mesh.init_elements(mesh_elements.len);
+    @memcpy(mesh.nodes.?, &mesh_nodes);
+    @memcpy(mesh.faces.?, &mesh_faces);
+    @memcpy(mesh.elements.?, &mesh_elements);
 
     mesh.print();
 
@@ -333,19 +336,16 @@ test "test_element_process_geometry" {
     var mesh_faces = [_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8, f_9, f_10 };
     var mesh_elements = [_]Element{ e_0, e_1 };
 
-    var mesh = try Mesh(dtype).init(test_allocator);
+    var mesh = Mesh(dtype).init(test_allocator);
     defer mesh.deinit();
-    mesh.nodes = &mesh_nodes;
-    mesh.faces = &mesh_faces;
-    mesh.elements = &mesh_elements;
+    try mesh.init_nodes(mesh_nodes.len);
+    try mesh.init_faces(mesh_faces.len);
+    try mesh.init_elements(mesh_elements.len);
+    @memcpy(mesh.nodes.?, &mesh_nodes);
+    @memcpy(mesh.faces.?, &mesh_faces);
+    @memcpy(mesh.elements.?, &mesh_elements);
 
     try process_mesh_geometry(dtype, &mesh);
 
-    // std.debug.print("f_1.centroid: \n", .{});
-    // f_1.centroid.?.print();
-    // std.debug.print("\ne_0.centroid: \n", .{});
-    // e_0.centroid.?.print();
-    // std.debug.print("\ne_1.centroid: \n", .{});
-    // e_1.centroid.?.print();
     std.debug.print("\n", .{});
 }
