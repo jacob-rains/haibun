@@ -130,7 +130,6 @@ fn element_center(comptime T: type, mesh: Mesh(T), elem: Element) !Vec3(T) {
     var center: Vec3(T) = vector3.zero(T);
     // Create a set of nodes that comprise element.  Avoids duplicate entries
     // by using a Set.
-    std.debug.print("element {}\n", .{elem.id});
     var unique_nodes = try Set(usize).init(mesh.allocator.?);
     defer unique_nodes.deinit();
     // Loop over each face
