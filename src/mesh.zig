@@ -5,13 +5,9 @@ const Allocator = std.mem.Allocator;
 const ArenaAllocator = std.heap.ArenaAllocator;
 const StringHashMap = std.StringHashMap;
 
-const vector3 = @import("vector3.zig");
-const face = @import("face.zig");
-const element = @import("element.zig");
-
-const Vec3 = vector3.Vector3;
-const Face = face.Face;
-const Element = element.Element;
+const Vec3 = @import("vector3.zig").Vector3;
+const Face = @import("face.zig").Face;
+const Element = @import("element.zig").Element;
 
 pub fn Mesh(comptime T: type) type {
     return struct {
@@ -176,6 +172,46 @@ pub fn Mesh(comptime T: type) type {
                     try self.allocator.?.alloc(Vec3(T), self.elements.?.len),
                 );
             }
+        }
+
+        pub fn get_node(self: Mesh(T), node_id: usize) !void {
+            return self.nodes.?[node_id];
+        }
+
+        pub fn get_face(self: Mesh(T), face_id: usize) !void {
+            return self.faces.?[face_id];
+        }
+
+        pub fn get_element(self: Mesh(T), elem_id: usize) !void {
+            return self.elements.?[elem_id];
+        }
+
+        pub fn get_owner(self: Mesh(T), face_id: usize) !void {
+            return self.owners.?[face_id];
+        }
+
+        pub fn get_neighbor(self: Mesh(T), face_id: usize) !void {
+            return self.neighbors.?[face_id];
+        }
+
+        pub fn set_node(self: Mesh(T), node_id: usize, node: Vec3(T)) !void {
+            self.nodes.?[node_id] = node;
+        }
+
+        pub fn set_face(self: *Mesh(T), face_id: usize, face: Face) !void {
+            self.faces.?[face_id] = face;
+        }
+
+        pub fn set_element(self: *Mesh(T), elem_id: usize, elem: Element) !void {
+            self.elements.?[elem_id] = elem;
+        }
+
+        pub fn set_owner(self: *Mesh(T), face_id: usize, owner_id: usize) !void {
+            self.owners.?[face_id] = owner_id;
+        }
+
+        pub fn set_neighbor(self: *Mesh(T), face_id: usize, neighbor_id: usize) !void {
+            self.neighbors.?[face_id] = neighbor_id;
         }
 
         pub fn print_nodes(self: Mesh(T)) void {
