@@ -174,6 +174,26 @@ pub fn Mesh(comptime T: type) type {
             }
         }
 
+        pub fn face_scalar_field(self: *Mesh(T), field: []const u8) ![]T {
+            return self.face_scalar_fields.?.get(field).?;
+        }
+
+        pub fn face_vector_field(self: *Mesh(T), field: []const u8) ![]Vec3(T) {
+            return self.face_vector_fields.?.get(field).?;
+        }
+
+        pub fn elem_scalar_field(self: *Mesh(T), field: []const u8) ![]T {
+            return self.elem_scalar_fields.?.get(field).?;
+        }
+
+        pub fn elem_vector_field(self: *Mesh(T), field: []const u8) ![]Vec3(T) {
+            return self.elem_vector_fields.?.get(field).?;
+        }
+
+        pub fn const_face_scalar_field(self: Mesh(T), field: []const u8) ![]T {
+            return self.face_scalar_fields.?.get(field).?;
+        }
+
         pub fn print_nodes(self: Mesh(T)) void {
             std.debug.print("Nodes: [\n", .{});
             for (self.nodes.?) |node_i| {
@@ -300,4 +320,7 @@ test "test_mesh_init_face_fields" {
     try mesh.set_elements(&[_]Element{e_0});
 
     try mesh.init_face_scalar_field("area");
+    var area_field = try mesh.face_scalar_field("area");
+    area_field[0] = 1;
+    std.debug.print("area_field: {}\n", .{area_field[0]});
 }
