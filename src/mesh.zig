@@ -196,24 +196,24 @@ pub fn Mesh(comptime T: type) type {
 
         pub fn print_nodes(self: Mesh(T)) void {
             std.debug.print("Nodes: [\n", .{});
-            for (self.nodes.?) |node_i| {
-                std.debug.print("\t{},\n", .{node_i});
+            for (self.nodes.?) |node| {
+                std.debug.print("\t{},\n", .{node});
             }
             std.debug.print("]", .{});
         }
 
         pub fn print_faces(self: Mesh(T)) void {
             std.debug.print("Faces: [\n", .{});
-            for (self.faces.?) |face_i| {
-                std.debug.print("\t{},\n", .{face_i});
+            for (self.faces.?) |face| {
+                std.debug.print("\t{},\n", .{face});
             }
             std.debug.print("]", .{});
         }
 
         pub fn print_elements(self: Mesh(T)) void {
             std.debug.print("Elements: [\n", .{});
-            for (self.elements.?) |elem_i| {
-                std.debug.print("\t{},\n", .{elem_i});
+            for (self.elements.?) |elem| {
+                std.debug.print("\t{},\n", .{elem});
             }
             std.debug.print("]", .{});
         }

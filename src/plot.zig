@@ -10,11 +10,11 @@ const Mesh = @import("mesh.zig").Mesh;
 
 fn plot_face(comptime T: type, fmt_allocator: Allocator, file: *std.fs.File, mesh: *Mesh(T), face: Face) !void {
     try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "set object {} polygon from ", .{face.id + 1}));
-    for (face.nodes) |node_i| {
+    for (face.nodes) |node_id| {
         try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "{}, {}, {} to ", .{
-            mesh.nodes.?[node_i].x,
-            mesh.nodes.?[node_i].y,
-            mesh.nodes.?[node_i].z,
+            mesh.nodes.?[node_id].x,
+            mesh.nodes.?[node_id].y,
+            mesh.nodes.?[node_id].z,
         }));
     }
     try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "{}, {}, {}\n", .{
@@ -31,14 +31,14 @@ fn mesh_extents(comptime T: type, mesh: Mesh(T)) struct {
 } {
     var lower_bound = mesh.nodes.?[0];
     var upper_bound = mesh.nodes.?[0];
-    for (mesh.nodes.?) |node_i| {
-        lower_bound.x = @min(lower_bound.x, node_i.x);
-        lower_bound.y = @min(lower_bound.y, node_i.y);
-        lower_bound.z = @min(lower_bound.z, node_i.z);
+    for (mesh.nodes.?) |node| {
+        lower_bound.x = @min(lower_bound.x, node.x);
+        lower_bound.y = @min(lower_bound.y, node.y);
+        lower_bound.z = @min(lower_bound.z, node.z);
 
-        upper_bound.x = @max(upper_bound.x, node_i.x);
-        upper_bound.y = @max(upper_bound.y, node_i.y);
-        upper_bound.z = @max(upper_bound.z, node_i.z);
+        upper_bound.x = @max(upper_bound.x, node.x);
+        upper_bound.y = @max(upper_bound.y, node.y);
+        upper_bound.z = @max(upper_bound.z, node.z);
     }
     return .{
         .lower_bound = lower_bound,
@@ -47,8 +47,8 @@ fn mesh_extents(comptime T: type, mesh: Mesh(T)) struct {
 }
 
 pub fn plot_mesh(comptime T: type, file: *std.fs.File, mesh: *Mesh(T), fmt_allocator: Allocator) !void {
-    for (mesh.faces.?) |face_i| {
-        try plot_face(T, fmt_allocator, file, mesh, face_i);
+    for (mesh.faces.?) |face| {
+        try plot_face(T, fmt_allocator, file, mesh, face);
     }
     const extents = mesh_extents(T, mesh.*);
     try file.writeAll("set style data lines\n");
