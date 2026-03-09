@@ -8,6 +8,7 @@ const Face = @import("face.zig").Face;
 const Element = @import("element.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
+/// Plots a given face as a 3D polygon in gnuplot format and saves to given file
 fn plot_face(comptime T: type, fmt_allocator: Allocator, file: *std.fs.File, mesh: *Mesh(T), face: Face) !void {
     try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "set object {} polygon from ", .{face.id + 1}));
     for (face.nodes) |node_id| {
@@ -25,6 +26,7 @@ fn plot_face(comptime T: type, fmt_allocator: Allocator, file: *std.fs.File, mes
     try file.writeAll(try std.fmt.allocPrint(fmt_allocator, "set object {} depthorder clip lw 2.0 dashtype solid fc rgb \"gray\" fillstyle transparent solid 0.80 border rgb \"black\"\n", .{face.id + 1}));
 }
 
+/// Computes the box extents for a given mesh
 fn mesh_extents(comptime T: type, mesh: Mesh(T)) struct {
     lower_bound: Vec3(T),
     upper_bound: Vec3(T),
@@ -46,10 +48,8 @@ fn mesh_extents(comptime T: type, mesh: Mesh(T)) struct {
     };
 }
 
+/// Plots all faces of a given mesh in gnuplot format
 pub fn plot_mesh(comptime T: type, file: *std.fs.File, mesh: *Mesh(T), fmt_allocator: Allocator) !void {
-    for (mesh.faces.?) |face| {
-        try plot_face(T, fmt_allocator, file, mesh, face);
-    }
     const extents = mesh_extents(T, mesh.*);
     try file.writeAll("set style data lines\n");
     try file.writeAll("set title \"Mesh\"\n");
@@ -67,6 +67,9 @@ pub fn plot_mesh(comptime T: type, file: *std.fs.File, mesh: *Mesh(T), fmt_alloc
     }));
     try file.writeAll("unset label\n");
     try file.writeAll("unset key\n");
+    for (mesh.faces.?) |face| {
+        try plot_face(T, fmt_allocator, file, mesh, face);
+    }
     try file.writeAll("splot -10\n");
 }
 
