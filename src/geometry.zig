@@ -29,6 +29,7 @@ fn triangle_centroid(comptime T: type, v_1: Vec3(T), v_2: Vec3(T), v_3: Vec3(T))
     return (v_1.add(v_2).add(v_3)).scale(1.0 / 3.0);
 }
 
+/// Computes the geometric center of a face
 fn face_center(comptime T: type, mesh: Mesh(T), face: Face) !Vec3(T) {
     var center: Vec3(T) = vector3.zero(T);
     // This is simply the average of all the nodes comprising the face
@@ -38,7 +39,7 @@ fn face_center(comptime T: type, mesh: Mesh(T), face: Face) !Vec3(T) {
     return center;
 }
 
-/// Computes the center, centroid, normal vector, and area of a face.
+/// Computes the area and centroid of a face.
 fn face_area_centroid(comptime T: type, mesh: Mesh(T), face: Face) !struct {
     area: Vec3(T),
     centroid: Vec3(T),
@@ -111,6 +112,7 @@ fn face_area_centroid(comptime T: type, mesh: Mesh(T), face: Face) !struct {
 
 // Element geometry
 
+/// Computes the volume of a pyramid specified by a face object and a single vertex
 fn pyramid_volume(comptime T: type, apex: Vec3(T), base_area: Vec3(T), base_centroid: Vec3(T)) T {
     // vol = |<C, Sf> - <A, Sf>| / 3
     const val_1: T = dot(T, base_centroid, base_area);
@@ -119,11 +121,13 @@ fn pyramid_volume(comptime T: type, apex: Vec3(T), base_area: Vec3(T), base_cent
     // return base.area.? * (val_1 - val_2) / 3;
 }
 
+/// Computes the centroid of a pyramid specified by a face object and a single vertex
 fn pyramid_centroid(comptime T: type, apex: Vec3(T), base_centroid: Vec3(T)) Vec3(T) {
     // C = A / 4 + 3 * B_C / 4
     return apex.scale(0.25).add(base_centroid.scale(0.75));
 }
 
+/// Computes the geometric center of an element
 fn element_center(comptime T: type, mesh: Mesh(T), elem: Element) !Vec3(T) {
     var center: Vec3(T) = vector3.zero(T);
     // Create a set of nodes that comprise element.  Avoids duplicate entries
@@ -144,6 +148,7 @@ fn element_center(comptime T: type, mesh: Mesh(T), elem: Element) !Vec3(T) {
     return center.scale(1.0 / @as(T, @floatFromInt(unique_nodes.size())));
 }
 
+/// Computes the centroid and volume of an element
 fn element_centroid_volume(comptime T: type, mesh: *Mesh(T), elem: Element) !struct {
     volume: T,
     centroid: Vec3(T),
@@ -169,6 +174,8 @@ fn element_centroid_volume(comptime T: type, mesh: *Mesh(T), elem: Element) !str
     };
 }
 
+/// Loops through a mesh, computes, and assigns the area and centroid vector fields
+/// to all of its faces
 pub fn process_face_geometry(comptime T: type, mesh: *Mesh(T)) !void {
     try mesh.init_face_vector_field("area");
     try mesh.init_face_vector_field("centroid");
@@ -183,6 +190,8 @@ pub fn process_face_geometry(comptime T: type, mesh: *Mesh(T)) !void {
     }
 }
 
+/// Loops through a mesh, computes, and assigns the volume and centroid vector fields
+/// to all of its elements
 pub fn process_element_geometry(comptime T: type, mesh: *Mesh(T)) !void {
     try mesh.init_elem_scalar_field("volume");
     try mesh.init_elem_vector_field("centroid");
@@ -197,6 +206,7 @@ pub fn process_element_geometry(comptime T: type, mesh: *Mesh(T)) !void {
     }
 }
 
+/// Calls processing methods for mesh subcomponents
 pub fn process_mesh_geometry(comptime T: type, mesh: *Mesh(T)) !void {
     try process_face_geometry(T, mesh);
     try process_element_geometry(T, mesh);
