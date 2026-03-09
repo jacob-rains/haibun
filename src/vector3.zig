@@ -115,6 +115,7 @@ pub fn Vector3(comptime T: type) type {
     };
 }
 
+/// Zero vector
 pub fn zero(comptime T: type) Vector3(T) {
     return Vector3(T){
         .x = 0,
@@ -123,6 +124,7 @@ pub fn zero(comptime T: type) Vector3(T) {
     };
 }
 
+/// First standard basis vector
 pub fn I(comptime T: type) Vector3(T) {
     return Vector3(T){
         .x = 1,
@@ -131,6 +133,7 @@ pub fn I(comptime T: type) Vector3(T) {
     };
 }
 
+/// Second standard basis vector
 pub fn J(comptime T: type) Vector3(T) {
     return Vector3(T){
         .x = 0,
@@ -139,6 +142,7 @@ pub fn J(comptime T: type) Vector3(T) {
     };
 }
 
+/// Third standard basis vector
 pub fn K(comptime T: type) Vector3(T) {
     return Vector3(T){
         .x = 0,
