@@ -15,8 +15,6 @@ const dot = vector3.dot;
 const cross = vector3.cross;
 const norm = vector3.norm;
 
-pub const MissingField = error{ Area, Normal, Centroid, Nodes };
-
 // Face geometry
 
 /// Computes the area of a triangle defined by v_1, v_2, v_3
