@@ -1,8 +1,8 @@
 const std = @import("std");
 const testing = std.testing;
 const test_allocator = testing.allocator;
-
 const Allocator = std.mem.Allocator;
+
 const Vec3 = @import("vector3.zig").Vector3;
 const Face = @import("face.zig").Face;
 const Element = @import("element.zig").Element;
