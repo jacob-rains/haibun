@@ -74,33 +74,33 @@ pub fn Mesh(comptime T: type) type {
             }
         }
 
-        // Allocate node array
+        /// Allocate node array
         pub fn init_nodes(self: *Mesh(T), num_nodes: usize) !void {
             self.nodes = try self.allocator.?.alloc(Vec3(T), num_nodes);
         }
 
-        // Allocate face array
+        /// Allocate face array
         pub fn init_faces(self: *Mesh(T), num_faces: usize) !void {
             self.faces = try self.allocator.?.alloc(Face, num_faces);
         }
 
-        // Allocate element array
+        /// Allocate element array
         pub fn init_elements(self: *Mesh(T), num_elements: usize) !void {
             self.elements = try self.allocator.?.alloc(Element, num_elements);
         }
 
-        // Allocate owner array
+        /// Allocate owner array
         pub fn init_owners(self: *Mesh(T), num_owners: usize) !void {
             self.owners = try self.allocator.?.alloc(usize, num_owners);
         }
 
-        // Allocate neighbor array
+        /// Allocate neighbor array
         pub fn init_neighbors(self: *Mesh(T), num_neighbors: usize) !void {
             self.neighbors = try self.allocator.?.alloc(usize, num_neighbors);
         }
 
-        // Set stored nodes equal to input nodes
-        // Initializes node array if not already initialized
+        /// Set stored nodes equal to input nodes
+        /// Initializes node array if not already initialized
         pub fn set_nodes(self: *Mesh(T), nodes: []const Vec3(T)) !void {
             if (self.nodes) |*arr| {
                 @memcpy(arr.*, nodes);
@@ -110,8 +110,8 @@ pub fn Mesh(comptime T: type) type {
             }
         }
 
-        // Set stored faces equal to input faces
-        // Initializes face array if not already initialized
+        /// Set stored faces equal to input faces
+        /// Initializes face array if not already initialized
         pub fn set_faces(self: *Mesh(T), faces: []const Face) !void {
             if (self.faces) |*arr| {
                 @memcpy(arr.*, faces);
@@ -121,8 +121,8 @@ pub fn Mesh(comptime T: type) type {
             }
         }
 
-        // Set stored elements equal to input elements
-        // Initializes face array if not already initialized
+        /// Set stored elements equal to input elements
+        /// Initializes face array if not already initialized
         pub fn set_elements(self: *Mesh(T), elements: []const Element) !void {
             if (self.elements) |*arr| {
                 @memcpy(arr.*, elements);
@@ -132,7 +132,7 @@ pub fn Mesh(comptime T: type) type {
             }
         }
 
-        // Set stored owners equal to input owners
+        /// Set stored owners equal to input owners
         pub fn set_owners(self: *Mesh(T), owners: []const usize) !void {
             if (self.owners) |*arr| {
                 @memcpy(arr.*, owners);
@@ -142,7 +142,7 @@ pub fn Mesh(comptime T: type) type {
             }
         }
 
-        // Set stored neighbors equal to input neighbors
+        /// Set stored neighbors equal to input neighbors
         pub fn set_neighbors(self: *Mesh(T), neighbors: []const usize) !void {
             if (self.neighbors) |*arr| {
                 @memcpy(arr.*, neighbors);
@@ -152,7 +152,7 @@ pub fn Mesh(comptime T: type) type {
             }
         }
 
-        // Allocates storage for a new face scalar field on the heap
+        /// Allocates storage for a new face scalar field on the heap
         pub fn init_face_scalar_field(self: *Mesh(T), field_name: []const u8) !void {
             if (!self.face_scalar_fields.?.contains(field_name)) {
                 try self.face_scalar_fields.?.put(
@@ -162,7 +162,7 @@ pub fn Mesh(comptime T: type) type {
             }
         }
 
-        // Allocates storage for a new face vector field on the heap
+        /// Allocates storage for a new face vector field on the heap
         pub fn init_face_vector_field(self: *Mesh(T), field_name: []const u8) !void {
             if (!self.face_vector_fields.?.contains(field_name)) {
                 try self.face_vector_fields.?.put(
@@ -172,7 +172,7 @@ pub fn Mesh(comptime T: type) type {
             }
         }
 
-        // Allocates storage for a new element scalar field on the heap
+        /// Allocates storage for a new element scalar field on the heap
         pub fn init_elem_scalar_field(self: *Mesh(T), field_name: []const u8) !void {
             if (!self.elem_scalar_fields.?.contains(field_name)) {
                 try self.elem_scalar_fields.?.put(
@@ -182,7 +182,7 @@ pub fn Mesh(comptime T: type) type {
             }
         }
 
-        // Allocates storage for a new element vector field on the heap
+        /// Allocates storage for a new element vector field on the heap
         pub fn init_elem_vector_field(self: *Mesh(T), field_name: []const u8) !void {
             if (!self.elem_vector_fields.?.contains(field_name)) {
                 try self.elem_vector_fields.?.put(
@@ -192,27 +192,27 @@ pub fn Mesh(comptime T: type) type {
             }
         }
 
-        // Access requested face scalar field array
+        /// Access requested face scalar field array
         pub fn face_scalar_field(self: *Mesh(T), field: []const u8) ![]T {
             return self.face_scalar_fields.?.get(field).?;
         }
 
-        // Access requested face vector field array
+        /// Access requested face vector field array
         pub fn face_vector_field(self: *Mesh(T), field: []const u8) ![]Vec3(T) {
             return self.face_vector_fields.?.get(field).?;
         }
 
-        // Access requested element scalar field array
+        /// Access requested element scalar field array
         pub fn elem_scalar_field(self: *Mesh(T), field: []const u8) ![]T {
             return self.elem_scalar_fields.?.get(field).?;
         }
 
-        // Access requested element vector field array
+        /// Access requested element vector field array
         pub fn elem_vector_field(self: *Mesh(T), field: []const u8) ![]Vec3(T) {
             return self.elem_vector_fields.?.get(field).?;
         }
 
-        // Print all nodes stored in mesh
+        /// Print all nodes stored in mesh
         pub fn print_nodes(self: Mesh(T)) void {
             std.debug.print("Nodes: [\n", .{});
             for (self.nodes.?) |node| {
@@ -221,7 +221,7 @@ pub fn Mesh(comptime T: type) type {
             std.debug.print("]", .{});
         }
 
-        // Print all faces stored in mesh
+        /// Print all faces stored in mesh
         pub fn print_faces(self: Mesh(T)) void {
             std.debug.print("Faces: [\n", .{});
             for (self.faces.?) |face| {
@@ -230,7 +230,7 @@ pub fn Mesh(comptime T: type) type {
             std.debug.print("]", .{});
         }
 
-        // Print all elements stored in mesh
+        /// Print all elements stored in mesh
         pub fn print_elements(self: Mesh(T)) void {
             std.debug.print("Elements: [\n", .{});
             for (self.elements.?) |elem| {
@@ -239,7 +239,7 @@ pub fn Mesh(comptime T: type) type {
             std.debug.print("]", .{});
         }
 
-        // Print nodes, faces, and elements stored in mesh
+        /// Print nodes, faces, and elements stored in mesh
         pub fn print(self: Mesh(T)) void {
             std.debug.print("Mesh: \n", .{});
             self.print_nodes();
