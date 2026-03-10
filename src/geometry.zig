@@ -331,7 +331,6 @@ test "test_element_process_geometry" {
     const f_10 = Face{ .id = 10, .nodes = &face_10_nodes };
 
     // Define elements
-    // One way to do it
     var element_0_faces = [_]usize{ 0, 1, 3, 4, 5, 6, 9 };
     const e_0 = Element{ .id = 0, .faces = &element_0_faces };
 
