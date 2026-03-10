@@ -9,6 +9,7 @@ const Face = @import("face.zig").Face;
 const Element = @import("element.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
+/// Computes the green-gauss gradient of a field for a single element
 pub fn green_gauss_gradient(comptime T: type, mesh: *Mesh(T), elem: Element, scalar_field: []const u8) !Vec3(T) {
     var gradient = vector3.zero(T);
     const elem_volume = (try mesh.elem_scalar_field("volume"))[elem.id];
@@ -21,6 +22,7 @@ pub fn green_gauss_gradient(comptime T: type, mesh: *Mesh(T), elem: Element, sca
     return gradient;
 }
 
+/// Computes the green-gauss gradients of each element in the mesh and saves it as an elem_vector_field
 pub fn compute_element_gradients(comptime T: type, mesh: *Mesh(T), scalar_field: []const u8) !void {
     const grad_field_name = try mesh.init_field_key("grad_{s}", .{scalar_field});
 
@@ -108,14 +110,21 @@ test "test_green_gauss_gradient" {
     try mesh.set_elements(&[_]Element{ e_0, e_1 });
     try mesh.set_owners(&[_]usize{ 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1 });
 
+    // Process mesh geometry
     try geometry.process_mesh_geometry(dtype, &mesh);
+    // Initialize testing scalar field
     try mesh.init_face_scalar_field("phi");
+    // Get reference to the scalar field
     var phi = try mesh.face_scalar_field("phi");
+    // Get reference to face centroid field
     const face_centroids = try mesh.face_vector_field("centroid");
+    // Loop over all faces
     for (mesh.faces.?) |face| {
         const centroid = face_centroids[face.id];
+        // Compute phi(x, y) at the face centroids
         phi[face.id] = std.math.sin(centroid.x) * std.math.sin(centroid.y) * std.math.sin(centroid.z);
     }
+    // Compute green-gauss gradients of elements
     try compute_element_gradients(dtype, &mesh, "phi");
     const grad_phi = try mesh.elem_vector_field("grad_phi");
     std.debug.print("Grad(phi)={any}\n", .{grad_phi});

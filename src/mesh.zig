@@ -206,7 +206,7 @@ pub fn Mesh(comptime T: type) type {
             }
         }
 
-        /// Allocates a field key using a formatted string
+        /// Allocates a field key to be managed by the mesh using a formatted string
         pub fn init_field_key(self: *Mesh(T), comptime field_fmt: []const u8, fmt_args: anytype) ![]u8 {
             const formatted_field = try std.fmt.allocPrint(self.allocator.?, field_fmt, fmt_args);
             const key_index = try self.field_key_index(formatted_field);
@@ -217,6 +217,8 @@ pub fn Mesh(comptime T: type) type {
             return self.field_keys.?.items[key_index];
         }
 
+        /// Returns the index of the given field key in the field key array.
+        /// Returns size of field_keys if not present.
         pub fn field_key_index(self: *Mesh(T), field_key: []u8) !usize {
             for (0.., self.field_keys.?.items) |ind, key| {
                 if (std.mem.eql(u8, key, field_key)) {
