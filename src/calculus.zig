@@ -22,9 +22,11 @@ pub fn green_gauss_gradient(comptime T: type, mesh: *Mesh(T), elem: Element, sca
 }
 
 pub fn compute_element_gradients(comptime T: type, mesh: *Mesh(T), scalar_field: []const u8) !void {
-    try mesh.init_elem_vector_field("grad_" ++ scalar_field);
+    const grad_field_name = try mesh.init_field_key("grad_{s}", .{scalar_field});
 
-    var gradient_field = mesh.elem_vector_field("grad_" ++ scalar_field);
+    try mesh.init_elem_vector_field(grad_field_name);
+
+    var gradient_field = try mesh.elem_vector_field(grad_field_name);
     for (mesh.elements.?) |elem| {
         gradient_field[elem.id] = try green_gauss_gradient(T, mesh, elem, scalar_field);
     }
@@ -116,7 +118,7 @@ test "test_green_gauss_gradient" {
     }
     try compute_element_gradients(dtype, &mesh, "phi");
     const grad_phi = try mesh.elem_vector_field("grad_phi");
-    std.debug.print("Grad(phi)={}\n", .{grad_phi});
+    std.debug.print("Grad(phi)={any}\n", .{grad_phi});
 
     std.debug.print("\n", .{});
 }

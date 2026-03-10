@@ -3,6 +3,7 @@ const testing = std.testing;
 const testing_allocator = testing.allocator;
 const Allocator = std.mem.Allocator;
 const StringHashMap = std.StringHashMap;
+const ArrayList = std.ArrayList;
 
 const Vec3 = @import("vector3.zig").Vector3;
 const Face = @import("face.zig").Face;
@@ -12,14 +13,19 @@ pub fn Mesh(comptime T: type) type {
     return struct {
         const Self = @This();
 
+        // Self-managed allocator
         allocator: ?Allocator = null,
+        // Self-managed keys for field names
+        field_keys: ?ArrayList([]u8) = null,
 
+        // Polymesh arrays.  Can be self-managed or unmanaged
         nodes: ?[]Vec3(T) = null,
         faces: ?[]Face = null,
         elements: ?[]Element = null,
         owners: ?[]usize = null,
         neighbors: ?[]usize = null,
 
+        // Field arrays, can be self-managed or unmanaged
         face_scalar_fields: ?StringHashMap([]T) = null,
         face_vector_fields: ?StringHashMap([]Vec3(T)) = null,
         elem_scalar_fields: ?StringHashMap([]T) = null,
@@ -28,6 +34,7 @@ pub fn Mesh(comptime T: type) type {
         pub fn init(allocator: Allocator) Self {
             return Self{
                 .allocator = allocator,
+                .field_keys = ArrayList([]u8).empty,
                 .face_scalar_fields = StringHashMap([]T).init(allocator),
                 .face_vector_fields = StringHashMap([]Vec3(T)).init(allocator),
                 .elem_scalar_fields = StringHashMap([]T).init(allocator),
@@ -70,6 +77,14 @@ pub fn Mesh(comptime T: type) type {
                     self.allocator.?.free(value.*);
                 }
                 field.deinit();
+            }
+
+            // Deinitialize field keys
+            if (self.field_keys) |*keys| {
+                for (keys.items) |key| {
+                    self.allocator.?.free(key);
+                }
+                keys.deinit(self.allocator.?);
             }
         }
 
@@ -189,6 +204,26 @@ pub fn Mesh(comptime T: type) type {
                     try self.allocator.?.alloc(Vec3(T), self.elements.?.len),
                 );
             }
+        }
+
+        /// Allocates a field key using a formatted string
+        pub fn init_field_key(self: *Mesh(T), comptime field_fmt: []const u8, fmt_args: anytype) ![]u8 {
+            const formatted_field = try std.fmt.allocPrint(self.allocator.?, field_fmt, fmt_args);
+            const key_index = try self.field_key_index(formatted_field);
+            if (key_index == self.field_keys.?.items.len) {
+                try self.field_keys.?.append(self.allocator.?, formatted_field);
+                return formatted_field;
+            }
+            return self.field_keys.?.items[key_index];
+        }
+
+        pub fn field_key_index(self: *Mesh(T), field_key: []u8) !usize {
+            for (0.., self.field_keys.?.items) |ind, key| {
+                if (std.mem.eql(u8, key, field_key)) {
+                    return ind;
+                }
+            }
+            return self.field_keys.?.items.len;
         }
 
         /// Access requested face scalar field array
