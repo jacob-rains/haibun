@@ -57,7 +57,9 @@ test "test_set" {
     // Test size()
     try testing.expect(test_set.size() == 2);
     // Test remove()
-    _ = test_set.remove(10);
+    // remove() returns true if item existed, false otherwise
+    try testing.expect(test_set.remove(10));
+    try testing.expect(!test_set.remove(10));
     try testing.expect(!test_set.contains(10));
     try testing.expect(test_set.size() == 1);
 }
