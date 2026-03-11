@@ -43,47 +43,37 @@ pub fn Mesh(comptime T: type) type {
         }
 
         pub fn deinit(self: *Mesh(T)) void {
-            if (self.nodes) |arr| self.allocator.?.free(arr);
-            if (self.faces) |arr| self.allocator.?.free(arr);
-            if (self.elements) |arr| self.allocator.?.free(arr);
-            if (self.owners) |arr| self.allocator.?.free(arr);
-            if (self.neighbors) |arr| self.allocator.?.free(arr);
+            if (self.nodes) |mem| self.allocator.?.free(mem);
+            if (self.faces) |mem| self.allocator.?.free(mem);
+            if (self.elements) |mem| self.allocator.?.free(mem);
+            if (self.owners) |mem| self.allocator.?.free(mem);
+            if (self.neighbors) |mem| self.allocator.?.free(mem);
 
             // Deinitialize data stored in field hash maps
             if (self.face_scalar_fields) |*field| {
                 var it = field.valueIterator();
-                while (it.next()) |value| {
-                    self.allocator.?.free(value.*);
-                }
+                while (it.next()) |value| self.allocator.?.free(value.*);
                 field.deinit();
             }
             if (self.face_vector_fields) |*field| {
                 var it = field.valueIterator();
-                while (it.next()) |value| {
-                    self.allocator.?.free(value.*);
-                }
+                while (it.next()) |value| self.allocator.?.free(value.*);
                 field.deinit();
             }
             if (self.elem_scalar_fields) |*field| {
                 var it = field.valueIterator();
-                while (it.next()) |value| {
-                    self.allocator.?.free(value.*);
-                }
+                while (it.next()) |value| self.allocator.?.free(value.*);
                 field.deinit();
             }
             if (self.elem_vector_fields) |*field| {
                 var it = field.valueIterator();
-                while (it.next()) |value| {
-                    self.allocator.?.free(value.*);
-                }
+                while (it.next()) |value| self.allocator.?.free(value.*);
                 field.deinit();
             }
 
             // Deinitialize field keys
             if (self.field_keys) |*keys| {
-                for (keys.items) |key| {
-                    self.allocator.?.free(key);
-                }
+                for (keys.items) |key| self.allocator.?.free(key);
                 keys.deinit(self.allocator.?);
             }
         }
