@@ -9,6 +9,8 @@ const Vec3 = @import("vector3.zig").Vector3;
 const Face = @import("face.zig").Face;
 const Element = @import("element.zig").Element;
 
+const AccessError = error{FieldNotFound};
+
 pub fn Mesh(comptime T: type) type {
     return struct {
         const Self = @This();
@@ -211,75 +213,67 @@ pub fn Mesh(comptime T: type) type {
         /// Returns size of field_keys if not present.
         pub fn field_key_index(self: *Mesh(T), field_key: []u8) !usize {
             for (0.., self.field_keys.?.items) |ind, key| {
-                if (std.mem.eql(u8, key, field_key)) {
-                    return ind;
-                }
+                if (std.mem.eql(u8, key, field_key)) return ind;
             }
             return self.field_keys.?.items.len;
         }
 
         /// Access requested face scalar field array
-        pub fn face_scalar_field(self: *Mesh(T), field: []const u8) ![]T {
-            return self.face_scalar_fields.?.get(field).?;
+        pub fn face_scalar_field(self: *Mesh(T), field: []const u8) AccessError![]T {
+            const scalar_field = self.face_scalar_fields.?.get(field);
+            if (scalar_field) |arr| return arr else return AccessError.FieldNotFound;
         }
 
         /// Access requested face vector field array
-        pub fn face_vector_field(self: *Mesh(T), field: []const u8) ![]Vec3(T) {
-            return self.face_vector_fields.?.get(field).?;
+        pub fn face_vector_field(self: *Mesh(T), field: []const u8) AccessError![]Vec3(T) {
+            const vector_field = self.face_vector_fields.?.get(field);
+            if (vector_field) |arr| return arr else return AccessError.FieldNotFound;
         }
 
         /// Access requested element scalar field array
         pub fn elem_scalar_field(self: *Mesh(T), field: []const u8) ![]T {
-            return self.elem_scalar_fields.?.get(field).?;
+            const scalar_field = self.elem_scalar_fields.?.get(field);
+            if (scalar_field) |arr| return arr else return AccessError.FieldNotFound;
         }
 
         /// Access requested element vector field array
         pub fn elem_vector_field(self: *Mesh(T), field: []const u8) ![]Vec3(T) {
-            return self.elem_vector_fields.?.get(field).?;
+            const vector_field = self.elem_vector_fields.?.get(field);
+            if (vector_field) |arr| return arr else return AccessError.FieldNotFound;
         }
 
         /// Print all nodes stored in mesh
         pub fn print_nodes(self: Mesh(T)) void {
             std.debug.print("Nodes: [\n", .{});
-            for (self.nodes.?) |node| {
-                std.debug.print("\t{},\n", .{node});
-            }
+            for (self.nodes.?) |node| std.debug.print("\t{},\n", .{node});
             std.debug.print("]\n", .{});
         }
 
         /// Print all faces stored in mesh
         pub fn print_faces(self: Mesh(T)) void {
             std.debug.print("Faces: [\n", .{});
-            for (self.faces.?) |face| {
-                std.debug.print("\t{},\n", .{face});
-            }
+            for (self.faces.?) |face| std.debug.print("\t{},\n", .{face});
             std.debug.print("]\n", .{});
         }
 
         /// Print all elements stored in mesh
         pub fn print_elements(self: Mesh(T)) void {
             std.debug.print("Elements: [\n", .{});
-            for (self.elements.?) |elem| {
-                std.debug.print("\t{},\n", .{elem});
-            }
+            for (self.elements.?) |elem| std.debug.print("\t{},\n", .{elem});
             std.debug.print("]\n", .{});
         }
 
         /// Print all owner ids stored in mesh
         pub fn print_owners(self: Mesh(T)) void {
             std.debug.print("Owners: [\n", .{});
-            for (self.owners.?) |owner_id| {
-                std.debug.print("\t{},\n", .{owner_id});
-            }
+            for (self.owners.?) |owner_id| std.debug.print("\t{},\n", .{owner_id});
             std.debug.print("]\n", .{});
         }
 
         /// Print all neighbor ids stored in mesh
         pub fn print_neighbors(self: Mesh(T)) void {
             std.debug.print("Neighbors: [\n", .{});
-            for (self.neighbors.?) |neighbor_id| {
-                std.debug.print("\t{},\n", .{neighbor_id});
-            }
+            for (self.neighbors.?) |neighbor_id| std.debug.print("\t{},\n", .{neighbor_id});
             std.debug.print("]\n", .{});
         }
 
@@ -347,45 +341,112 @@ test "test_mesh_init" {
     defer mesh.deinit();
 }
 
-test "test_mesh_init_face_fields" {
+test "test_mesh_fields" {
     const dtype = f64;
     std.debug.print("\n", .{});
-    const n_0 = Vec3(dtype){ .x = 1.0, .y = 6.4, .z = 0.0 };
-    const n_1 = Vec3(dtype){ .x = 0.0, .y = 4.0, .z = 0.0 };
-    const n_2 = Vec3(dtype){ .x = 0.4, .y = 0.0, .z = 0.0 };
-    const n_3 = Vec3(dtype){ .x = 2.0, .y = 0.2, .z = 0.0 };
-    const n_4 = Vec3(dtype){ .x = 2.4, .y = 4.0, .z = 0.0 };
-    const n_5 = Vec3(dtype){ .x = 1.0, .y = 3.0, .z = 1.0 };
+    // Define nodes
+    const n_0 = Vec3(dtype){ .x = 0, .y = 1, .z = 1 };
+    const n_1 = Vec3(dtype){ .x = 0.5, .y = 3, .z = 1 };
+    const n_2 = Vec3(dtype){ .x = 2.5, .y = 4, .z = 1 };
+    const n_3 = Vec3(dtype){ .x = 3.5, .y = 1.5, .z = 1 };
+    const n_4 = Vec3(dtype){ .x = 2, .y = 0, .z = 1 };
+    const n_5 = Vec3(dtype){ .x = 6.75, .y = 5, .z = 1 };
+    const n_6 = Vec3(dtype){ .x = 0, .y = 1, .z = 0 };
+    const n_7 = Vec3(dtype){ .x = 0.5, .y = 3, .z = 0 };
+    const n_8 = Vec3(dtype){ .x = 2.5, .y = 4, .z = 0 };
+    const n_9 = Vec3(dtype){ .x = 3.5, .y = 1.5, .z = 0 };
+    const n_10 = Vec3(dtype){ .x = 2, .y = 0, .z = 0 };
+    const n_11 = Vec3(dtype){ .x = 6.75, .y = 5, .z = 0 };
 
-    var face_0_nodes = [_]usize{ 0, 1, 2, 3, 4 };
+    // Define faces
+    var face_0_nodes = [_]usize{ 2, 3, 9, 8 };
     const f_0 = Face{ .id = 0, .nodes = &face_0_nodes };
 
-    var face_1_nodes = [_]usize{ 0, 1, 5 };
+    // 5(0 4 3 2 1)
+    var face_1_nodes = [_]usize{ 0, 4, 3, 2, 1 };
     const f_1 = Face{ .id = 1, .nodes = &face_1_nodes };
 
-    var face_2_nodes = [_]usize{ 1, 2, 5 };
+    // 3(2 3 5)
+    var face_2_nodes = [_]usize{ 2, 3, 5 };
     const f_2 = Face{ .id = 2, .nodes = &face_2_nodes };
 
-    var face_3_nodes = [_]usize{ 2, 3, 5 };
+    // 4(0 1 7 6)
+    var face_3_nodes = [_]usize{ 0, 1, 7, 6 };
     const f_3 = Face{ .id = 3, .nodes = &face_3_nodes };
 
-    var face_4_nodes = [_]usize{ 3, 4, 5 };
+    // 4(1 2 8 7)
+    var face_4_nodes = [_]usize{ 1, 2, 8, 7 };
     const f_4 = Face{ .id = 4, .nodes = &face_4_nodes };
 
-    var face_5_nodes = [_]usize{ 4, 0, 5 };
+    // 4(3 4 10 9)
+    var face_5_nodes = [_]usize{ 3, 4, 10, 9 };
     const f_5 = Face{ .id = 5, .nodes = &face_5_nodes };
 
-    var element_0_faces = [_]usize{ 0, 1, 2, 3, 4, 5 };
+    // 4(4 0 6 10)
+    var face_6_nodes = [_]usize{ 4, 0, 6, 10 };
+    const f_6 = Face{ .id = 6, .nodes = &face_6_nodes };
+
+    // 4(5 3 9 11)
+    var face_7_nodes = [_]usize{ 5, 3, 9, 11 };
+    const f_7 = Face{ .id = 7, .nodes = &face_7_nodes };
+
+    // 4(2 5 11 8)
+    var face_8_nodes = [_]usize{ 2, 5, 11, 8 };
+    const f_8 = Face{ .id = 8, .nodes = &face_8_nodes };
+
+    // 5(6 7 8 9 10)
+    var face_9_nodes = [_]usize{ 6, 7, 8, 9, 10 };
+    const f_9 = Face{ .id = 9, .nodes = &face_9_nodes };
+
+    // 3(11 9 8)
+    var face_10_nodes = [_]usize{ 11, 9, 8 };
+    const f_10 = Face{ .id = 10, .nodes = &face_10_nodes };
+
+    // Define elements
+    var element_0_faces = [_]usize{ 0, 1, 3, 4, 5, 6, 9 };
     const e_0 = Element{ .id = 0, .faces = &element_0_faces };
 
-    var mesh = Mesh(dtype).init(testing_allocator);
+    var element_1_faces = [_]usize{ 0, 2, 7, 8, 10 };
+    const e_1 = Element{ .id = 1, .faces = &element_1_faces };
+
+    var mesh = Mesh(dtype).init(testing.allocator);
     defer mesh.deinit();
-    try mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5 });
-    try mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5 });
-    try mesh.set_elements(&[_]Element{e_0});
+    try mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7, n_8, n_9, n_10, n_11 });
+    try mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8, f_9, f_10 });
+    try mesh.set_elements(&[_]Element{ e_0, e_1 });
+    try mesh.set_owners(&[_]usize{ 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1 });
+    try mesh.set_neighbors(&[_]usize{1});
 
     try mesh.init_face_scalar_field("area");
+    try mesh.init_face_vector_field("centroid");
+    try mesh.init_elem_scalar_field("volume");
+    try mesh.init_elem_vector_field("centroid");
+
     var area_field = try mesh.face_scalar_field("area");
-    area_field[0] = 1;
-    std.debug.print("area_field: {}\n", .{area_field[0]});
+    var face_centroid_field = try mesh.face_vector_field("centroid");
+    var volume_field = try mesh.elem_scalar_field("volume");
+    var elem_centroid_field = try mesh.elem_vector_field("centroid");
+
+    volume_field[0] = 10;
+    elem_centroid_field[1] = Vec3(dtype){ .x = 3, .y = -4, .z = 3.4 };
+    area_field[2] = 2;
+    face_centroid_field[3] = Vec3(dtype){ .x = 2, .y = 0, .z = 11 };
+
+    try std.testing.expectEqual(10, (try mesh.elem_scalar_field("volume"))[0]);
+    try std.testing.expect((try mesh.elem_vector_field("centroid"))[1].equals(Vec3(dtype){
+        .x = 3,
+        .y = -4,
+        .z = 3.4,
+    }));
+    try std.testing.expectEqual(2, (try mesh.face_scalar_field("area"))[2]);
+    try std.testing.expect((try mesh.face_vector_field("centroid"))[3].equals(Vec3(dtype){
+        .x = 2,
+        .y = 0,
+        .z = 11,
+    }));
+
+    try std.testing.expectError(AccessError.FieldNotFound, mesh.face_scalar_field("phi"));
+    try std.testing.expectError(AccessError.FieldNotFound, mesh.face_vector_field("phi"));
+    try std.testing.expectError(AccessError.FieldNotFound, mesh.elem_scalar_field("phi"));
+    try std.testing.expectError(AccessError.FieldNotFound, mesh.elem_vector_field("phi"));
 }
