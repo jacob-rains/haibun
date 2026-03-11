@@ -206,10 +206,57 @@ pub fn process_element_geometry(comptime T: type, mesh: *Mesh(T)) !void {
     }
 }
 
+/// Compute the various relevant distances corresponding
+/// to each face.
+///          ______
+/// ____    /
+///     \  /
+///      \/
+/// C    |      x F
+///  x   x f
+///      |
+///      /\
+/// ____/  \_______
+/// Here we have:
+/// owner_distance = f - C
+/// neighbor_distance = F - f
+/// owner_neighbor_distance = F - C = owner_distance + neighbor_distance
+pub fn process_face_distances(comptime T: type, mesh: *Mesh(T)) !void {
+    try mesh.init_face_vector_field("owner_distance");
+    try mesh.init_face_vector_field("neighbor_distance");
+    try mesh.init_face_vector_field("owner_neighbor_distance");
+
+    const face_centroids = try mesh.face_vector_field("centroid");
+    const elem_centroids = try mesh.elem_vector_field("centroid");
+
+    var face_owner_distances = try mesh.face_vector_field("owner_distance");
+    var face_neighbor_distances = try mesh.face_vector_field("neighbor_distance");
+    var face_owner_neighbor_distances = try mesh.face_vector_field("owner_neighbor_distance");
+
+    for (mesh.faces.?) |face| {
+        const face_owner_id = mesh.owners.?[face.id];
+        face_owner_distances[face.id] = face_centroids[face.id].sub(elem_centroids[face_owner_id]);
+        // Initialize owner-neighbor distance as owner distance.  If face is not a boundary face,
+        // add neighbor distance.
+        face_owner_neighbor_distances[face.id] = face_owner_distances[face.id];
+
+        // If the face is an internal face, compute the neighbor distance.
+        // Otherwise, the face is a boundary face and has neighbor distance 0.
+        if (face.id < mesh.neighbors.?.len) {
+            const face_neighbor_id = mesh.neighbors.?[face.id];
+            face_neighbor_distances[face.id] = elem_centroids[face_neighbor_id].sub(face_centroids[face.id]);
+            face_owner_neighbor_distances[face.id].add_eq(face_neighbor_distances[face.id]);
+        } else {
+            face_neighbor_distances[face.id] = vector3.zero(T);
+        }
+    }
+}
+
 /// Calls processing methods for mesh subcomponents
 pub fn process_mesh_geometry(comptime T: type, mesh: *Mesh(T)) !void {
     try process_face_geometry(T, mesh);
     try process_element_geometry(T, mesh);
+    try process_face_distances(T, mesh);
 }
 
 test "test_element_centroid" {
@@ -248,6 +295,8 @@ test "test_element_centroid" {
     try mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5 });
     try mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5 });
     try mesh.set_elements(&[_]Element{e_0});
+    try mesh.set_owners(&[_]usize{ 0, 0, 0, 0, 0, 0 });
+    try mesh.set_neighbors(&[_]usize{});
 
     mesh.print();
 
@@ -334,7 +383,7 @@ test "test_element_process_geometry" {
     var element_0_faces = [_]usize{ 0, 1, 3, 4, 5, 6, 9 };
     const e_0 = Element{ .id = 0, .faces = &element_0_faces };
 
-    var element_1_faces = [_]usize{ 2, 7, 8, 10 };
+    var element_1_faces = [_]usize{ 0, 2, 7, 8, 10 };
     const e_1 = Element{ .id = 1, .faces = &element_1_faces };
 
     var mesh = Mesh(dtype).init(test_allocator);
@@ -342,6 +391,8 @@ test "test_element_process_geometry" {
     try mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7, n_8, n_9, n_10, n_11 });
     try mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8, f_9, f_10 });
     try mesh.set_elements(&[_]Element{ e_0, e_1 });
+    try mesh.set_owners(&[_]usize{ 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1 });
+    try mesh.set_neighbors(&[_]usize{1});
 
     try process_mesh_geometry(dtype, &mesh);
 
