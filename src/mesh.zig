@@ -254,7 +254,7 @@ pub fn Mesh(comptime T: type) type {
             for (self.nodes.?) |node| {
                 std.debug.print("\t{},\n", .{node});
             }
-            std.debug.print("]", .{});
+            std.debug.print("]\n", .{});
         }
 
         /// Print all faces stored in mesh
@@ -263,7 +263,7 @@ pub fn Mesh(comptime T: type) type {
             for (self.faces.?) |face| {
                 std.debug.print("\t{},\n", .{face});
             }
-            std.debug.print("]", .{});
+            std.debug.print("]\n", .{});
         }
 
         /// Print all elements stored in mesh
@@ -272,18 +272,35 @@ pub fn Mesh(comptime T: type) type {
             for (self.elements.?) |elem| {
                 std.debug.print("\t{},\n", .{elem});
             }
-            std.debug.print("]", .{});
+            std.debug.print("]\n", .{});
         }
 
-        /// Print nodes, faces, and elements stored in mesh
+        /// Print all owner ids stored in mesh
+        pub fn print_owners(self: Mesh(T)) void {
+            std.debug.print("Owners: [\n", .{});
+            for (self.owners.?) |owner_id| {
+                std.debug.print("\t{},\n", .{owner_id});
+            }
+            std.debug.print("]\n", .{});
+        }
+
+        /// Print all neighbor ids stored in mesh
+        pub fn print_neighbors(self: Mesh(T)) void {
+            std.debug.print("Neighbors: [\n", .{});
+            for (self.neighbors.?) |neighbor_id| {
+                std.debug.print("\t{},\n", .{neighbor_id});
+            }
+            std.debug.print("]\n", .{});
+        }
+
+        /// Print data stored in mesh
         pub fn print(self: Mesh(T)) void {
             std.debug.print("Mesh: \n", .{});
-            self.print_nodes();
-            std.debug.print("\n", .{});
-            self.print_faces();
-            std.debug.print("\n", .{});
-            self.print_elements();
-            std.debug.print("\n", .{});
+            if (self.nodes) |_| self.print_nodes();
+            if (self.faces) |_| self.print_faces();
+            if (self.elements) |_| self.print_elements();
+            if (self.owners) |_| self.print_owners();
+            if (self.neighbors) |_| self.print_neighbors();
         }
     };
 }
