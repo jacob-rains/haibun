@@ -43,12 +43,21 @@ test "test_set" {
     std.debug.print("\n", .{});
     const dtype = usize;
 
+    // Test init()
     var test_set = try Set(dtype).init(testing.allocator);
+    // Test deinit()
     defer test_set.deinit();
+    // Test insert()
     try test_set.insert(10);
     try test_set.insert(12);
 
+    // Test contains()
     try testing.expect(test_set.contains(10));
     try testing.expect(!test_set.contains(11));
+    // Test size()
     try testing.expect(test_set.size() == 2);
+    // Test remove()
+    _ = test_set.remove(10);
+    try testing.expect(!test_set.contains(10));
+    try testing.expect(test_set.size() == 1);
 }
