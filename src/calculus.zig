@@ -109,6 +109,7 @@ test "test_green_gauss_gradient" {
     try mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8, f_9, f_10 });
     try mesh.set_elements(&[_]Element{ e_0, e_1 });
     try mesh.set_owners(&[_]usize{ 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1 });
+    try mesh.set_neighbors(&[_]usize{1});
 
     // Process mesh geometry
     try geometry.process_mesh_geometry(dtype, &mesh);
