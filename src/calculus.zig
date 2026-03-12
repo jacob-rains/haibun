@@ -53,6 +53,7 @@ test "test_green_gauss_gradient" {
     const n_11 = Vec3(dtype){ .x = 6.75, .y = 5, .z = 0 };
 
     // Define faces
+    // 4(2 3 9 8)
     var face_0_nodes = [_]usize{ 2, 3, 9, 8 };
     const f_0 = Face{ .id = 0, .nodes = &face_0_nodes };
 
@@ -129,6 +130,4 @@ test "test_green_gauss_gradient" {
     try compute_element_gradients(dtype, &mesh, "phi");
     const grad_phi = try mesh.elem_vector_field("grad_phi");
     std.debug.print("Grad(phi)={any}\n", .{grad_phi});
-
-    std.debug.print("\n", .{});
 }
