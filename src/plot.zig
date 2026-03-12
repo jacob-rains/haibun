@@ -85,8 +85,8 @@ test "test_mesh_0_plot" {
     const n_6 = Vec3(dtype){ .x = 1.0, .y = 1.0, .z = 0.0 };
     const n_7 = Vec3(dtype){ .x = 2.0, .y = 0.1, .z = 0.0 };
 
-    var face_0_nodes = [_]usize{ 0, 1, 2 };
-    const f_0 = Face{ .id = 0, .nodes = &face_0_nodes };
+    var face_0_nodes = [_]usize{ 1, 5, 6, 2 };
+    const f_0 = Face{ .id = 4, .nodes = &face_0_nodes };
 
     var face_1_nodes = [_]usize{ 4, 6, 5 };
     const f_1 = Face{ .id = 1, .nodes = &face_1_nodes };
@@ -97,8 +97,8 @@ test "test_mesh_0_plot" {
     var face_3_nodes = [_]usize{ 0, 4, 5, 1 };
     const f_3 = Face{ .id = 3, .nodes = &face_3_nodes };
 
-    var face_4_nodes = [_]usize{ 1, 5, 6, 2 };
-    const f_4 = Face{ .id = 4, .nodes = &face_4_nodes };
+    var face_4_nodes = [_]usize{ 0, 1, 2 };
+    const f_4 = Face{ .id = 0, .nodes = &face_4_nodes };
 
     var face_5_nodes = [_]usize{ 1, 3, 2 };
     const f_5 = Face{ .id = 5, .nodes = &face_5_nodes };
@@ -115,7 +115,7 @@ test "test_mesh_0_plot" {
     var element_0_faces = [_]usize{ 0, 1, 2, 3, 4 };
     const e_0 = Element{ .id = 0, .faces = &element_0_faces };
 
-    var element_1_faces = [_]usize{ 4, 5, 6, 7, 8 };
+    var element_1_faces = [_]usize{ 0, 5, 6, 7, 8 };
     const e_1 = Element{ .id = 1, .faces = &element_1_faces };
 
     var mesh = Mesh(dtype).init(test_allocator);
@@ -123,6 +123,8 @@ test "test_mesh_0_plot" {
     try mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7 });
     try mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8 });
     try mesh.set_elements(&[_]Element{ e_0, e_1 });
+    try mesh.set_owners(&[_]usize{ 0, 0, 0, 0, 1, 1, 1, 1 });
+    try mesh.set_neighbors(&[_]usize{1});
 
     mesh.print();
 
@@ -210,6 +212,8 @@ test "test_mesh_1_plot" {
     try mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7, n_8, n_9, n_10, n_11 });
     try mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8, f_9, f_10 });
     try mesh.set_elements(&[_]Element{ e_0, e_1 });
+    try mesh.set_owners(&[_]usize{ 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1 });
+    try mesh.set_neighbors(&[_]usize{1});
 
     var arena = std.heap.ArenaAllocator.init(test_allocator);
     defer arena.deinit();
