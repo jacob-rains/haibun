@@ -7,7 +7,9 @@ pub fn build(build_obj: *std.Build) void {
     // Standard target options allows the person running `zig build` to choose
     // what target to build for. Here we do not override the defaults, which
     // means any target is allowed, and the default is native. Other options
-    // for restricting supported target set are available. const target = build_obj.standardTargetOptions(.{});
+    // for restricting supported target set are available.
+    const target = build_obj.standardTargetOptions(.{});
+
     // Standard optimization options allow the person running `zig build` to select
     // between Debug, ReleaseSafe, ReleaseFast, and ReleaseSmall. Here we do not
     // set a preferred release mode, allowing the user to decide how to optimize.
