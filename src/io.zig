@@ -12,7 +12,7 @@ const Face = @import("face.zig").Face;
 const Element = @import("element.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
-// pub fn read_polymesh(comptime T: type, allocator: Allocator, mesh_dir: []const u8) Mesh(T) {}
+// pub fn read_polymesh(mesh_dir: []const u8, allocator: Allocator, comptime T: type,) Mesh(T) {}
 
 test "test_regex" {
     const reg = c.u_int32_t;
