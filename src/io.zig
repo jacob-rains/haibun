@@ -15,6 +15,6 @@ const Mesh = @import("mesh.zig").Mesh;
 // pub fn read_polymesh(comptime T: type, allocator: Allocator, mesh_dir: []const u8) Mesh(T) {}
 
 test "test_regex" {
-    const reg = c.REG_ENOSYS;
-    std.debug.print("\ntest_regex:{}\n\n", .{reg});
+    const reg = c.u_int32_t;
+    std.debug.print("\ntest_regex:\n{}\n", .{reg});
 }
