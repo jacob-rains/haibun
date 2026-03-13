@@ -132,7 +132,6 @@ fn pyramid_volume(comptime T: type, apex: Vec3(T), base_area: Vec3(T), base_cent
     const val_1: T = dot(T, base_centroid, base_area);
     const val_2: T = dot(T, apex, base_area);
     return @abs((val_1 - val_2) / 3);
-    // return base.area.? * (val_1 - val_2) / 3;
 }
 
 /// Computes the centroid of a pyramid specified by a face object and a single vertex
