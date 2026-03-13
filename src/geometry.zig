@@ -269,18 +269,25 @@ fn process_face_distances(comptime T: type, mesh: *Mesh(T)) !void {
 /// Computes geometric diffusion coefficient for each face in the mesh.
 fn process_face_coefficients(comptime T: type, mesh: *Mesh(T)) !void {
     try mesh.init_face_scalar_field("geometric_diffusion");
+    try mesh.init_face_scalar_field("interpolation_coefficient");
 
-    var face_geometric_diffusions = try mesh.face_scalar_field("geometric_diffusion");
     const face_areas = try mesh.face_vector_field("area");
+    const face_owner_distances = try mesh.face_vector_field("owner_distance");
+    const face_neighbor_distances = try mesh.face_vector_field("neighbor_distance");
     const face_owner_neighbor_distances = try mesh.face_vector_field("owner_neighbor_distance");
 
+    var face_geometric_diffusions = try mesh.face_scalar_field("geometric_diffusion");
+    var face_interp_coeffs = try mesh.face_scalar_field("interpolation_coefficient");
+
     for (mesh.faces.?) |face| {
+        const on_dist = face_owner_neighbor_distances[face.id];
         face_geometric_diffusions[face.id] = face_geometric_diffusion(
             T,
             face_areas[face.id],
-            face_owner_neighbor_distances[face.id],
+            on_dist,
             .Orthogonal,
         );
+        face_interp_coeffs[face.id] = vector3.dot(T, face_owner_distances[face.id], on_dist) / (vector3.dot(T, face_owner_distances[face.id], on_dist) + vector3.dot(T, face_neighbor_distances[face.id], on_dist));
     }
 }
 
