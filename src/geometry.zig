@@ -121,7 +121,7 @@ fn face_geometric_diffusion(
     return switch (correction_type) {
         .Minimum => vector3.dot(T, face_area, face_owner_neighbor_distance) / vector3.norm(T, face_owner_neighbor_distance),
         .Orthogonal => vector3.norm(T, face_area) / vector3.norm(T, face_owner_neighbor_distance),
-        else => unreachable,
+        .OverRelaxed => vector3.dot(T, face_area, face_area) * vector3.norm(T, face_owner_neighbor_distance) / vector3.dot(T, face_area, face_owner_neighbor_distance),
     };
 }
 
