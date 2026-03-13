@@ -110,8 +110,11 @@ fn face_area_centroid(comptime T: type, mesh: Mesh(T), face: Face) !struct {
     };
 }
 
-fn face_geometric_diffusion(comptime T: type, face_area: Vec3(T), face_owner_neighbor_distance: Vec3(T)) T {
-    // Currently only normal correction for geodiff
+fn face_geometric_diffusion_normal_correction(
+    comptime T: type,
+    face_area: Vec3(T),
+    face_owner_neighbor_distance: Vec3(T),
+) T {
     return vector3.norm(T, face_area) / vector3.norm(T, face_owner_neighbor_distance);
 }
 
@@ -266,7 +269,7 @@ fn process_face_coefficients(comptime T: type, mesh: *Mesh(T)) !void {
     const face_owner_neighbor_distances = try mesh.face_vector_field("owner_neighbor_distance");
 
     for (mesh.faces.?) |face| {
-        face_geometric_diffusions[face.id] = face_geometric_diffusion(
+        face_geometric_diffusions[face.id] = face_geometric_diffusion_normal_correction(
             T,
             face_areas[face.id],
             face_owner_neighbor_distances[face.id],
