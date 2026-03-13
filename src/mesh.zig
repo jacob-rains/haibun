@@ -277,6 +277,42 @@ pub fn Mesh(comptime T: type) type {
             std.debug.print("]\n", .{});
         }
 
+        pub fn print_face_scalar_fields(self: Mesh(T)) void {
+            std.debug.print("Face scalar fields: [\n", .{});
+            if (self.face_scalar_fields) |field| {
+                var it = field.keyIterator();
+                while (it.next()) |key| std.debug.print("\t{s}\n", .{key.*});
+            }
+            std.debug.print("]\n", .{});
+        }
+
+        pub fn print_face_vector_fields(self: Mesh(T)) void {
+            std.debug.print("Face vector fields: [\n", .{});
+            if (self.face_vector_fields) |field| {
+                var it = field.keyIterator();
+                while (it.next()) |key| std.debug.print("\t{s}\n", .{key.*});
+            }
+            std.debug.print("]\n", .{});
+        }
+
+        pub fn print_elem_scalar_fields(self: Mesh(T)) void {
+            std.debug.print("Element scalar fields: [\n", .{});
+            if (self.elem_scalar_fields) |field| {
+                var it = field.keyIterator();
+                while (it.next()) |key| std.debug.print("\t{s}\n", .{key.*});
+            }
+            std.debug.print("]\n", .{});
+        }
+
+        pub fn print_elem_vector_fields(self: Mesh(T)) void {
+            std.debug.print("Element vector fields: [\n", .{});
+            if (self.elem_vector_fields) |field| {
+                var it = field.keyIterator();
+                while (it.next()) |key| std.debug.print("\t{s}\n", .{key.*});
+            }
+            std.debug.print("]\n", .{});
+        }
+
         /// Print data stored in mesh
         pub fn print(self: Mesh(T)) void {
             std.debug.print("Mesh: \n", .{});
@@ -285,6 +321,10 @@ pub fn Mesh(comptime T: type) type {
             if (self.elements) |_| self.print_elements();
             if (self.owners) |_| self.print_owners();
             if (self.neighbors) |_| self.print_neighbors();
+            if (self.face_scalar_fields) |_| self.print_face_scalar_fields();
+            if (self.face_vector_fields) |_| self.print_face_vector_fields();
+            if (self.elem_scalar_fields) |_| self.print_elem_scalar_fields();
+            if (self.elem_vector_fields) |_| self.print_elem_vector_fields();
         }
     };
 }
@@ -320,15 +360,16 @@ test "test_mesh_print" {
     var element_0_faces = [_]usize{ 0, 1, 2, 3, 4, 5 };
     const e_0 = Element{ .id = 0, .faces = &element_0_faces };
 
-    var mesh_nodes = [_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5 };
-    var mesh_faces = [_]Face{ f_0, f_1, f_2, f_3, f_4, f_5 };
-    var mesh_elements = [_]Element{e_0};
+    var mesh = Mesh(dtype).init(testing_allocator);
+    defer mesh.deinit();
+    try mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5 });
+    try mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5 });
+    try mesh.set_elements(&[_]Element{e_0});
 
-    const mesh = Mesh(dtype){
-        .nodes = &mesh_nodes,
-        .faces = &mesh_faces,
-        .elements = &mesh_elements,
-    };
+    try mesh.init_face_scalar_field("geodiff");
+    try mesh.init_face_vector_field("centroid");
+    try mesh.init_elem_scalar_field("volume");
+    try mesh.init_elem_vector_field("centroid");
 
     mesh.print();
 }
