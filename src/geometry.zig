@@ -110,7 +110,7 @@ fn face_area_centroid(comptime T: type, mesh: Mesh(T), face: Face) !struct {
     };
 }
 
-pub fn face_geometric_diffusion(comptime T: type, face_area: Vec3(T), face_owner_neighbor_distance: Vec3(T)) T {
+fn face_geometric_diffusion(comptime T: type, face_area: Vec3(T), face_owner_neighbor_distance: Vec3(T)) T {
     // Currently only normal correction for geodiff
     return vector3.norm(T, face_area) / vector3.norm(T, face_owner_neighbor_distance);
 }
@@ -181,7 +181,7 @@ fn element_centroid_volume(comptime T: type, mesh: *Mesh(T), elem: Element) !str
 
 /// Loops through a mesh, computes, and assigns the area and centroid vector fields
 /// to all of its faces
-pub fn process_face_geometry(comptime T: type, mesh: *Mesh(T)) !void {
+fn process_face_geometry(comptime T: type, mesh: *Mesh(T)) !void {
     try mesh.init_face_vector_field("area");
     try mesh.init_face_vector_field("centroid");
 
@@ -197,7 +197,7 @@ pub fn process_face_geometry(comptime T: type, mesh: *Mesh(T)) !void {
 
 /// Loops through a mesh, computes, and assigns the volume and centroid vector fields
 /// to all of its elements
-pub fn process_element_geometry(comptime T: type, mesh: *Mesh(T)) !void {
+fn process_element_geometry(comptime T: type, mesh: *Mesh(T)) !void {
     try mesh.init_elem_scalar_field("volume");
     try mesh.init_elem_vector_field("centroid");
 
@@ -226,7 +226,7 @@ pub fn process_element_geometry(comptime T: type, mesh: *Mesh(T)) !void {
 /// owner_distance = f - C
 /// neighbor_distance = F - f
 /// owner_neighbor_distance = F - C = owner_distance + neighbor_distance
-pub fn process_face_distances(comptime T: type, mesh: *Mesh(T)) !void {
+fn process_face_distances(comptime T: type, mesh: *Mesh(T)) !void {
     try mesh.init_face_vector_field("owner_distance");
     try mesh.init_face_vector_field("neighbor_distance");
     try mesh.init_face_vector_field("owner_neighbor_distance");
@@ -257,7 +257,7 @@ pub fn process_face_distances(comptime T: type, mesh: *Mesh(T)) !void {
     }
 }
 
-pub fn process_face_coefficients(comptime T: type, mesh: *Mesh(T)) !void {
+fn process_face_coefficients(comptime T: type, mesh: *Mesh(T)) !void {
     try mesh.init_face_scalar_field("geometric_diffusion");
 
     var face_geometric_diffusions = try mesh.face_scalar_field("geometric_diffusion");
