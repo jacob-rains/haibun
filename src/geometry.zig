@@ -257,6 +257,7 @@ fn process_face_distances(comptime T: type, mesh: *Mesh(T)) !void {
     }
 }
 
+/// Computes geometric diffusion coefficient for each face in the mesh.
 fn process_face_coefficients(comptime T: type, mesh: *Mesh(T)) !void {
     try mesh.init_face_scalar_field("geometric_diffusion");
 
