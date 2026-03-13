@@ -15,7 +15,7 @@ const dot = vector3.dot;
 const cross = vector3.cross;
 const norm = vector3.norm;
 
-const NonOrthogonalCorrectionType = enum { Minimum, Normal, OverRelaxed };
+const NonOrthogonalCorrectionType = enum { Minimum, Orthogonal, OverRelaxed };
 
 // Face geometry
 
@@ -119,7 +119,8 @@ fn face_geometric_diffusion(
     correction_type: NonOrthogonalCorrectionType,
 ) T {
     return switch (correction_type) {
-        .Normal => vector3.norm(T, face_area) / vector3.norm(T, face_owner_neighbor_distance),
+        .Minimum => vector3.dot(T, face_area, face_owner_neighbor_distance) / vector3.norm(T, face_owner_neighbor_distance),
+        .Orthogonal => vector3.norm(T, face_area) / vector3.norm(T, face_owner_neighbor_distance),
         else => unreachable,
     };
 }
@@ -278,7 +279,7 @@ fn process_face_coefficients(comptime T: type, mesh: *Mesh(T)) !void {
             T,
             face_areas[face.id],
             face_owner_neighbor_distances[face.id],
-            .Normal,
+            .Orthogonal,
         );
     }
 }
