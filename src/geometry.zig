@@ -110,6 +110,11 @@ fn face_area_centroid(comptime T: type, mesh: Mesh(T), face: Face) !struct {
     };
 }
 
+pub fn face_geometric_diffusion(comptime T: type, face_area: Vec3(T), face_owner_neighbor_distance: Vec3(T)) T {
+    // Currently only normal correction for geodiff
+    return vector3.norm(T, face_area) / vector3.norm(T, face_owner_neighbor_distance);
+}
+
 // Element geometry
 
 /// Computes the volume of a pyramid specified by a face object and a single vertex
@@ -252,11 +257,28 @@ pub fn process_face_distances(comptime T: type, mesh: *Mesh(T)) !void {
     }
 }
 
+pub fn process_face_coefficients(comptime T: type, mesh: *Mesh(T)) !void {
+    try mesh.init_face_scalar_field("geometric_diffusion");
+
+    var face_geometric_diffusions = try mesh.face_scalar_field("geometric_diffusion");
+    const face_areas = try mesh.face_vector_field("area");
+    const face_owner_neighbor_distances = try mesh.face_vector_field("owner_neighbor_distance");
+
+    for (mesh.faces.?) |face| {
+        face_geometric_diffusions[face.id] = face_geometric_diffusion(
+            T,
+            face_areas[face.id],
+            face_owner_neighbor_distances[face.id],
+        );
+    }
+}
+
 /// Calls processing methods for mesh subcomponents
 pub fn process_mesh_geometry(comptime T: type, mesh: *Mesh(T)) !void {
     try process_face_geometry(T, mesh);
     try process_element_geometry(T, mesh);
     try process_face_distances(T, mesh);
+    try process_face_coefficients(T, mesh);
 }
 
 test "test_element_centroid" {
