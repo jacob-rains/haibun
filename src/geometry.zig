@@ -15,7 +15,21 @@ const dot = vector3.dot;
 const cross = vector3.cross;
 const norm = vector3.norm;
 
-const NonOrthogonalCorrectionType = enum { Minimum, Orthogonal, OverRelaxed };
+// Which kind of correction should be applied to account for the face surface
+// area vector and element centroid-centroid not being aligned
+const NonOrthogonalCorrectionType = enum {
+    Minimum, // Minimizes the correction applied (High non-orthogonality means high correction)
+    Orthogonal, // Does not modify the contribution of element centroid values
+    OverRelaxed, // Maximizes contribution of element centroid values when grid is highly non-orthgonal
+};
+// Chooses which point on the element centroid-centroid line to interpolate field
+// values, which will then be corrected with the gradient to determine
+// the value at the face centroid
+const SkewnessCorrectionType = enum {
+    Minimum, // Point chosen at minimum distance to face centroid
+    Intersection, // Point that intersects the face
+    Midpoint, // Midpoint of centroid-centroid line
+};
 
 // Face geometry
 
@@ -112,6 +126,53 @@ fn face_area_centroid(comptime T: type, mesh: Mesh(T), face: Face) !struct {
     };
 }
 
+fn non_orthogonal_correction_minimum(comptime T: type, face_area: Vec3(T), face_owner_neighbor_distance: Vec3(T)) T {
+    return dot(T, face_area, face_owner_neighbor_distance) / norm(T, face_owner_neighbor_distance);
+}
+
+fn non_orthogonal_correction_orthogonal(comptime T: type, face_area: Vec3(T), face_owner_neighbor_distance: Vec3(T)) T {
+    return norm(T, face_area) / norm(T, face_owner_neighbor_distance);
+}
+
+fn non_orthogonal_correction_over_relaxed(comptime T: type, face_area: Vec3(T), face_owner_neighbor_distance: Vec3(T)) T {
+    return dot(T, face_area, face_area) * norm(T, face_owner_neighbor_distance) / dot(T, face_area, face_owner_neighbor_distance);
+}
+
+fn skewness_distance_midpoint(comptime T: type, face_centroid: Vec3(T), owner_centroid: Vec3(T), neighbor_centroid: Vec3(T)) Vec3(T) {
+    return face_centroid.sub(owner_centroid.add(neighbor_centroid).scale(0.5));
+}
+
+fn skewness_distance_intersection(
+    comptime T: type,
+    face_area: Vec3(T),
+    face_centroid: Vec3(T),
+    owner_centroid: Vec3(T),
+    neighbor_centroid: Vec3(T),
+) Vec3(T) {
+    const rCF = neighbor_centroid.sub(owner_centroid);
+    return face_centroid.sub(rCF.scale(dot(T, face_centroid, face_area) / dot(T, rCF, face_area)));
+}
+
+fn skewness_distance_minimum(comptime T: type, face_centroid: Vec3(T), owner_centroid: Vec3(T), neighbor_centroid: Vec3(T)) Vec3(T) {
+    const rCF = neighbor_centroid.sub(owner_centroid);
+    return face_centroid.sub(owner_centroid.add(rCF.scale(dot(T, face_centroid.sub(owner_centroid), rCF) / dot(T, rCF, rCF))));
+}
+
+fn face_skewness_distance(
+    comptime T: type,
+    face_area: Vec3(T),
+    face_centroid: Vec3(T),
+    owner_centroid: Vec3(T),
+    neighbor_centroid: Vec3(T),
+    correction_type: SkewnessCorrectionType,
+) Vec3(T) {
+    return switch (correction_type) {
+        .Midpoint => skewness_distance_midpoint(T, face_centroid, owner_centroid, neighbor_centroid),
+        .Intersection => skewness_distance_intersection(T, face_area, face_centroid, owner_centroid, neighbor_centroid),
+        .Minimum => skewness_distance_minimum(T, face_centroid, owner_centroid, neighbor_centroid),
+    };
+}
+
 fn face_geometric_diffusion(
     comptime T: type,
     face_area: Vec3(T),
@@ -119,9 +180,9 @@ fn face_geometric_diffusion(
     correction_type: NonOrthogonalCorrectionType,
 ) T {
     return switch (correction_type) {
-        .Minimum => vector3.dot(T, face_area, face_owner_neighbor_distance) / vector3.norm(T, face_owner_neighbor_distance),
-        .Orthogonal => vector3.norm(T, face_area) / vector3.norm(T, face_owner_neighbor_distance),
-        .OverRelaxed => vector3.dot(T, face_area, face_area) * vector3.norm(T, face_owner_neighbor_distance) / vector3.dot(T, face_area, face_owner_neighbor_distance),
+        .Minimum => non_orthogonal_correction_minimum(T, face_area, face_owner_neighbor_distance),
+        .Orthogonal => non_orthogonal_correction_orthogonal(T, face_area, face_owner_neighbor_distance),
+        .OverRelaxed => non_orthogonal_correction_over_relaxed(T, face_area, face_owner_neighbor_distance),
     };
 }
 
@@ -239,13 +300,16 @@ fn process_face_distances(comptime T: type, mesh: *Mesh(T)) !void {
     try mesh.init_face_vector_field("owner_distance");
     try mesh.init_face_vector_field("neighbor_distance");
     try mesh.init_face_vector_field("owner_neighbor_distance");
+    try mesh.init_face_vector_field("skewness_distance");
 
+    const face_areas = try mesh.face_vector_field("area");
     const face_centroids = try mesh.face_vector_field("centroid");
     const elem_centroids = try mesh.elem_vector_field("centroid");
 
     var face_owner_distances = try mesh.face_vector_field("owner_distance");
     var face_neighbor_distances = try mesh.face_vector_field("neighbor_distance");
     var face_owner_neighbor_distances = try mesh.face_vector_field("owner_neighbor_distance");
+    var face_skewness_distances = try mesh.face_vector_field("skewness_distance");
 
     for (mesh.faces.?) |face| {
         const face_owner_id = mesh.owners.?[face.id];
@@ -260,8 +324,17 @@ fn process_face_distances(comptime T: type, mesh: *Mesh(T)) !void {
             const face_neighbor_id = mesh.neighbors.?[face.id];
             face_neighbor_distances[face.id] = elem_centroids[face_neighbor_id].sub(face_centroids[face.id]);
             face_owner_neighbor_distances[face.id].add_eq(face_neighbor_distances[face.id]);
+            face_skewness_distances[face.id] = face_skewness_distance(
+                T,
+                face_areas[face.id],
+                face_centroids[face.id],
+                elem_centroids[face_owner_id],
+                elem_centroids[face_neighbor_id],
+                .Minimum,
+            );
         } else {
             face_neighbor_distances[face.id] = vector3.zero(T);
+            face_skewness_distances[face.id] = vector3.zero(T);
         }
     }
 }
@@ -280,14 +353,14 @@ fn process_face_coefficients(comptime T: type, mesh: *Mesh(T)) !void {
     var face_interp_coeffs = try mesh.face_scalar_field("interpolation_coefficient");
 
     for (mesh.faces.?) |face| {
-        const on_dist = face_owner_neighbor_distances[face.id];
+        const fon_dist = face_owner_neighbor_distances[face.id];
         face_geometric_diffusions[face.id] = face_geometric_diffusion(
             T,
             face_areas[face.id],
-            on_dist,
+            fon_dist,
             .Orthogonal,
         );
-        face_interp_coeffs[face.id] = vector3.dot(T, face_owner_distances[face.id], on_dist) / (vector3.dot(T, face_owner_distances[face.id], on_dist) + vector3.dot(T, face_neighbor_distances[face.id], on_dist));
+        face_interp_coeffs[face.id] = dot(T, face_owner_distances[face.id], fon_dist) / (dot(T, face_owner_distances[face.id], fon_dist) + dot(T, face_neighbor_distances[face.id], fon_dist));
     }
 }
 
