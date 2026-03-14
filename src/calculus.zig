@@ -124,7 +124,7 @@ test "test_green_gauss_gradient" {
     for (mesh.faces.?) |face| {
         const centroid = face_centroids[face.id];
         // Compute phi(x, y) at the face centroids
-        phi[face.id] = std.math.sin(centroid.x) * std.math.sin(centroid.y) * std.math.sin(centroid.z);
+        phi[face.id] = centroid.x * centroid.x + centroid.y * centroid.y + centroid.x * centroid.x * centroid.y * centroid.y;
     }
     // Compute green-gauss gradients of elements
     try compute_element_gradients(dtype, &mesh, "phi");

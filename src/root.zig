@@ -1,13 +1,10 @@
-//! By convention, root.zig is the root source file when making a library. If
-//! you are making an executable, the convention is to delete this file and
-//! start with main.zig instead.
-const std = @import("std");
-const testing = std.testing;
+pub const calculus = @import("calculus.zig");
+pub const element = @import("element.zig");
+pub const face = @import("face.zig");
+pub const geometry = @import("geometry.zig");
+pub const io = @import("io.zig");
+pub const mesh = @import("mesh.zig");
+pub const plot = @import("plot.zig");
+pub const set = @import("set.zig");
+pub const vector3 = @import("vector3.zig");
 
-pub export fn add(a: i32, b: i32) i32 {
-    return a + b;
-}
-
-test "basic add functionality" {
-    try testing.expect(add(3, 7) == 10);
-}
