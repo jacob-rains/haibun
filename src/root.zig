@@ -7,4 +7,3 @@ pub const mesh = @import("mesh.zig");
 pub const plot = @import("plot.zig");
 pub const set = @import("set.zig");
 pub const vector3 = @import("vector3.zig");
-

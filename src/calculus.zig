@@ -36,8 +36,6 @@ pub fn compute_element_gradients(comptime T: type, mesh: *Mesh(T), scalar_field:
 
 test "test_green_gauss_gradient" {
     const dtype = f64;
-    std.debug.print("\n", .{});
-
     // Define nodes
     const n_0 = Vec3(dtype){ .x = 0, .y = 1, .z = 1 };
     const n_1 = Vec3(dtype){ .x = 0.5, .y = 3, .z = 1 };
@@ -112,6 +110,6 @@ test "test_green_gauss_gradient" {
     }
     // Compute green-gauss gradients of elements
     try compute_element_gradients(dtype, &mesh, "phi");
-    const grad_phi = try mesh.elem_vector_field("grad_phi");
-    std.debug.print("Grad(phi)={any}\n", .{grad_phi});
+    // const grad_phi = try mesh.elem_vector_field("grad_phi");
+    // std.debug.print("Grad(phi)={any}\n", .{grad_phi});
 }

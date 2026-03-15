@@ -382,7 +382,6 @@ pub fn Mesh(comptime T: type) type {
 
 test "test_mesh_init" {
     const dtype = f64;
-    std.debug.print("\n", .{});
 
     var mesh = Mesh(dtype).init(testing_allocator);
     defer mesh.deinit();
@@ -390,7 +389,6 @@ test "test_mesh_init" {
 
 test "test_mesh_fields" {
     const dtype = f64;
-    std.debug.print("\n", .{});
     // Define nodes
     const n_0 = Vec3(dtype){ .x = 0, .y = 1, .z = 1 };
     const n_1 = Vec3(dtype){ .x = 0.5, .y = 3, .z = 1 };

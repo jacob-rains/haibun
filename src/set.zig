@@ -40,7 +40,6 @@ pub fn Set(comptime T: type) type {
 }
 
 test "test_set" {
-    std.debug.print("\n", .{});
     const dtype = usize;
 
     // Test init()

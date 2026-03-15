@@ -184,7 +184,6 @@ pub fn normalize(comptime T: type, vector: *Vector3(T)) void {
 }
 
 test "test_equals" {
-    std.debug.print("\n", .{});
     const dtype = f64;
     const vector_1 = Vector3(dtype){
         .x = 23.467292473056762,
@@ -209,7 +208,6 @@ test "test_equals" {
 }
 
 test "test_isclose" {
-    std.debug.print("\n", .{});
     const dtype = f64;
     const vector_1 = Vector3(dtype){
         .x = 23.467292473056762,
@@ -235,7 +233,6 @@ test "test_isclose" {
 }
 
 test "test_dot" {
-    std.debug.print("\n", .{});
     const dtype = f64;
     const vector_1 = Vector3(dtype){
         .x = 1.6870386533389385,
@@ -254,7 +251,6 @@ test "test_dot" {
 }
 
 test "test_norms" {
-    std.debug.print("\n", .{});
     const dtype = f64;
     var vector = Vector3(dtype){
         .x = 1.6870386533389385,
@@ -276,7 +272,6 @@ test "test_norms" {
 }
 
 test "test_cross" {
-    std.debug.print("\n", .{});
     const dtype = f64;
     const vector_1 = Vector3(dtype){
         .x = 23.467292473056762,
@@ -298,7 +293,6 @@ test "test_cross" {
 }
 
 test "test_add" {
-    std.debug.print("\n", .{});
     const dtype = f64;
     const vector_1 = Vector3(dtype){
         .x = 1.6870386533389385,
@@ -316,13 +310,11 @@ test "test_add" {
         .z = -0.9463318751959335,
     };
     const pred_sum = vector_1.add(vector_2);
-    errdefer pred_sum.print();
 
     try testing.expect(true_sum.isclose(pred_sum, 1e-10));
 }
 
 test "test_sub" {
-    std.debug.print("\n", .{});
     const dtype = f64;
     const vector_1 = Vector3(dtype){
         .x = 1.6870386533389385,
@@ -345,7 +337,6 @@ test "test_sub" {
 }
 
 test "test_mul" {
-    std.debug.print("\n", .{});
     const dtype = f64;
     const vector_1 = Vector3(dtype){
         .x = 1.6870386533389385,
@@ -368,7 +359,6 @@ test "test_mul" {
 }
 
 test "test_div" {
-    std.debug.print("\n", .{});
     const dtype = f64;
     const vector_1 = Vector3(dtype){
         .x = 1.6870386533389385,

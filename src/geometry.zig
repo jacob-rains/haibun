@@ -385,7 +385,6 @@ pub fn process_mesh_geometry(comptime T: type, mesh: *Mesh(T)) !void {
 
 test "test_element_centroid" {
     const dtype = f64;
-    std.debug.print("\n", .{});
     const n_0 = Vec3(dtype){ .x = 1.0, .y = 6.4, .z = 0.0 };
     const n_1 = Vec3(dtype){ .x = 0.0, .y = 4.0, .z = 0.0 };
     const n_2 = Vec3(dtype){ .x = 0.4, .y = 0.0, .z = 0.0 };
@@ -410,7 +409,7 @@ test "test_element_centroid" {
     try mesh.set_owners(&[_]usize{ 0, 0, 0, 0, 0, 0 });
     try mesh.set_neighbors(&[_]usize{});
 
-    mesh.print();
+    // mesh.print();
 
     try process_mesh_geometry(dtype, &mesh);
 
@@ -431,7 +430,6 @@ test "test_element_centroid" {
 
 test "test_element_process_geometry" {
     const dtype = f64;
-    std.debug.print("\n", .{});
 
     // Define nodes
     const n_0 = Vec3(dtype){ .x = 0, .y = 1, .z = 1 };
@@ -484,13 +482,6 @@ test "test_element_process_geometry" {
     try mesh.set_neighbors(&[_]usize{1});
 
     try process_mesh_geometry(dtype, &mesh);
-
-    const face_areas = try mesh.face_vector_field("area");
-    for (face_areas, 0..) |area, i_face| {
-        std.debug.print("Face {} area: {}\n", .{ i_face, area });
-    }
-
-    std.debug.print("\n", .{});
 }
 
 // test "test_face_process_geometry" {
