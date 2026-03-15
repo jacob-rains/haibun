@@ -341,26 +341,14 @@ test "test_mesh_print" {
     const n_4 = Vec3(dtype){ .x = 2.4, .y = 4.0, .z = 0.0 };
     const n_5 = Vec3(dtype){ .x = 1.0, .y = 3.0, .z = 1.0 };
 
-    var face_0_nodes = [_]usize{ 0, 1, 2, 3, 4 };
-    const f_0 = Face{ .id = 0, .nodes = &face_0_nodes };
+    const f_0 = Face{ .id = 0, .nodes = &[_]usize{ 0, 1, 2, 3, 4 } };
+    const f_1 = Face{ .id = 1, .nodes = &[_]usize{ 0, 1, 5 } };
+    const f_2 = Face{ .id = 2, .nodes = &[_]usize{ 1, 2, 5 } };
+    const f_3 = Face{ .id = 3, .nodes = &[_]usize{ 2, 3, 5 } };
+    const f_4 = Face{ .id = 4, .nodes = &[_]usize{ 3, 4, 5 } };
+    const f_5 = Face{ .id = 5, .nodes = &[_]usize{ 4, 0, 5 } };
 
-    var face_1_nodes = [_]usize{ 0, 1, 5 };
-    const f_1 = Face{ .id = 1, .nodes = &face_1_nodes };
-
-    var face_2_nodes = [_]usize{ 1, 2, 5 };
-    const f_2 = Face{ .id = 2, .nodes = &face_2_nodes };
-
-    var face_3_nodes = [_]usize{ 2, 3, 5 };
-    const f_3 = Face{ .id = 3, .nodes = &face_3_nodes };
-
-    var face_4_nodes = [_]usize{ 3, 4, 5 };
-    const f_4 = Face{ .id = 4, .nodes = &face_4_nodes };
-
-    var face_5_nodes = [_]usize{ 4, 0, 5 };
-    const f_5 = Face{ .id = 5, .nodes = &face_5_nodes };
-
-    var element_0_faces = [_]usize{ 0, 1, 2, 3, 4, 5 };
-    const e_0 = Element{ .id = 0, .faces = &element_0_faces };
+    const e_0 = Element{ .id = 0, .faces = &[_]usize{ 0, 1, 2, 3, 4, 5 } };
 
     var mesh = Mesh(dtype).init(testing_allocator);
     defer mesh.deinit();
@@ -402,55 +390,31 @@ test "test_mesh_fields" {
     const n_11 = Vec3(dtype){ .x = 6.75, .y = 5, .z = 0 };
 
     // Define faces
-    var face_0_nodes = [_]usize{ 2, 3, 9, 8 };
-    const f_0 = Face{ .id = 0, .nodes = &face_0_nodes };
-
+    const f_0 = Face{ .id = 0, .nodes = &[_]usize{ 2, 3, 9, 8 } };
     // 5(0 4 3 2 1)
-    var face_1_nodes = [_]usize{ 0, 4, 3, 2, 1 };
-    const f_1 = Face{ .id = 1, .nodes = &face_1_nodes };
-
+    const f_1 = Face{ .id = 1, .nodes = &[_]usize{ 0, 4, 3, 2, 1 } };
     // 3(2 3 5)
-    var face_2_nodes = [_]usize{ 2, 3, 5 };
-    const f_2 = Face{ .id = 2, .nodes = &face_2_nodes };
-
+    const f_2 = Face{ .id = 2, .nodes = &[_]usize{ 2, 3, 5 } };
     // 4(0 1 7 6)
-    var face_3_nodes = [_]usize{ 0, 1, 7, 6 };
-    const f_3 = Face{ .id = 3, .nodes = &face_3_nodes };
-
+    const f_3 = Face{ .id = 3, .nodes = &[_]usize{ 0, 1, 7, 6 } };
     // 4(1 2 8 7)
-    var face_4_nodes = [_]usize{ 1, 2, 8, 7 };
-    const f_4 = Face{ .id = 4, .nodes = &face_4_nodes };
-
+    const f_4 = Face{ .id = 4, .nodes = &[_]usize{ 1, 2, 8, 7 } };
     // 4(3 4 10 9)
-    var face_5_nodes = [_]usize{ 3, 4, 10, 9 };
-    const f_5 = Face{ .id = 5, .nodes = &face_5_nodes };
-
+    const f_5 = Face{ .id = 5, .nodes = &[_]usize{ 3, 4, 10, 9 } };
     // 4(4 0 6 10)
-    var face_6_nodes = [_]usize{ 4, 0, 6, 10 };
-    const f_6 = Face{ .id = 6, .nodes = &face_6_nodes };
-
+    const f_6 = Face{ .id = 6, .nodes = &[_]usize{ 4, 0, 6, 10 } };
     // 4(5 3 9 11)
-    var face_7_nodes = [_]usize{ 5, 3, 9, 11 };
-    const f_7 = Face{ .id = 7, .nodes = &face_7_nodes };
-
+    const f_7 = Face{ .id = 7, .nodes = &[_]usize{ 5, 3, 9, 11 } };
     // 4(2 5 11 8)
-    var face_8_nodes = [_]usize{ 2, 5, 11, 8 };
-    const f_8 = Face{ .id = 8, .nodes = &face_8_nodes };
-
+    const f_8 = Face{ .id = 8, .nodes = &[_]usize{ 2, 5, 11, 8 } };
     // 5(6 7 8 9 10)
-    var face_9_nodes = [_]usize{ 6, 7, 8, 9, 10 };
-    const f_9 = Face{ .id = 9, .nodes = &face_9_nodes };
-
+    const f_9 = Face{ .id = 9, .nodes = &[_]usize{ 6, 7, 8, 9, 10 } };
     // 3(11 9 8)
-    var face_10_nodes = [_]usize{ 11, 9, 8 };
-    const f_10 = Face{ .id = 10, .nodes = &face_10_nodes };
+    const f_10 = Face{ .id = 10, .nodes = &[_]usize{ 11, 9, 8 } };
 
     // Define elements
-    var element_0_faces = [_]usize{ 0, 1, 3, 4, 5, 6, 9 };
-    const e_0 = Element{ .id = 0, .faces = &element_0_faces };
-
-    var element_1_faces = [_]usize{ 0, 2, 7, 8, 10 };
-    const e_1 = Element{ .id = 1, .faces = &element_1_faces };
+    const e_0 = Element{ .id = 0, .faces = &[_]usize{ 0, 1, 3, 4, 5, 6, 9 } };
+    const e_1 = Element{ .id = 1, .faces = &[_]usize{ 0, 2, 7, 8, 10 } };
 
     var mesh = Mesh(dtype).init(testing.allocator);
     defer mesh.deinit();
