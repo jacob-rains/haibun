@@ -10,11 +10,11 @@ const Element = @import("element.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
 /// Computes the green-gauss gradient of a field for a single element
-pub fn green_gauss_gradient(comptime T: type, mesh: *Mesh(T), elem: Element, scalar_field: []const u8) !Vec3(T) {
+pub fn green_gauss_gradient(comptime T: type, mesh: Mesh(T), elem: Element, scalar_field: []const u8) !Vec3(T) {
     var gradient = vector3.zero(T);
-    const elem_volume = (try mesh.elem_scalar_field("volume"))[elem.id];
-    const face_areas = try mesh.face_vector_field("area");
-    const face_field = try mesh.face_scalar_field(scalar_field);
+    const elem_volume = (try mesh.elem_scalar_field_const("volume"))[elem.id];
+    const face_areas = try mesh.face_vector_field_const("area");
+    const face_field = try mesh.face_scalar_field_const(scalar_field);
     for (elem.faces) |face_id| {
         const face_sign: T = if (mesh.owners.?[face_id] == elem.id) 1.0 else -1.0;
         gradient.add_eq(face_areas[face_id].scale(face_sign * face_field[face_id] / elem_volume));
@@ -30,7 +30,7 @@ pub fn compute_element_gradients(comptime T: type, mesh: *Mesh(T), scalar_field:
 
     var gradient_field = try mesh.elem_vector_field(grad_field_name);
     for (mesh.elements.?) |elem| {
-        gradient_field[elem.id] = try green_gauss_gradient(T, mesh, elem, scalar_field);
+        gradient_field[elem.id] = try green_gauss_gradient(T, mesh.*, elem, scalar_field);
     }
 }
 
@@ -54,55 +54,31 @@ test "test_green_gauss_gradient" {
 
     // Define faces
     // 4(2 3 9 8)
-    var face_0_nodes = [_]usize{ 2, 3, 9, 8 };
-    const f_0 = Face{ .id = 0, .nodes = &face_0_nodes };
-
+    const f_0 = Face{ .id = 0, .nodes = &[_]usize{ 2, 3, 9, 8 } };
     // 5(0 4 3 2 1)
-    var face_1_nodes = [_]usize{ 0, 4, 3, 2, 1 };
-    const f_1 = Face{ .id = 1, .nodes = &face_1_nodes };
-
+    const f_1 = Face{ .id = 1, .nodes = &[_]usize{ 0, 4, 3, 2, 1 } };
     // 3(2 3 5)
-    var face_2_nodes = [_]usize{ 2, 3, 5 };
-    const f_2 = Face{ .id = 2, .nodes = &face_2_nodes };
-
+    const f_2 = Face{ .id = 2, .nodes = &[_]usize{ 2, 3, 5 } };
     // 4(0 1 7 6)
-    var face_3_nodes = [_]usize{ 0, 1, 7, 6 };
-    const f_3 = Face{ .id = 3, .nodes = &face_3_nodes };
-
+    const f_3 = Face{ .id = 3, .nodes = &[_]usize{ 0, 1, 7, 6 } };
     // 4(1 2 8 7)
-    var face_4_nodes = [_]usize{ 1, 2, 8, 7 };
-    const f_4 = Face{ .id = 4, .nodes = &face_4_nodes };
-
+    const f_4 = Face{ .id = 4, .nodes = &[_]usize{ 1, 2, 8, 7 } };
     // 4(3 4 10 9)
-    var face_5_nodes = [_]usize{ 3, 4, 10, 9 };
-    const f_5 = Face{ .id = 5, .nodes = &face_5_nodes };
-
+    const f_5 = Face{ .id = 5, .nodes = &[_]usize{ 3, 4, 10, 9 } };
     // 4(4 0 6 10)
-    var face_6_nodes = [_]usize{ 4, 0, 6, 10 };
-    const f_6 = Face{ .id = 6, .nodes = &face_6_nodes };
-
+    const f_6 = Face{ .id = 6, .nodes = &[_]usize{ 4, 0, 6, 10 } };
     // 4(5 3 9 11)
-    var face_7_nodes = [_]usize{ 5, 3, 9, 11 };
-    const f_7 = Face{ .id = 7, .nodes = &face_7_nodes };
-
+    const f_7 = Face{ .id = 7, .nodes = &[_]usize{ 5, 3, 9, 11 } };
     // 4(2 5 11 8)
-    var face_8_nodes = [_]usize{ 2, 5, 11, 8 };
-    const f_8 = Face{ .id = 8, .nodes = &face_8_nodes };
-
+    const f_8 = Face{ .id = 8, .nodes = &[_]usize{ 2, 5, 11, 8 } };
     // 5(6 7 8 9 10)
-    var face_9_nodes = [_]usize{ 6, 7, 8, 9, 10 };
-    const f_9 = Face{ .id = 9, .nodes = &face_9_nodes };
-
+    const f_9 = Face{ .id = 9, .nodes = &[_]usize{ 6, 7, 8, 9, 10 } };
     // 3(11 9 8)
-    var face_10_nodes = [_]usize{ 11, 9, 8 };
-    const f_10 = Face{ .id = 10, .nodes = &face_10_nodes };
+    const f_10 = Face{ .id = 10, .nodes = &[_]usize{ 11, 9, 8 } };
 
     // Define elements
-    var element_0_faces = [_]usize{ 0, 1, 3, 4, 5, 6, 9 };
-    const e_0 = Element{ .id = 0, .faces = &element_0_faces };
-
-    var element_1_faces = [_]usize{ 2, 7, 8, 10 };
-    const e_1 = Element{ .id = 1, .faces = &element_1_faces };
+    const e_0 = Element{ .id = 0, .faces = &[_]usize{ 0, 1, 3, 4, 5, 6, 9 } };
+    const e_1 = Element{ .id = 1, .faces = &[_]usize{ 2, 7, 8, 10 } };
 
     var mesh = Mesh(dtype).init(testing.allocator);
     defer mesh.deinit();
