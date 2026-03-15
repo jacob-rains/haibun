@@ -225,9 +225,17 @@ pub fn Mesh(comptime T: type) type {
             const scalar_field = self.face_scalar_fields.?.get(field);
             if (scalar_field) |arr| return arr else return AccessError.FieldNotFound;
         }
+        pub fn face_scalar_field_const(self: Mesh(T), field: []const u8) AccessError![]T {
+            const scalar_field = self.face_scalar_fields.?.get(field);
+            if (scalar_field) |arr| return arr else return AccessError.FieldNotFound;
+        }
 
         /// Access requested face vector field array
         pub fn face_vector_field(self: *Mesh(T), field: []const u8) AccessError![]Vec3(T) {
+            const vector_field = self.face_vector_fields.?.get(field);
+            if (vector_field) |arr| return arr else return AccessError.FieldNotFound;
+        }
+        pub fn face_vector_field_const(self: Mesh(T), field: []const u8) AccessError![]Vec3(T) {
             const vector_field = self.face_vector_fields.?.get(field);
             if (vector_field) |arr| return arr else return AccessError.FieldNotFound;
         }
@@ -237,9 +245,17 @@ pub fn Mesh(comptime T: type) type {
             const scalar_field = self.elem_scalar_fields.?.get(field);
             if (scalar_field) |arr| return arr else return AccessError.FieldNotFound;
         }
+        pub fn elem_scalar_field_const(self: Mesh(T), field: []const u8) ![]T {
+            const scalar_field = self.elem_scalar_fields.?.get(field);
+            if (scalar_field) |arr| return arr else return AccessError.FieldNotFound;
+        }
 
         /// Access requested element vector field array
         pub fn elem_vector_field(self: *Mesh(T), field: []const u8) ![]Vec3(T) {
+            const vector_field = self.elem_vector_fields.?.get(field);
+            if (vector_field) |arr| return arr else return AccessError.FieldNotFound;
+        }
+        pub fn elem_vector_field_const(self: Mesh(T), field: []const u8) ![]Vec3(T) {
             const vector_field = self.elem_vector_fields.?.get(field);
             if (vector_field) |arr| return arr else return AccessError.FieldNotFound;
         }
