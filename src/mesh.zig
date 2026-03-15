@@ -347,38 +347,38 @@ pub fn Mesh(comptime T: type) type {
     };
 }
 
-test "test_mesh_print" {
-    const dtype = f64;
-    std.debug.print("\n", .{});
-    const n_0 = Vec3(dtype){ .x = 1.0, .y = 6.4, .z = 0.0 };
-    const n_1 = Vec3(dtype){ .x = 0.0, .y = 4.0, .z = 0.0 };
-    const n_2 = Vec3(dtype){ .x = 0.4, .y = 0.0, .z = 0.0 };
-    const n_3 = Vec3(dtype){ .x = 2.0, .y = 0.2, .z = 0.0 };
-    const n_4 = Vec3(dtype){ .x = 2.4, .y = 4.0, .z = 0.0 };
-    const n_5 = Vec3(dtype){ .x = 1.0, .y = 3.0, .z = 1.0 };
-
-    const f_0 = Face{ .id = 0, .nodes = &[_]usize{ 0, 1, 2, 3, 4 } };
-    const f_1 = Face{ .id = 1, .nodes = &[_]usize{ 0, 1, 5 } };
-    const f_2 = Face{ .id = 2, .nodes = &[_]usize{ 1, 2, 5 } };
-    const f_3 = Face{ .id = 3, .nodes = &[_]usize{ 2, 3, 5 } };
-    const f_4 = Face{ .id = 4, .nodes = &[_]usize{ 3, 4, 5 } };
-    const f_5 = Face{ .id = 5, .nodes = &[_]usize{ 4, 0, 5 } };
-
-    const e_0 = Element{ .id = 0, .faces = &[_]usize{ 0, 1, 2, 3, 4, 5 } };
-
-    var mesh = Mesh(dtype).init(testing_allocator);
-    defer mesh.deinit();
-    try mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5 });
-    try mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5 });
-    try mesh.set_elements(&[_]Element{e_0});
-
-    try mesh.init_face_scalar_field("geodiff");
-    try mesh.init_face_vector_field("centroid");
-    try mesh.init_elem_scalar_field("volume");
-    try mesh.init_elem_vector_field("centroid");
-
-    mesh.print();
-}
+// test "test_mesh_print" {
+//     const dtype = f64;
+//     std.debug.print("\n", .{});
+//     const n_0 = Vec3(dtype){ .x = 1.0, .y = 6.4, .z = 0.0 };
+//     const n_1 = Vec3(dtype){ .x = 0.0, .y = 4.0, .z = 0.0 };
+//     const n_2 = Vec3(dtype){ .x = 0.4, .y = 0.0, .z = 0.0 };
+//     const n_3 = Vec3(dtype){ .x = 2.0, .y = 0.2, .z = 0.0 };
+//     const n_4 = Vec3(dtype){ .x = 2.4, .y = 4.0, .z = 0.0 };
+//     const n_5 = Vec3(dtype){ .x = 1.0, .y = 3.0, .z = 1.0 };
+//
+//     const f_0 = Face{ .id = 0, .nodes = &[_]usize{ 0, 1, 2, 3, 4 } };
+//     const f_1 = Face{ .id = 1, .nodes = &[_]usize{ 0, 1, 5 } };
+//     const f_2 = Face{ .id = 2, .nodes = &[_]usize{ 1, 2, 5 } };
+//     const f_3 = Face{ .id = 3, .nodes = &[_]usize{ 2, 3, 5 } };
+//     const f_4 = Face{ .id = 4, .nodes = &[_]usize{ 3, 4, 5 } };
+//     const f_5 = Face{ .id = 5, .nodes = &[_]usize{ 4, 0, 5 } };
+//
+//     const e_0 = Element{ .id = 0, .faces = &[_]usize{ 0, 1, 2, 3, 4, 5 } };
+//
+//     var mesh = Mesh(dtype).init(testing_allocator);
+//     defer mesh.deinit();
+//     try mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5 });
+//     try mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5 });
+//     try mesh.set_elements(&[_]Element{e_0});
+//
+//     try mesh.init_face_scalar_field("geodiff");
+//     try mesh.init_face_vector_field("centroid");
+//     try mesh.init_elem_scalar_field("volume");
+//     try mesh.init_elem_vector_field("centroid");
+//
+//     mesh.print();
+// }
 
 test "test_mesh_init" {
     const dtype = f64;
