@@ -168,7 +168,7 @@ fn skewness_distance_minimum(comptime T: type, face_centroid: Vec3(T), owner_cen
 }
 
 // Computes the skewness distance for a face
-fn face_skewness_distance(
+inline fn face_skewness_distance(
     comptime T: type,
     face_area: Vec3(T),
     face_centroid: Vec3(T),
@@ -184,7 +184,7 @@ fn face_skewness_distance(
 }
 
 // Compute the geometric diffusion coefficient for a face
-fn face_geometric_diffusion(
+inline fn face_geometric_diffusion(
     comptime T: type,
     face_area: Vec3(T),
     face_owner_neighbor_distance: Vec3(T),
