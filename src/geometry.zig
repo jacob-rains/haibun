@@ -235,17 +235,17 @@ fn element_center(comptime T: type, mesh: Mesh(T), elem: Element) !Vec3(T) {
 }
 
 /// Computes the centroid and volume of an element
-fn element_centroid_volume(comptime T: type, mesh: *Mesh(T), elem: Element) !struct {
+fn element_centroid_volume(comptime T: type, mesh: Mesh(T), elem: Element) !struct {
     volume: T,
     centroid: Vec3(T),
 } {
-    const center: Vec3(T) = try element_center(T, mesh.*, elem);
+    const center: Vec3(T) = try element_center(T, mesh, elem);
     // Initialize values
     var centroid: Vec3(T) = vector3.zero(T);
     var volume: T = 0;
     // Get face data from mesh
-    const face_areas = try mesh.face_vector_field("area");
-    const face_centroids = try mesh.face_vector_field("centroid");
+    const face_areas = try mesh.face_vector_field_const("area");
+    const face_centroids = try mesh.face_vector_field_const("centroid");
     // Loop over faces and compute volume and centroids of sub-pyramids
     for (elem.faces) |face_id| {
         const tmp_vol = pyramid_volume(T, center, face_areas[face_id], face_centroids[face_id]);
@@ -286,7 +286,7 @@ fn process_element_geometry(comptime T: type, mesh: *Mesh(T)) !void {
     var elem_centroids = try mesh.elem_vector_field("centroid");
 
     for (mesh.elements.?) |elem| {
-        const centroid_volume = try element_centroid_volume(T, mesh, elem);
+        const centroid_volume = try element_centroid_volume(T, mesh.*, elem);
         elem_volumes[elem.id] = centroid_volume.volume;
         elem_centroids[elem.id] = centroid_volume.centroid;
     }
@@ -433,7 +433,7 @@ test "test_element_centroid" {
     };
     const true_volume: dtype = 3.56;
 
-    const centroid_volume = try element_centroid_volume(dtype, &mesh, e_0);
+    const centroid_volume = try element_centroid_volume(dtype, mesh, e_0);
     const test_centroid = centroid_volume.centroid;
     const test_volume = centroid_volume.volume;
 
