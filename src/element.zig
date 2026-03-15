@@ -2,7 +2,7 @@ const std = @import("std");
 
 pub const Element = struct {
     id: usize,
-    faces: []usize,
+    faces: []const usize,
 
     /// Print string representation of self to debug
     pub fn print(self: Element) void {
@@ -15,8 +15,7 @@ pub const Element = struct {
 };
 
 test "test_element_print" {
-    var elem_faces = [_]usize{ 0, 5, 10, 9 };
-    const elem = Element{ .id = 0, .faces = &elem_faces };
+    const elem = Element{ .id = 0, .faces = &[_]usize{ 0, 5, 10, 9 } };
     elem.print();
     std.debug.print("\n", .{});
 }
