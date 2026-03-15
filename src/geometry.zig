@@ -142,6 +142,15 @@ fn skewness_distance_midpoint(comptime T: type, face_centroid: Vec3(T), owner_ce
     return face_centroid.sub(owner_centroid.add(neighbor_centroid).scale(0.5));
 }
 
+fn face_interpolation_coefficient(
+    comptime T: type,
+    neighbor_distance: Vec3(T),
+    skewness_distance: Vec3(T),
+    owner_neighbor_distance: Vec3(T),
+) T {
+    return norm(T, neighbor_distance.add(skewness_distance)) / norm(T, owner_neighbor_distance);
+}
+
 fn skewness_distance_intersection(
     comptime T: type,
     face_area: Vec3(T),
@@ -158,6 +167,7 @@ fn skewness_distance_minimum(comptime T: type, face_centroid: Vec3(T), owner_cen
     return face_centroid.sub(owner_centroid.add(rCF.scale(dot(T, face_centroid.sub(owner_centroid), rCF) / dot(T, rCF, rCF))));
 }
 
+// Computes the skewness distance for a face
 fn face_skewness_distance(
     comptime T: type,
     face_area: Vec3(T),
@@ -173,6 +183,7 @@ fn face_skewness_distance(
     };
 }
 
+// Compute the geometric diffusion coefficient for a face
 fn face_geometric_diffusion(
     comptime T: type,
     face_area: Vec3(T),
@@ -345,22 +356,22 @@ fn process_face_coefficients(comptime T: type, mesh: *Mesh(T)) !void {
     try mesh.init_face_scalar_field("interpolation_coefficient");
 
     const face_areas = try mesh.face_vector_field("area");
-    const face_owner_distances = try mesh.face_vector_field("owner_distance");
     const face_neighbor_distances = try mesh.face_vector_field("neighbor_distance");
     const face_owner_neighbor_distances = try mesh.face_vector_field("owner_neighbor_distance");
+    const face_skewness_distances = try mesh.face_vector_field("skewness_distance");
 
     var face_geometric_diffusions = try mesh.face_scalar_field("geometric_diffusion");
     var face_interp_coeffs = try mesh.face_scalar_field("interpolation_coefficient");
 
     for (mesh.faces.?) |face| {
         const fon_dist = face_owner_neighbor_distances[face.id];
-        face_geometric_diffusions[face.id] = face_geometric_diffusion(
+        face_geometric_diffusions[face.id] = face_geometric_diffusion(T, face_areas[face.id], fon_dist, .Orthogonal);
+        face_interp_coeffs[face.id] = face_interpolation_coefficient(
             T,
-            face_areas[face.id],
-            fon_dist,
-            .Orthogonal,
+            face_neighbor_distances[face.id],
+            face_skewness_distances[face.id],
+            face_owner_neighbor_distances[face.id],
         );
-        face_interp_coeffs[face.id] = dot(T, face_owner_distances[face.id], fon_dist) / (dot(T, face_owner_distances[face.id], fon_dist) + dot(T, face_neighbor_distances[face.id], fon_dist));
     }
 }
 
