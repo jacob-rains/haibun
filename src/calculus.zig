@@ -116,15 +116,23 @@ test "test_green_gauss_gradient" {
     try geometry.process_mesh_geometry(dtype, &mesh);
     // Initialize testing scalar field
     try mesh.init_face_scalar_field("phi");
-    // Get reference to the scalar field
-    var phi = try mesh.face_scalar_field("phi");
-    // Get reference to face centroid field
+    try mesh.init_elem_scalar_field("phi");
+    // Get reference to the scalar fields
+    var face_phi = try mesh.face_scalar_field("phi");
+    var elem_phi = try mesh.elem_scalar_field("phi");
+    // Get reference to centroid fields
     const face_centroids = try mesh.face_vector_field("centroid");
+    const elem_centroids = try mesh.elem_vector_field("centroid");
     // Loop over all faces
     for (mesh.faces.?) |face| {
         const centroid = face_centroids[face.id];
         // Compute phi(x, y) at the face centroids
-        phi[face.id] = centroid.x * centroid.x + centroid.y * centroid.y + centroid.x * centroid.x * centroid.y * centroid.y;
+        face_phi[face.id] = centroid.x * centroid.x + centroid.y * centroid.y + centroid.x * centroid.x * centroid.y * centroid.y;
+    }
+    for (mesh.elements.?) |elem| {
+        const centroid = elem_centroids[elem.id];
+        // Compute phi(x, y) at the element centroids
+        elem_phi[elem.id] = centroid.x * centroid.x + centroid.y * centroid.y + centroid.x * centroid.x * centroid.y * centroid.y;
     }
     // Compute green-gauss gradients of elements
     try compute_element_gradients(dtype, &mesh, "phi");
