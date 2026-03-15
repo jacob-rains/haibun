@@ -22,8 +22,8 @@ pub const Face = struct {
 // }
 
 test "test_init_face" {
-    var nodes = try std.testing.allocator.alloc(usize, 4);
-    defer std.testing.allocator.free(nodes);
+    var nodes = try testing.allocator.alloc(usize, 4);
+    defer testing.allocator.free(nodes);
     for (0..nodes.len) |i| {
         nodes[i] = i;
     }

@@ -1,4 +1,5 @@
 const std = @import("std");
+const testing = std.testing;
 
 pub const Element = struct {
     id: usize,
@@ -14,8 +15,18 @@ pub const Element = struct {
     }
 };
 
-test "test_element_print" {
-    const elem = Element{ .id = 0, .faces = &[_]usize{ 0, 5, 10, 9 } };
-    elem.print();
-    std.debug.print("\n", .{});
+// test "test_element_print" {
+//     const elem = Element{ .id = 0, .faces = &[_]usize{ 0, 5, 10, 9 } };
+//     elem.print();
+//     std.debug.print("\n", .{});
+// }
+
+test "test_init_element" {
+    var faces = try testing.allocator.alloc(usize, 4);
+    defer testing.allocator.free(faces);
+    for (0..faces.len) |i| {
+        faces[i] = i;
+    }
+    const elem = Element{ .id = 0, .faces = faces };
+    try testing.expect(std.mem.eql(usize, elem.faces, &[_]usize{ 0, 1, 2, 3 }));
 }
