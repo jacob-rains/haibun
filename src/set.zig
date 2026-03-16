@@ -36,6 +36,16 @@ pub fn Set(comptime T: type) type {
         }
         // TODO: See if you need to add iterators
         // TODO: Equality method
+        pub fn is_subset_of(self: Self, other: Set(T)) bool {
+            var it = self.map.keyIterator();
+            return while (it.next()) |key| {
+                if (!other.contains(key.*)) break false;
+            } else true;
+        }
+        
+        pub fn equals(self: Self, other: Set(T)) bool {
+           return self.is_subset_of(other) and other.is_subset_of(self);
+        }
     };
 }
 
@@ -55,6 +65,7 @@ test "test_set" {
     try testing.expect(!test_set.contains(11));
     // Test size()
     try testing.expect(test_set.size() == 2);
+    try testing.expect(test_set.equals(test_set));
     // Test remove()
     // remove() returns true if item existed, false otherwise
     try testing.expect(test_set.remove(10));
