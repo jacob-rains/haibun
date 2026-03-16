@@ -4,8 +4,8 @@ const test_allocator = testing.allocator;
 const Allocator = std.mem.Allocator;
 
 const Vec3 = @import("vector3.zig").Vector3;
-const Face = @import("face.zig").Face;
-const Element = @import("element.zig").Element;
+const Face = @import("mesh.zig").Face;
+const Element = @import("mesh.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
 /// Plots a given face as a 3D polygon in gnuplot format and saves to given file

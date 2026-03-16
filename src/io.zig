@@ -10,8 +10,8 @@ const Allocator = std.mem.Allocator;
 const vector3 = @import("vector3.zig");
 
 const Vec3 = vector3.Vector3;
-const Face = @import("face.zig").Face;
-const Element = @import("element.zig").Element;
+const Face = @import("mesh.zig").Face;
+const Element = @import("mesh.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
 pub fn read_polymesh(mesh_dir: []const u8, allocator: Allocator, comptime T: type) Mesh(T) {
@@ -22,9 +22,9 @@ pub fn read_polymesh(mesh_dir: []const u8, allocator: Allocator, comptime T: typ
 
 test "test_read_polymesh" {
     const dtype = f64;
-    std.debug.print("\n", .{});
     const mesh = read_polymesh("tmp", testing.allocator, dtype);
-    mesh.print();
+    _ = mesh;
+    // mesh.print();
 }
 
 test "test_regex" {

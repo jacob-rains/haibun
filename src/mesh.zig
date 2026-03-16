@@ -6,10 +6,36 @@ const StringHashMap = std.StringHashMap;
 const ArrayList = std.ArrayList;
 
 const Vec3 = @import("vector3.zig").Vector3;
-const Face = @import("face.zig").Face;
-const Element = @import("element.zig").Element;
 
 const AccessError = error{FieldNotFound};
+
+pub const Face = struct {
+    id: usize,
+    nodes: []const usize,
+
+    /// Print string representation of self to debug
+    pub fn print(self: Face) void {
+        std.debug.print("Face {}: [", .{self.id});
+        for (0..self.nodes.len - 1) |i_node| {
+            std.debug.print("{}, ", .{self.nodes[i_node]});
+        }
+        std.debug.print("{}]", .{self.nodes[self.nodes.len - 1]});
+    }
+};
+
+pub const Element = struct {
+    id: usize,
+    faces: []const usize,
+
+    /// Print string representation of self to debug
+    pub fn print(self: Element) void {
+        std.debug.print("Element {}: [", .{self.id});
+        for (0..self.faces.len - 1) |i_face| {
+            std.debug.print("{}, ", .{self.faces[i_face]});
+        }
+        std.debug.print("{}]", .{self.faces[self.faces.len - 1]});
+    }
+};
 
 pub fn Mesh(comptime T: type) type {
     return struct {
@@ -347,6 +373,18 @@ pub fn Mesh(comptime T: type) type {
     };
 }
 
+// test "test_face_print" {
+//     var face = Face{ .id = 0, .nodes = &[_]usize{ 0, 3, 2, 5 } };
+//     face.print();
+//     std.debug.print("\n", .{});
+// }
+//
+// test "test_element_print" {
+//     const elem = Element{ .id = 0, .faces = &[_]usize{ 0, 5, 10, 9 } };
+//     elem.print();
+//     std.debug.print("\n", .{});
+// }
+//
 // test "test_mesh_print" {
 //     const dtype = f64;
 //     std.debug.print("\n", .{});
@@ -379,6 +417,26 @@ pub fn Mesh(comptime T: type) type {
 //
 //     mesh.print();
 // }
+
+test "test_init_face" {
+    var nodes = try testing.allocator.alloc(usize, 4);
+    defer testing.allocator.free(nodes);
+    for (0..nodes.len) |i| {
+        nodes[i] = i;
+    }
+    const face = Face{ .id = 0, .nodes = nodes };
+    try testing.expect(std.mem.eql(usize, face.nodes, &[_]usize{ 0, 1, 2, 3 }));
+}
+
+test "test_element_init" {
+    var faces = try testing.allocator.alloc(usize, 4);
+    defer testing.allocator.free(faces);
+    for (0..faces.len) |i| {
+        faces[i] = i;
+    }
+    const elem = Element{ .id = 0, .faces = faces };
+    try testing.expect(std.mem.eql(usize, elem.faces, &[_]usize{ 0, 1, 2, 3 }));
+}
 
 test "test_mesh_init" {
     const dtype = f64;

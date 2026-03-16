@@ -5,8 +5,8 @@ const geometry = @import("geometry.zig");
 const vector3 = @import("vector3.zig");
 
 const Vec3 = vector3.Vector3;
-const Face = @import("face.zig").Face;
-const Element = @import("element.zig").Element;
+const Face = @import("mesh.zig").Face;
+const Element = @import("mesh.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
 /// Computes the green-gauss gradient of a field for a single element
