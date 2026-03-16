@@ -12,7 +12,7 @@ const Mesh = @import("mesh.zig").Mesh;
 
 pub fn read_polymesh(mesh_dir: []const u8, allocator: Allocator, comptime T: type) Mesh(T) {
     const mesh = Mesh(T).init(allocator);
-    std.debug.print("Mesh_dir: {s}\n", .{mesh_dir});
+    _ = mesh_dir;
     return mesh;
 }
 
