@@ -18,19 +18,34 @@ pub fn read_json(mesh_filename: []const u8, allocator: Allocator, comptime T: ty
         owners: []usize,
         neighbors: []usize,
     };
-    var file = try std.fs.cwd().openFile(mesh_filename, .{ .mode = .read_only });
-    defer file.close();
-
-    var read_buffer: [8 * 1024]u8 = undefined;
-    var file_reader = file.reader(&read_buffer);
-
-    const json_text = try file_reader.interface.readAlloc(allocator, MAX_JSON_SIZE);
+    const json_text = try std.fs.cwd().readFileAlloc(allocator, mesh_filename, std.math.maxInt(usize));
     defer allocator.free(json_text);
 
     const parsed = try std.json.parseFromSlice(JSONMesh, allocator, json_text, .{});
-    std.debug.print("Parsed Data: {}\n", .{parsed});
+    defer parsed.deinit();
+    const json_mesh: JSONMesh = parsed.value;
+    const num_elements: usize = std.mem.max(usize, json_mesh.owners) + 1;
 
-    const mesh = Mesh(T).init(allocator);
+    var mesh = Mesh(T).init(allocator);
+    try mesh.init_nodes(json_mesh.points.len);
+    try mesh.init_faces(json_mesh.faces.len);
+    try mesh.init_elements(num_elements);
+    try mesh.init_owners(json_mesh.owners.len);
+    try mesh.init_neighbors(json_mesh.neighbors.len);
+
+    for (0.., mesh.nodes.?) |i, *node| {
+        node.x = json_mesh.points[i][0];
+        node.y = json_mesh.points[i][1];
+        node.z = json_mesh.points[i][2];
+    }
+    for (0.., mesh.faces.?) |i, *face| {
+        face.id = i;
+        face.nodes = json_mesh.faces[i];
+    }
+
+    try mesh.set_owners(json_mesh.owners);
+    try mesh.set_neighbors(json_mesh.neighbors);
+
     return mesh;
 }
 
@@ -49,7 +64,8 @@ test "test_read_polymesh" {
 
 test "test_read_json" {
     const dtype = f64;
-    const mesh = try read_json("src/test-inputs/nonorthogonal.json", testing.allocator, dtype);
+    var mesh = try read_json("src/test-inputs/nonorthogonal.json", testing.allocator, dtype);
+    defer mesh.deinit();
     mesh.print();
 }
 
