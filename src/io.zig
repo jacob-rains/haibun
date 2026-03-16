@@ -1,10 +1,6 @@
 const std = @import("std");
 const testing = std.testing;
 
-const c = @cImport({
-    @cInclude("regex.h");
-});
-
 const Allocator = std.mem.Allocator;
 
 const vector3 = @import("vector3.zig");
@@ -25,11 +21,6 @@ test "test_read_polymesh" {
     const mesh = read_polymesh("tmp", testing.allocator, dtype);
     _ = mesh;
     // mesh.print();
-}
-
-test "test_regex" {
-    const reg = c.u_int32_t;
-    std.debug.print("\ntest_regex:\n{}\n", .{reg});
 }
 
 // /*--------------------------------*- C++ -*----------------------------------*\
