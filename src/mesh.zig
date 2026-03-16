@@ -14,7 +14,7 @@ pub const Face = struct {
     nodes: []const usize,
 
     /// Print string representation of self to debug
-    pub fn print(self: Face) void {
+    pub fn print(self: @This()) void {
         std.debug.print("Face {}: [", .{self.id});
         for (0..self.nodes.len - 1) |i_node| {
             std.debug.print("{}, ", .{self.nodes[i_node]});
@@ -28,7 +28,7 @@ pub const Element = struct {
     faces: []const usize,
 
     /// Print string representation of self to debug
-    pub fn print(self: Element) void {
+    pub fn print(self: @This()) void {
         std.debug.print("Element {}: [", .{self.id});
         for (0..self.faces.len - 1) |i_face| {
             std.debug.print("{}, ", .{self.faces[i_face]});
@@ -70,7 +70,7 @@ pub fn Mesh(comptime T: type) type {
             };
         }
 
-        pub fn deinit(self: *Mesh(T)) void {
+        pub fn deinit(self: *Self) void {
             if (self.allocator) |alloc| {
                 if (self.nodes) |mem| alloc.free(mem);
                 if (self.faces) |mem| alloc.free(mem);
@@ -109,33 +109,33 @@ pub fn Mesh(comptime T: type) type {
         }
 
         /// Allocate node array
-        pub fn init_nodes(self: *Mesh(T), num_nodes: usize) !void {
+        pub fn init_nodes(self: *Self, num_nodes: usize) !void {
             self.nodes = try self.allocator.?.alloc(Vec3(T), num_nodes);
         }
 
         /// Allocate face array
-        pub fn init_faces(self: *Mesh(T), num_faces: usize) !void {
+        pub fn init_faces(self: *Self, num_faces: usize) !void {
             self.faces = try self.allocator.?.alloc(Face, num_faces);
         }
 
         /// Allocate element array
-        pub fn init_elements(self: *Mesh(T), num_elements: usize) !void {
+        pub fn init_elements(self: *Self, num_elements: usize) !void {
             self.elements = try self.allocator.?.alloc(Element, num_elements);
         }
 
         /// Allocate owner array
-        pub fn init_owners(self: *Mesh(T), num_owners: usize) !void {
+        pub fn init_owners(self: *Self, num_owners: usize) !void {
             self.owners = try self.allocator.?.alloc(usize, num_owners);
         }
 
         /// Allocate neighbor array
-        pub fn init_neighbors(self: *Mesh(T), num_neighbors: usize) !void {
+        pub fn init_neighbors(self: *Self, num_neighbors: usize) !void {
             self.neighbors = try self.allocator.?.alloc(usize, num_neighbors);
         }
 
         /// Set stored nodes equal to input nodes
         /// Initializes node array if not already initialized
-        pub fn set_nodes(self: *Mesh(T), nodes: []const Vec3(T)) !void {
+        pub fn set_nodes(self: *Self, nodes: []const Vec3(T)) !void {
             if (self.nodes) |*arr| {
                 @memcpy(arr.*, nodes);
             } else {
@@ -146,7 +146,7 @@ pub fn Mesh(comptime T: type) type {
 
         /// Set stored faces equal to input faces
         /// Initializes face array if not already initialized
-        pub fn set_faces(self: *Mesh(T), faces: []const Face) !void {
+        pub fn set_faces(self: *Self, faces: []const Face) !void {
             if (self.faces) |*arr| {
                 @memcpy(arr.*, faces);
             } else {
@@ -157,7 +157,7 @@ pub fn Mesh(comptime T: type) type {
 
         /// Set stored elements equal to input elements
         /// Initializes face array if not already initialized
-        pub fn set_elements(self: *Mesh(T), elements: []const Element) !void {
+        pub fn set_elements(self: *Self, elements: []const Element) !void {
             if (self.elements) |*arr| {
                 @memcpy(arr.*, elements);
             } else {
@@ -167,7 +167,7 @@ pub fn Mesh(comptime T: type) type {
         }
 
         /// Set stored owners equal to input owners
-        pub fn set_owners(self: *Mesh(T), owners: []const usize) !void {
+        pub fn set_owners(self: *Self, owners: []const usize) !void {
             if (self.owners) |*arr| {
                 @memcpy(arr.*, owners);
             } else {
@@ -177,7 +177,7 @@ pub fn Mesh(comptime T: type) type {
         }
 
         /// Set stored neighbors equal to input neighbors
-        pub fn set_neighbors(self: *Mesh(T), neighbors: []const usize) !void {
+        pub fn set_neighbors(self: *Self, neighbors: []const usize) !void {
             if (self.neighbors) |*arr| {
                 @memcpy(arr.*, neighbors);
             } else {
@@ -187,7 +187,7 @@ pub fn Mesh(comptime T: type) type {
         }
 
         /// Allocates storage for a new face scalar field on the heap
-        pub fn init_face_scalar_field(self: *Mesh(T), field_name: []const u8) !void {
+        pub fn init_face_scalar_field(self: *Self, field_name: []const u8) !void {
             if (!self.face_scalar_fields.?.contains(field_name)) {
                 try self.face_scalar_fields.?.put(
                     field_name,
@@ -197,7 +197,7 @@ pub fn Mesh(comptime T: type) type {
         }
 
         /// Allocates storage for a new face vector field on the heap
-        pub fn init_face_vector_field(self: *Mesh(T), field_name: []const u8) !void {
+        pub fn init_face_vector_field(self: *Self, field_name: []const u8) !void {
             if (!self.face_vector_fields.?.contains(field_name)) {
                 try self.face_vector_fields.?.put(
                     field_name,
@@ -207,7 +207,7 @@ pub fn Mesh(comptime T: type) type {
         }
 
         /// Allocates storage for a new element scalar field on the heap
-        pub fn init_elem_scalar_field(self: *Mesh(T), field_name: []const u8) !void {
+        pub fn init_elem_scalar_field(self: *Self, field_name: []const u8) !void {
             if (!self.elem_scalar_fields.?.contains(field_name)) {
                 try self.elem_scalar_fields.?.put(
                     field_name,
@@ -217,7 +217,7 @@ pub fn Mesh(comptime T: type) type {
         }
 
         /// Allocates storage for a new element vector field on the heap
-        pub fn init_elem_vector_field(self: *Mesh(T), field_name: []const u8) !void {
+        pub fn init_elem_vector_field(self: *Self, field_name: []const u8) !void {
             if (!self.elem_vector_fields.?.contains(field_name)) {
                 try self.elem_vector_fields.?.put(
                     field_name,
@@ -227,7 +227,7 @@ pub fn Mesh(comptime T: type) type {
         }
 
         /// Allocates a field key to be managed by the mesh using a formatted string
-        pub fn init_field_key(self: *Mesh(T), comptime field_fmt: []const u8, fmt_args: anytype) ![]u8 {
+        pub fn init_field_key(self: *Self, comptime field_fmt: []const u8, fmt_args: anytype) ![]u8 {
             const formatted_field = try std.fmt.allocPrint(self.allocator.?, field_fmt, fmt_args);
             const key_index = try self.field_key_index(formatted_field);
             if (key_index == self.field_keys.?.items.len) {
@@ -239,7 +239,7 @@ pub fn Mesh(comptime T: type) type {
 
         /// Returns the index of the given field key in the field key array.
         /// Returns size of field_keys if not present.
-        pub fn field_key_index(self: *Mesh(T), field_key: []u8) !usize {
+        pub fn field_key_index(self: *Self, field_key: []u8) !usize {
             for (0.., self.field_keys.?.items) |ind, key| {
                 if (std.mem.eql(u8, key, field_key)) return ind;
             }
@@ -247,81 +247,81 @@ pub fn Mesh(comptime T: type) type {
         }
 
         /// Access requested face scalar field array
-        pub fn face_scalar_field(self: *Mesh(T), field: []const u8) AccessError![]T {
+        pub fn face_scalar_field(self: *Self, field: []const u8) AccessError![]T {
             const scalar_field = self.face_scalar_fields.?.get(field);
             if (scalar_field) |arr| return arr else return AccessError.FieldNotFound;
         }
-        pub fn face_scalar_field_const(self: Mesh(T), field: []const u8) AccessError![]T {
+        pub fn face_scalar_field_const(self: Self, field: []const u8) AccessError![]T {
             const scalar_field = self.face_scalar_fields.?.get(field);
             if (scalar_field) |arr| return arr else return AccessError.FieldNotFound;
         }
 
         /// Access requested face vector field array
-        pub fn face_vector_field(self: *Mesh(T), field: []const u8) AccessError![]Vec3(T) {
+        pub fn face_vector_field(self: *Self, field: []const u8) AccessError![]Vec3(T) {
             const vector_field = self.face_vector_fields.?.get(field);
             if (vector_field) |arr| return arr else return AccessError.FieldNotFound;
         }
-        pub fn face_vector_field_const(self: Mesh(T), field: []const u8) AccessError![]Vec3(T) {
+        pub fn face_vector_field_const(self: Self, field: []const u8) AccessError![]Vec3(T) {
             const vector_field = self.face_vector_fields.?.get(field);
             if (vector_field) |arr| return arr else return AccessError.FieldNotFound;
         }
 
         /// Access requested element scalar field array
-        pub fn elem_scalar_field(self: *Mesh(T), field: []const u8) ![]T {
+        pub fn elem_scalar_field(self: *Self, field: []const u8) ![]T {
             const scalar_field = self.elem_scalar_fields.?.get(field);
             if (scalar_field) |arr| return arr else return AccessError.FieldNotFound;
         }
-        pub fn elem_scalar_field_const(self: Mesh(T), field: []const u8) ![]T {
+        pub fn elem_scalar_field_const(self: Self, field: []const u8) ![]T {
             const scalar_field = self.elem_scalar_fields.?.get(field);
             if (scalar_field) |arr| return arr else return AccessError.FieldNotFound;
         }
 
         /// Access requested element vector field array
-        pub fn elem_vector_field(self: *Mesh(T), field: []const u8) ![]Vec3(T) {
+        pub fn elem_vector_field(self: *Self, field: []const u8) ![]Vec3(T) {
             const vector_field = self.elem_vector_fields.?.get(field);
             if (vector_field) |arr| return arr else return AccessError.FieldNotFound;
         }
-        pub fn elem_vector_field_const(self: Mesh(T), field: []const u8) ![]Vec3(T) {
+        pub fn elem_vector_field_const(self: Self, field: []const u8) ![]Vec3(T) {
             const vector_field = self.elem_vector_fields.?.get(field);
             if (vector_field) |arr| return arr else return AccessError.FieldNotFound;
         }
 
         /// Print all nodes stored in mesh
-        pub fn print_nodes(self: Mesh(T)) void {
+        pub fn print_nodes(self: Self) void {
             std.debug.print("Nodes: [\n", .{});
             for (self.nodes.?) |node| std.debug.print("\t{},\n", .{node});
             std.debug.print("]\n", .{});
         }
 
         /// Print all faces stored in mesh
-        pub fn print_faces(self: Mesh(T)) void {
+        pub fn print_faces(self: Self) void {
             std.debug.print("Faces: [\n", .{});
             for (self.faces.?) |face| std.debug.print("\t{},\n", .{face});
             std.debug.print("]\n", .{});
         }
 
         /// Print all elements stored in mesh
-        pub fn print_elements(self: Mesh(T)) void {
+        pub fn print_elements(self: Self) void {
             std.debug.print("Elements: [\n", .{});
             for (self.elements.?) |elem| std.debug.print("\t{},\n", .{elem});
             std.debug.print("]\n", .{});
         }
 
         /// Print all owner ids stored in mesh
-        pub fn print_owners(self: Mesh(T)) void {
+        pub fn print_owners(self: Self) void {
             std.debug.print("Owners: [\n", .{});
             for (self.owners.?) |owner_id| std.debug.print("\t{},\n", .{owner_id});
             std.debug.print("]\n", .{});
         }
 
         /// Print all neighbor ids stored in mesh
-        pub fn print_neighbors(self: Mesh(T)) void {
+        pub fn print_neighbors(self: Self) void {
             std.debug.print("Neighbors: [\n", .{});
             for (self.neighbors.?) |neighbor_id| std.debug.print("\t{},\n", .{neighbor_id});
             std.debug.print("]\n", .{});
         }
 
-        pub fn print_face_scalar_fields(self: Mesh(T)) void {
+        pub fn print_face_scalar_fields(self: Self) void {
             std.debug.print("Face scalar fields: [\n", .{});
             if (self.face_scalar_fields) |field| {
                 var it = field.keyIterator();
@@ -330,7 +330,7 @@ pub fn Mesh(comptime T: type) type {
             std.debug.print("]\n", .{});
         }
 
-        pub fn print_face_vector_fields(self: Mesh(T)) void {
+        pub fn print_face_vector_fields(self: Self) void {
             std.debug.print("Face vector fields: [\n", .{});
             if (self.face_vector_fields) |field| {
                 var it = field.keyIterator();
@@ -339,7 +339,7 @@ pub fn Mesh(comptime T: type) type {
             std.debug.print("]\n", .{});
         }
 
-        pub fn print_elem_scalar_fields(self: Mesh(T)) void {
+        pub fn print_elem_scalar_fields(self: Self) void {
             std.debug.print("Element scalar fields: [\n", .{});
             if (self.elem_scalar_fields) |field| {
                 var it = field.keyIterator();
@@ -348,7 +348,7 @@ pub fn Mesh(comptime T: type) type {
             std.debug.print("]\n", .{});
         }
 
-        pub fn print_elem_vector_fields(self: Mesh(T)) void {
+        pub fn print_elem_vector_fields(self: Self) void {
             std.debug.print("Element vector fields: [\n", .{});
             if (self.elem_vector_fields) |field| {
                 var it = field.keyIterator();
@@ -358,7 +358,7 @@ pub fn Mesh(comptime T: type) type {
         }
 
         /// Print data stored in mesh
-        pub fn print(self: Mesh(T)) void {
+        pub fn print(self: Self) void {
             std.debug.print("Mesh: \n", .{});
             if (self.nodes) |_| self.print_nodes();
             if (self.faces) |_| self.print_faces();
