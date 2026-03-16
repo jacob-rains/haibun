@@ -3,7 +3,8 @@
 //! is to delete this file and start with root.zig instead.
 const std = @import("std");
 /// This imports the separate module containing `root.zig`. Take a look in `build.zig` for details.
-const lib = @import("ZFVM_lib");
+const zfvm = @import("ZFVM");
+const Mesh = zfvm.mesh.Mesh;
 
 pub fn main() !void {
     std.debug.print("Hello, world!\n", .{});
