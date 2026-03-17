@@ -1,5 +1,3 @@
-#!/usr/bin/env python
-
 import re
 
 def polymesh_2_json(polymesh_dir: str) -> None:
