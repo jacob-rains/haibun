@@ -49,6 +49,16 @@ pub fn Set(comptime T: type) type {
         pub fn equals(self: Self, other: Set(T)) bool {
             return self.is_subset_of(other) and other.is_subset_of(self);
         }
+
+        pub fn print(self: Self) void {
+            std.debug.print("{{\n", .{});
+            var it = self.map.keyIterator();
+            var i: usize = 0;
+            while (it.next()) |key| : (i += 1) {
+                std.debug.print("{}{s}\n", .{key.*, if (i < self.size()) "," else ""});
+            }
+            std.debug.print("}}", .{});
+        }
     };
 }
 
