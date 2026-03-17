@@ -12,7 +12,6 @@ const Face = @import("mesh.zig").Face;
 const Element = @import("mesh.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 const Set = @import("set.zig").Set;
-const MAX_JSON_SIZE: usize = 5 * 1024 * 1024 * 1024;
 
 pub fn read_json(mesh_filename: []const u8, allocator: Allocator, comptime T: type) !Mesh(T) {
     // Structure of JSON file
