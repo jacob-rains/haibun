@@ -2,6 +2,7 @@ const std = @import("std");
 const testing = std.testing;
 
 const Allocator = std.mem.Allocator;
+const ArrayList = std.ArrayList;
 
 const vector3 = @import("vector3.zig");
 
@@ -25,6 +26,7 @@ pub fn read_json(mesh_filename: []const u8, allocator: Allocator, comptime T: ty
     defer parsed.deinit();
     const json_mesh: JSONMesh = parsed.value;
     const num_elements: usize = std.mem.max(usize, json_mesh.owners) + 1;
+    var elements = try allocator.alloc(ArrayList(usize), num_elements);
 
     var mesh = Mesh(T).init(allocator);
     try mesh.init_nodes(json_mesh.points.len);
@@ -33,14 +35,22 @@ pub fn read_json(mesh_filename: []const u8, allocator: Allocator, comptime T: ty
     try mesh.init_owners(json_mesh.owners.len);
     try mesh.init_neighbors(json_mesh.neighbors.len);
 
+    mesh.faces_managed = true;
+    mesh.elems_managed = true;
+
     for (0.., mesh.nodes.?) |i, *node| {
         node.x = json_mesh.points[i][0];
         node.y = json_mesh.points[i][1];
         node.z = json_mesh.points[i][2];
     }
     for (0.., mesh.faces.?) |i, *face| {
+        const nodes_i = try allocator.alloc(usize, json_mesh.faces[i].len);
+        @memcpy(nodes_i, json_mesh.faces[i]);
         face.id = i;
-        face.nodes = json_mesh.faces[i];
+        face.nodes = nodes_i;
+
+        const owner_i = json_mesh.owners[face.id];
+        mesh.elements.?
     }
 
     try mesh.set_owners(json_mesh.owners);

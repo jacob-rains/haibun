@@ -13,8 +13,14 @@ pub const Face = struct {
     id: usize,
     nodes: []const usize,
 
+    const Self = @This();
+
+    pub fn deinit(self: *Self, allocator: Allocator) void {
+        allocator.free(self.nodes);
+    }
+
     /// Print string representation of self to debug
-    pub fn print(self: @This()) void {
+    pub fn print(self: Self) void {
         std.debug.print("Face {}: [", .{self.id});
         for (0..self.nodes.len - 1) |i_node| {
             std.debug.print("{}, ", .{self.nodes[i_node]});
@@ -27,8 +33,14 @@ pub const Element = struct {
     id: usize,
     faces: []const usize,
 
+    const Self = @This();
+
+    pub fn deinit(self: *Self, allocator: Allocator) void {
+        allocator.free(self.faces);
+    }
+
     /// Print string representation of self to debug
-    pub fn print(self: @This()) void {
+    pub fn print(self: Self) void {
         std.debug.print("Element {}: [", .{self.id});
         for (0..self.faces.len - 1) |i_face| {
             std.debug.print("{}, ", .{self.faces[i_face]});
@@ -53,6 +65,10 @@ pub fn Mesh(comptime T: type) type {
         owners: ?[]usize = null,
         neighbors: ?[]usize = null,
 
+        // Flags for deinitializing self-managed fields
+        faces_managed: bool = false,
+        elems_managed: bool = false,
+
         // Field arrays, can be self-managed or unmanaged
         face_scalar_fields: ?StringHashMap([]T) = null,
         face_vector_fields: ?StringHashMap([]Vec3(T)) = null,
@@ -73,7 +89,9 @@ pub fn Mesh(comptime T: type) type {
         pub fn deinit(self: *Self) void {
             if (self.allocator) |alloc| {
                 if (self.nodes) |mem| alloc.free(mem);
+                if (self.faces_managed) for (self.faces.?) |*face| face.deinit(self.allocator.?);
                 if (self.faces) |mem| alloc.free(mem);
+                if (self.elems_managed) for (self.elements.?) |*elem| elem.deinit(self.allocator.?);
                 if (self.elements) |mem| alloc.free(mem);
                 if (self.owners) |mem| alloc.free(mem);
                 if (self.neighbors) |mem| alloc.free(mem);
