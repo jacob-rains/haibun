@@ -54,44 +54,44 @@ pub fn read_json(mesh_filename: []const u8, allocator: Allocator, comptime T: ty
     mesh.elems_managed = true;
 
     // Assign nodes
-    for (0.., mesh.nodes.?) |i, *node| {
-        node.x = json_mesh.points[i][0];
-        node.y = json_mesh.points[i][1];
-        node.z = json_mesh.points[i][2];
+    for (0.., mesh.nodes.?) |i_node, *node| {
+        node.x = json_mesh.points[i_node][0];
+        node.y = json_mesh.points[i_node][1];
+        node.z = json_mesh.points[i_node][2];
     }
     // Assign faces and populate temporary element array
-    for (0.., mesh.faces.?) |i, *face| {
+    for (0.., mesh.faces.?) |i_face, *face| {
         // Initialize node list for current face
-        const nodes_i = try allocator.alloc(usize, json_mesh.faces[i].len);
+        const nodes_i = try allocator.alloc(usize, json_mesh.faces[i_face].len);
         // Copy json data to node list
-        @memcpy(nodes_i, json_mesh.faces[i]);
+        @memcpy(nodes_i, json_mesh.faces[i_face]);
         // Copy data to mesh
         face.* = .{
-            .id = i,
+            .id = i_face,
             .nodes = nodes_i,
         };
 
         // Get owner of current face
-        const owner_i = json_mesh.owners[i];
+        const owner_i = json_mesh.owners[i_face];
         // Add current face to owner element's set of faces
-        try elements[owner_i].append(arena_allocator, i);
+        try elements[owner_i].append(arena_allocator, i_face);
         // If the current face is an internal face...
-        if (i < json_mesh.neighbors.len) {
+        if (i_face < json_mesh.neighbors.len) {
             // Get neighbor of current face
-            const neighbor_i = json_mesh.neighbors[i];
+            const neighbor_i = json_mesh.neighbors[i_face];
             // Add current face to neighbor element's set of faces
-            try elements[neighbor_i].append(arena_allocator, i);
+            try elements[neighbor_i].append(arena_allocator, i_face);
         }
     }
     // Take temporary elements array and save them to the mesh
-    for (0.., mesh.elements.?) |i, *elem| {
+    for (0.., mesh.elements.?) |i_elem, *elem| {
         // Initialize face list for current element
-        const faces_i = try allocator.alloc(usize, elements[i].items.len);
+        const faces_i = try allocator.alloc(usize, elements[i_elem].items.len);
         // Copy json data to face list
-        @memcpy(faces_i, elements[i].items);
+        @memcpy(faces_i, elements[i_elem].items);
         // Copy data to mesh
         elem.* = .{
-            .id = i,
+            .id = i_elem,
             .faces = faces_i,
         };
     }
