@@ -8,7 +8,7 @@ pub fn Set(comptime T: type) type {
 
         map: std.AutoHashMap(T, void),
 
-        pub fn init(allocator: Allocator) !Self {
+        pub fn init(allocator: Allocator) Self {
             return Self{
                 .map = std.AutoHashMap(T, void).init(allocator),
             };
@@ -56,8 +56,8 @@ test "test_set" {
     const dtype = usize;
 
     // Test init()
-    var test_set_1 = try Set(dtype).init(testing.allocator);
-    var test_set_2 = try Set(dtype).init(testing.allocator);
+    var test_set_1 = Set(dtype).init(testing.allocator);
+    var test_set_2 = Set(dtype).init(testing.allocator);
     // Test deinit()
     defer test_set_1.deinit();
     defer test_set_2.deinit();
