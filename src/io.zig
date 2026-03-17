@@ -1,5 +1,6 @@
 const std = @import("std");
 const testing = std.testing;
+const testing_allocator = testing.allocator;
 
 const Allocator = std.mem.Allocator;
 const ArrayList = std.ArrayList;
@@ -10,24 +11,38 @@ const Vec3 = vector3.Vector3;
 const Face = @import("mesh.zig").Face;
 const Element = @import("mesh.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
+const Set = @import("set.zig").Set;
 const MAX_JSON_SIZE: usize = 5 * 1024 * 1024 * 1024;
 
 pub fn read_json(mesh_filename: []const u8, allocator: Allocator, comptime T: type) !Mesh(T) {
+    // Structure of JSON file
     const JSONMesh = struct {
         points: [][]T,
         faces: [][]usize,
         owners: []usize,
         neighbors: []usize,
     };
-    const json_text = try std.fs.cwd().readFileAlloc(allocator, mesh_filename, std.math.maxInt(usize));
-    defer allocator.free(json_text);
+    // Arena for memory generated purely for this current function
+    var arena = std.heap.ArenaAllocator.init(allocator);
+    defer arena.deinit();
+    const arena_allocator = arena.allocator();
+    // Read file
+    const json_text = try std.fs.cwd().readFileAlloc(arena_allocator, mesh_filename, std.math.maxInt(usize));
 
-    const parsed = try std.json.parseFromSlice(JSONMesh, allocator, json_text, .{});
-    defer parsed.deinit();
+    // Parse the full file as the JSON object
+    const parsed = try std.json.parseFromSlice(JSONMesh, arena_allocator, json_text, .{});
+    // Strip the extra data and get the desired struct
     const json_mesh: JSONMesh = parsed.value;
+    // Compute the number of elements from the owners vector
     const num_elements: usize = std.mem.max(usize, json_mesh.owners) + 1;
-    var elements = try allocator.alloc(ArrayList(usize), num_elements);
+    // Initialize temporary elements list
+    var elements = try arena_allocator.alloc(ArrayList(usize), num_elements);
+    // Initialize each element
+    for (elements) |*elem| {
+        elem.* = .empty;
+    }
 
+    // Initialize mesh
     var mesh = Mesh(T).init(allocator);
     try mesh.init_nodes(json_mesh.points.len);
     try mesh.init_faces(json_mesh.faces.len);
@@ -35,25 +50,56 @@ pub fn read_json(mesh_filename: []const u8, allocator: Allocator, comptime T: ty
     try mesh.init_owners(json_mesh.owners.len);
     try mesh.init_neighbors(json_mesh.neighbors.len);
 
+    // Set flags for memory management
     mesh.faces_managed = true;
     mesh.elems_managed = true;
 
+    // Assign nodes
     for (0.., mesh.nodes.?) |i, *node| {
         node.x = json_mesh.points[i][0];
         node.y = json_mesh.points[i][1];
         node.z = json_mesh.points[i][2];
     }
+    // Assign faces and populate temporary element array
     for (0.., mesh.faces.?) |i, *face| {
+        // Initialize node list for current face
         const nodes_i = try allocator.alloc(usize, json_mesh.faces[i].len);
+        // Copy json data to node list
         @memcpy(nodes_i, json_mesh.faces[i]);
-        face.id = i;
-        face.nodes = nodes_i;
+        // Copy data to mesh
+        face.* = .{
+            .id = i,
+            .nodes = nodes_i,
+        };
 
-        const owner_i = json_mesh.owners[face.id];
-        mesh.elements.?
+        // Get owner of current face
+        const owner_i = json_mesh.owners[i];
+        // Add current face to owner element's set of faces
+        try elements[owner_i].append(arena_allocator, i);
+        // If the current face is an internal face...
+        if (i < json_mesh.neighbors.len) {
+            // Get neighbor of current face
+            const neighbor_i = json_mesh.neighbors[i];
+            // Add current face to neighbor element's set of faces
+            try elements[neighbor_i].append(arena_allocator, i);
+        }
+    }
+    // Take temporary elements array and save them to the mesh
+    for (0.., mesh.elements.?) |i, *elem| {
+        // Initialize face list for current element
+        const faces_i = try allocator.alloc(usize, elements[i].items.len);
+        // Copy json data to face list
+        @memcpy(faces_i, elements[i].items);
+        // Copy data to mesh
+        elem.* = .{
+            .id = i,
+            .faces = faces_i,
+        };
     }
 
+    // Copy owner data to mesh
     try mesh.set_owners(json_mesh.owners);
+    // Copy neighbor data to mesh
     try mesh.set_neighbors(json_mesh.neighbors);
 
     return mesh;
@@ -67,16 +113,97 @@ pub fn read_polymesh(mesh_dir: []const u8, allocator: Allocator, comptime T: typ
 
 test "test_read_polymesh" {
     const dtype = f64;
-    const mesh = read_polymesh("tmp", testing.allocator, dtype);
+    const mesh = read_polymesh("tmp", testing_allocator, dtype);
     _ = mesh;
     // mesh.print();
 }
 
 test "test_read_json" {
     const dtype = f64;
-    var mesh = try read_json("src/test-inputs/nonorthogonal.json", testing.allocator, dtype);
+    var mesh = try read_json("src/test-inputs/nonorthogonal.json", testing_allocator, dtype);
     defer mesh.deinit();
-    mesh.print();
+
+    // Define nodes
+    const n_0 = Vec3(dtype){ .x = 0, .y = 1, .z = 1 };
+    const n_1 = Vec3(dtype){ .x = 0.5, .y = 3, .z = 1 };
+    const n_2 = Vec3(dtype){ .x = 2.5, .y = 4, .z = 1 };
+    const n_3 = Vec3(dtype){ .x = 3.5, .y = 1.5, .z = 1 };
+    const n_4 = Vec3(dtype){ .x = 2, .y = 0, .z = 1 };
+    const n_5 = Vec3(dtype){ .x = 6.75, .y = 5, .z = 1 };
+    const n_6 = Vec3(dtype){ .x = 0, .y = 1, .z = 0 };
+    const n_7 = Vec3(dtype){ .x = 0.5, .y = 3, .z = 0 };
+    const n_8 = Vec3(dtype){ .x = 2.5, .y = 4, .z = 0 };
+    const n_9 = Vec3(dtype){ .x = 3.5, .y = 1.5, .z = 0 };
+    const n_10 = Vec3(dtype){ .x = 2, .y = 0, .z = 0 };
+    const n_11 = Vec3(dtype){ .x = 6.75, .y = 5, .z = 0 };
+
+    // Define faces
+    // 4(2 3 9 8)
+    const f_0 = Face{ .id = 0, .nodes = &[_]usize{ 2, 3, 9, 8 } };
+    // 5(0 4 3 2 1)
+    const f_1 = Face{ .id = 1, .nodes = &[_]usize{ 0, 4, 3, 2, 1 } };
+    // 3(2 3 5)
+    const f_2 = Face{ .id = 2, .nodes = &[_]usize{ 2, 3, 5 } };
+    // 4(0 1 7 6)
+    const f_3 = Face{ .id = 3, .nodes = &[_]usize{ 0, 1, 7, 6 } };
+    // 4(1 2 8 7)
+    const f_4 = Face{ .id = 4, .nodes = &[_]usize{ 1, 2, 8, 7 } };
+    // 4(3 4 10 9)
+    const f_5 = Face{ .id = 5, .nodes = &[_]usize{ 3, 4, 10, 9 } };
+    // 4(4 0 6 10)
+    const f_6 = Face{ .id = 6, .nodes = &[_]usize{ 4, 0, 6, 10 } };
+    // 4(5 3 9 11)
+    const f_7 = Face{ .id = 7, .nodes = &[_]usize{ 5, 3, 9, 11 } };
+    // 4(2 5 11 8)
+    const f_8 = Face{ .id = 8, .nodes = &[_]usize{ 2, 5, 11, 8 } };
+    // 5(6 7 8 9 10)
+    const f_9 = Face{ .id = 9, .nodes = &[_]usize{ 6, 7, 8, 9, 10 } };
+    // 3(11 9 8)
+    const f_10 = Face{ .id = 10, .nodes = &[_]usize{ 11, 9, 8 } };
+
+    // Define elements
+    const e_0 = Element{ .id = 0, .faces = &[_]usize{ 0, 1, 3, 4, 5, 6, 9 } };
+    const e_1 = Element{ .id = 1, .faces = &[_]usize{ 0, 2, 7, 8, 10 } };
+
+    var true_mesh = Mesh(dtype).init(testing_allocator);
+    defer true_mesh.deinit();
+    try true_mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7, n_8, n_9, n_10, n_11 });
+    try true_mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8, f_9, f_10 });
+    try true_mesh.set_elements(&[_]Element{ e_0, e_1 });
+    try true_mesh.set_owners(&[_]usize{ 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1 });
+    try true_mesh.set_neighbors(&[_]usize{1});
+
+    try testing.expectEqual(mesh.nodes.?.len, true_mesh.nodes.?.len);
+    try testing.expectEqual(mesh.faces.?.len, true_mesh.faces.?.len);
+    try testing.expectEqual(mesh.elements.?.len, true_mesh.elements.?.len);
+    try testing.expectEqual(mesh.owners.?.len, true_mesh.owners.?.len);
+    try testing.expectEqual(mesh.neighbors.?.len, true_mesh.neighbors.?.len);
+
+    for (0.., mesh.nodes.?) |i, node| {
+        try testing.expect(node.equals(true_mesh.nodes.?[i]));
+    }
+    for (0.., mesh.faces.?) |i, face| {
+        try testing.expectEqual(face.id, true_mesh.faces.?[i].id);
+        try testing.expect(std.mem.eql(usize, face.nodes, true_mesh.faces.?[i].nodes));
+    }
+    for (0.., mesh.elements.?) |i, elem| {
+        try testing.expectEqual(elem.id, true_mesh.elements.?[i].id);
+        var elem_faces = Set(usize).init(testing_allocator);
+        defer elem_faces.deinit();
+        var true_faces = Set(usize).init(testing_allocator);
+        defer true_faces.deinit();
+
+        try elem_faces.insert_slice(elem.faces);
+        try true_faces.insert_slice(true_mesh.elements.?[i].faces);
+
+        try testing.expect(elem_faces.equals(true_faces));
+    }
+    for (0.., mesh.owners.?) |i, owner_id| {
+        try testing.expectEqual(owner_id, true_mesh.owners.?[i]);
+    }
+    for (0.., mesh.neighbors.?) |i, neighbor_id| {
+        try testing.expectEqual(neighbor_id, true_mesh.neighbors.?[i]);
+    }
 }
 
 // /*--------------------------------*- C++ -*----------------------------------*\
