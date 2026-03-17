@@ -26,6 +26,10 @@ pub fn Set(comptime T: type) type {
             try self.map.put(item, {});
         }
 
+        pub fn insert_slice(self: *Self, item_slice: []const T) !void {
+            for (item_slice) |item| try self.insert(item);
+        }
+
         pub fn contains(self: Self, item: T) bool {
             return self.map.contains(item);
         }
@@ -62,8 +66,7 @@ test "test_set" {
     try test_set_1.insert(12);
 
     try test_set_2.insert(10);
-    try test_set_2.insert(12);
-    try test_set_2.insert(14);
+    try test_set_2.insert_slice(&[_]usize{ 12, 14 });
 
     // Test contains()
     try testing.expect(test_set_1.contains(10));
