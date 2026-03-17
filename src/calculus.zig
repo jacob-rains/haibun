@@ -76,7 +76,7 @@ test "test_green_gauss_gradient" {
 
     // Define elements
     const e_0 = Element{ .id = 0, .faces = &[_]usize{ 0, 1, 3, 4, 5, 6, 9 } };
-    const e_1 = Element{ .id = 1, .faces = &[_]usize{ 2, 7, 8, 10 } };
+    const e_1 = Element{ .id = 1, .faces = &[_]usize{ 0, 2, 7, 8, 10 } };
 
     var mesh = Mesh(dtype).init(testing.allocator);
     defer mesh.deinit();
