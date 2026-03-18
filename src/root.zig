@@ -1,4 +1,5 @@
 pub const calculus = @import("calculus.zig");
+pub const field = @import("field.zig");
 pub const geometry = @import("geometry.zig");
 pub const io = @import("io.zig");
 pub const mesh = @import("mesh.zig");
@@ -8,6 +9,7 @@ pub const vector3 = @import("vector3.zig");
 
 test {
     _ = calculus;
+    _ = field;
     _ = geometry;
     _ = io;
     _ = mesh;
