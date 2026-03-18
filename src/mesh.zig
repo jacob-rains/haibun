@@ -6,6 +6,8 @@ const StringHashMap = std.StringHashMap;
 const ArrayList = std.ArrayList;
 
 const Vec3 = @import("vector3.zig").Vector3;
+const ScalarField = @import("field.zig").ScalarField;
+const VectorField = @import("field.zig").VectorField;
 
 const AccessError = error{FieldNotFound};
 
@@ -70,19 +72,19 @@ pub fn Mesh(comptime T: type) type {
         elems_managed: bool = false,
 
         // Field arrays, can be self-managed or unmanaged
-        face_scalar_fields: ?StringHashMap([]T) = null,
-        face_vector_fields: ?StringHashMap([]Vec3(T)) = null,
-        elem_scalar_fields: ?StringHashMap([]T) = null,
-        elem_vector_fields: ?StringHashMap([]Vec3(T)) = null,
+        face_scalar_fields: ?StringHashMap(ScalarField(T)) = null,
+        face_vector_fields: ?StringHashMap(VectorField(T)) = null,
+        elem_scalar_fields: ?StringHashMap(ScalarField(T)) = null,
+        elem_vector_fields: ?StringHashMap(VectorField(T)) = null,
 
         pub fn init(allocator: Allocator) Self {
             return Self{
                 .allocator = allocator,
                 .field_keys = ArrayList([]u8).empty,
-                .face_scalar_fields = StringHashMap([]T).init(allocator),
-                .face_vector_fields = StringHashMap([]Vec3(T)).init(allocator),
-                .elem_scalar_fields = StringHashMap([]T).init(allocator),
-                .elem_vector_fields = StringHashMap([]Vec3(T)).init(allocator),
+                .face_scalar_fields = StringHashMap(ScalarField(T)).init(allocator),
+                .face_vector_fields = StringHashMap(VectorField(T)).init(allocator),
+                .elem_scalar_fields = StringHashMap(ScalarField(T)).init(allocator),
+                .elem_vector_fields = StringHashMap(VectorField(T)).init(allocator),
             };
         }
 
@@ -265,41 +267,41 @@ pub fn Mesh(comptime T: type) type {
         }
 
         /// Access requested face scalar field array
-        pub fn face_scalar_field(self: *Self, field: []const u8) AccessError![]T {
+        pub fn face_scalar_field(self: *Self, field: []const u8) AccessError!ScalarField(T) {
             const scalar_field = self.face_scalar_fields.?.get(field);
             if (scalar_field) |arr| return arr else return AccessError.FieldNotFound;
         }
-        pub fn face_scalar_field_const(self: Self, field: []const u8) AccessError![]T {
+        pub fn face_scalar_field_const(self: Self, field: []const u8) AccessError!ScalarField(T) {
             const scalar_field = self.face_scalar_fields.?.get(field);
             if (scalar_field) |arr| return arr else return AccessError.FieldNotFound;
         }
 
         /// Access requested face vector field array
-        pub fn face_vector_field(self: *Self, field: []const u8) AccessError![]Vec3(T) {
+        pub fn face_vector_field(self: *Self, field: []const u8) AccessError!VectorField(T) {
             const vector_field = self.face_vector_fields.?.get(field);
             if (vector_field) |arr| return arr else return AccessError.FieldNotFound;
         }
-        pub fn face_vector_field_const(self: Self, field: []const u8) AccessError![]Vec3(T) {
+        pub fn face_vector_field_const(self: Self, field: []const u8) AccessError!VectorField(T) {
             const vector_field = self.face_vector_fields.?.get(field);
             if (vector_field) |arr| return arr else return AccessError.FieldNotFound;
         }
 
         /// Access requested element scalar field array
-        pub fn elem_scalar_field(self: *Self, field: []const u8) ![]T {
+        pub fn elem_scalar_field(self: *Self, field: []const u8) !ScalarField(T) {
             const scalar_field = self.elem_scalar_fields.?.get(field);
             if (scalar_field) |arr| return arr else return AccessError.FieldNotFound;
         }
-        pub fn elem_scalar_field_const(self: Self, field: []const u8) ![]T {
+        pub fn elem_scalar_field_const(self: Self, field: []const u8) !ScalarField(T) {
             const scalar_field = self.elem_scalar_fields.?.get(field);
             if (scalar_field) |arr| return arr else return AccessError.FieldNotFound;
         }
 
         /// Access requested element vector field array
-        pub fn elem_vector_field(self: *Self, field: []const u8) ![]Vec3(T) {
+        pub fn elem_vector_field(self: *Self, field: []const u8) AccessError!VectorField(T) {
             const vector_field = self.elem_vector_fields.?.get(field);
             if (vector_field) |arr| return arr else return AccessError.FieldNotFound;
         }
-        pub fn elem_vector_field_const(self: Self, field: []const u8) ![]Vec3(T) {
+        pub fn elem_vector_field_const(self: Self, field: []const u8) AccessError!VectorField(T) {
             const vector_field = self.elem_vector_fields.?.get(field);
             if (vector_field) |arr| return arr else return AccessError.FieldNotFound;
         }
