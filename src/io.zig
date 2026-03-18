@@ -119,7 +119,7 @@ test "test_read_polymesh" {
 
 test "test_read_json" {
     const dtype = f64;
-    var mesh = try read_json("src/test-inputs/nonorthogonal.json", testing_allocator, dtype);
+    var mesh = try read_json("test-inputs/nonorthogonal.json", testing_allocator, dtype);
     defer mesh.deinit();
 
     // Define nodes
