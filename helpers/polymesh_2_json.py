@@ -77,7 +77,7 @@ def read_boundary_file(mesh_path: str) -> dict[str, dict[str, str]]:
 def polymesh_2_json(polymesh_dir: str, out_file: str) -> None:
     print(polymesh_dir)
     json_data = {
-        "nodes": read_points_file(polymesh_dir),
+        "points": read_points_file(polymesh_dir),
         "faces": read_faces_file(polymesh_dir),
         "owners": read_owners_file(polymesh_dir),
         "neighbors": read_neighbors_file(polymesh_dir),
