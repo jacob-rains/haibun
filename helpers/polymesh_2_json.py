@@ -1,112 +1,94 @@
-import re
+import json
 
-def _readFileLines(filepath):
-    with open(filepath,"r") as file:
-        fileLines = file.readlines()
-    fileLines = [iLine.strip() for iLine in fileLines if iLine.strip()]
-    beginIndex = fileLines.index("(")
-    return fileLines[beginIndex+1:]
+def read_file_lines(filepath: str) -> list[str]:
+    with open(filepath, "r") as file:
+        file_lines: list[str] = file.readlines()
+    file_lines = [line.strip() for line in file_lines if line.strip()]
+    start_index: int = file_lines.index("(")
+    return file_lines[start_index + 1:]
 
-def _readPointsFile(meshPath):
-    pointLines = _readFileLines(meshPath+"/points")
-    nodes = []
-    i = 0
-    for iNode in pointLines:
-        if iNode == ")":
+def read_points_file(mesh_path: str) -> list[list[float]]:
+    point_lines: list[str] = read_file_lines(mesh_path + "/points")
+    nodes: list[list[float]] = []
+    i: int = 0
+    for node in point_lines:
+        if node == ")":
             break
-        coord = np.array([float(iCoord) for iCoord in iNode[1:-1].split(" ")])
-        nodes.append(Node(i,coord))
+        coord: list[float] = [float(coord) for coord in node[1:-1].split(" ")]
+        nodes.append(coord)
         i += 1
     return nodes
 
-def _readOwnersFile(meshPath):
-    ownerLines = _readFileLines(meshPath+"/owner")
-    owners = []
-    for iOwner in ownerLines:
-        if iOwner == ")":
+def read_faces_file(mesh_path) -> list[list[int]]:
+    face_lines = read_file_lines(mesh_path + "/faces")
+    faces: list[list[int]] = []
+    i: int = 0
+    for face in face_lines:
+        if face == ")":
             break
-        owners.append(int(iOwner))
-    return owners
-
-def _readNeighboursFile(meshPath):
-    neighbourLines = _readFileLines(meshPath+"/neighbour")
-    neighbours = []
-    for iNeighbour in neighbourLines:
-        if iNeighbour == ")":
-            break
-        neighbours.append(int(iNeighbour))
-    return neighbours
-
-def _readFacesFile(meshPath,nodes,owners,neighbours):
-    facesLines = _readFileLines(meshPath+"/faces")
-    faces = []
-    i = 0
-    for iFace in facesLines:
-        if iFace == ")":
-            break
-        iBegin = iFace.index("(")
-        indices = [int(iIndex) for iIndex in iFace[iBegin+1:-1].split(" ")]
-        newFace = Face(i,owners[i],neighbours[i],[nodes[j] for j in indices])
-        faces.append(newFace)
+        start_index = face.index("(")
+        indices = [int(node_index) for node_index in face[start_index + 1:-1].split(" ")]
+        faces.append(indices)
         i += 1
     return faces
 
-def _readBoundaryFile(meshPath):
-    boundaryLines = _readFileLines(meshPath+"/boundary")
-    boundaries = {}
-    inDefinition = False
-    for iLine in boundaryLines:
-        if iLine == ")":
+def read_owners_file(mesh_path: str) -> list[int]:
+    owner_lines: list[str] = read_file_lines(mesh_path + "/owner")
+    owners: list[int] = []
+    for owner in owner_lines:
+        if owner == ")":
             break
-        if not inDefinition:
-            currentName = iLine
-            boundaries[currentName] = {}
-            inDefinition = True
-            continue
-        if iLine == "{":
-            continue
-        if iLine == "}":
-            inDefinition = False
-            continue
-        info = iLine.split()
-        boundaries[currentName][info[0]] = info[1][:-1]
-    return boundaries
-        
-def _generateElementsFromFaces(faces,numElements):   
-    elementDict = {i: [] for i in range(numElements)}
-    
-    for iFace in faces:
-        elementDict[iFace.ownerIndex()].append(iFace)
-        if iFace.neighbourIndex() >= 0:
-            elementDict[iFace.neighbourIndex()].append(iFace)
-    return [Element(i,elementDict[i]) for i in range(numElements)]
-    
-        
-def readPolyMesh(meshPath):
+        owners.append(int(owner))
+    return owners
 
-    nodes = _readPointsFile(meshPath)
-    owners = _readOwnersFile(meshPath)
-    neighbours = _readNeighboursFile(meshPath)
-    
-    numFaces = len(owners)
-    numInternalFaces = len(neighbours)
-    numElements = len(set(owners) | set(neighbours))
-    
-    neighbours = neighbours + (numFaces-numInternalFaces)*[-1]
-    
-    faces = _readFacesFile(meshPath,nodes,owners,neighbours)
-    elements = _generateElementsFromFaces(faces,numElements)
-    patchInfo = _readBoundaryFile(meshPath)
-    
-    mesh = Mesh(elements,faces,patchInfo,numFaces,numInternalFaces)
-    
+def read_neighbors_file(mesh_path: str) -> list[int]:
+    neighbor_lines: list[str] = read_file_lines(mesh_path + "/neighbour")
+    neighbours: list[int]  = []
+    for neighbor in neighbor_lines:
+        if neighbor == ")":
+            break
+        neighbours.append(int(neighbor))
+    return neighbours
+
+# TODO: Implement this after setting up BC data
+def read_boundary_file(mesh_path: str) -> dict[str, dict[str, str]]:
+    boundary_lines: list[str] = read_file_lines(mesh_path + "/boundary")
+    boundaries: dict[str, dict[str, str]] = {}
+    in_definition: bool = False
+    for line in boundary_lines:
+        if line == ")":
+            break
+        if not in_definition:
+            current_name = line
+            boundaries[current_name] = {}
+            in_definition = True
+            continue
+        if line == "{":
+            continue
+        if line == "}":
+            in_definition = False
+            continue
+        info = line.split()
+        boundaries[current_name][info[0]] = info[1][:-1]
+    return boundaries
+
     return mesh
 
-def polymesh_2_json(polymesh_dir: str) -> None:
+def polymesh_2_json(polymesh_dir: str, out_file: str) -> None:
     print(polymesh_dir)
-    pass
+    json_data = {
+        "nodes": read_points_file(polymesh_dir),
+        "faces": read_faces_file(polymesh_dir),
+        "owners": read_owners_file(polymesh_dir),
+        "neighbors": read_neighbors_file(polymesh_dir),
+        # "patches" = read_boundary_file(polymesh_dir),
+    }
+    with open(out_file, "w") as file:
+        json.dump(json_data, file, indent=4)
 
 if __name__ == "__main__":
     import sys
     polymesh_dir: str = sys.argv[1]
-    polymesh_2_json(polymesh_dir)
+    out_file: str = sys.argv[2] if len(sys.argv) > 2 else "mesh.json"
+    polymesh_2_json(polymesh_dir = polymesh_dir,
+                    out_file = out_file)
