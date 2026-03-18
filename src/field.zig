@@ -22,38 +22,69 @@ pub fn ConstVectorField(comptime T: type) type {
     return []const Vec3(T);
 }
 
-pub fn check_equal_size(comptime T: type, field_1: ConstScalarField(T), field_2: ConstScalarField(T), out_field: ConstScalarField(T)) FieldArithmeticError!void {
+/// Checks if all three scalar fields have same dimension.  Throw DimensionMismatch if not
+pub fn check_equal_size(
+    comptime T: type,
+    field_1: ConstScalarField(T),
+    field_2: ConstScalarField(T),
+    out_field: ConstScalarField(T),
+) FieldArithmeticError!void {
     if (field_1.len != field_2.len or field_1.len != out_field.len) return FieldArithmeticError.DimensionMismatch;
 }
 
-pub fn add_scalar_fields(comptime T: type, field_1: ConstScalarField(T), field_2: ConstScalarField(T), out_field: ScalarField(T)) !void {
+/// Adds two scalar fields componentwise and stores the result in out_field
+pub fn add_scalar_fields(
+    comptime T: type,
+    field_1: ConstScalarField(T),
+    field_2: ConstScalarField(T),
+    out_field: ScalarField(T),
+) FieldArithmeticError!void {
     try check_equal_size(T, field_1, field_2, out_field);
     for (0..field_1.len) |i| {
         out_field[i] = field_1[i] + field_2[i];
     }
 }
 
-pub fn sub_scalar_fields(comptime T: type, field_1: ConstScalarField(T), field_2: ConstScalarField(T), out_field: ScalarField(T)) !void {
+/// Subtracts two scalar fields componentwise and stores the result in out_field
+pub fn sub_scalar_fields(
+    comptime T: type,
+    field_1: ConstScalarField(T),
+    field_2: ConstScalarField(T),
+    out_field: ScalarField(T),
+) FieldArithmeticError!void {
     try check_equal_size(T, field_1, field_2, out_field);
     for (0..field_1.len) |i| {
         out_field[i] = field_1[i] - field_2[i];
     }
 }
 
-pub fn mul_scalar_fields(comptime T: type, field_1: ConstScalarField(T), field_2: ConstScalarField(T), out_field: ScalarField(T)) !void {
+/// Multiplies two scalar fields componentwise and stores the result in out_field
+pub fn mul_scalar_fields(
+    comptime T: type,
+    field_1: ConstScalarField(T),
+    field_2: ConstScalarField(T),
+    out_field: ScalarField(T),
+) FieldArithmeticError!void {
     try check_equal_size(T, field_1, field_2, out_field);
     for (0..field_1.len) |i| {
         out_field[i] = field_1[i] * field_2[i];
     }
 }
 
-pub fn div_scalar_fields(comptime T: type, field_1: ConstScalarField(T), field_2: ConstScalarField(T), out_field: ScalarField(T)) !void {
+/// Divides two scalar fields componentwise and stores the result in out_field
+pub fn div_scalar_fields(
+    comptime T: type,
+    field_1: ConstScalarField(T),
+    field_2: ConstScalarField(T),
+    out_field: ScalarField(T),
+) FieldArithmeticError!void {
     try check_equal_size(T, field_1, field_2, out_field);
     for (0..field_1.len) |i| {
         out_field[i] = field_1[i] / field_2[i];
     }
 }
 
+/// Computes the L2 norm of a scalar field
 pub fn norm_scalar_field(comptime T: type, field: ConstScalarField(T)) T {
     const min_max = std.mem.minMax(T, field);
     const scale = @max(@abs(min_max.@"0"), @abs(min_max.@"1"));
@@ -64,6 +95,8 @@ pub fn norm_scalar_field(comptime T: type, field: ConstScalarField(T)) T {
     return scale * @sqrt(total);
 }
 
+/// Computes the L2 relative error between true_field and result_field, given by
+/// error = ||true_field - result_field|| / ||true_field||
 pub fn relative_error_scalar_field(comptime T: type, true_field: ConstScalarField(T), result_field: ConstScalarField(T)) !T {
     try check_equal_size(T, true_field, result_field, result_field);
     const min_max = std.mem.minMax(T, true_field);
@@ -74,7 +107,7 @@ pub fn relative_error_scalar_field(comptime T: type, true_field: ConstScalarFiel
         numerator += @abs((true_field[i] - result_field[i]) / scale) * @abs((true_field[i] - result_field[i]) / scale);
         denominator += @abs(true_field[i] / scale) * @abs(true_field[i] / scale);
     }
-    return @sqrt(numerator / denominator);
+    return @sqrt(numerator) / @sqrt(denominator);
 }
 
 test "test_add_scalar_fields" {
