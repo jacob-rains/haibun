@@ -145,3 +145,17 @@ test "test_plot_laplace_square" {
     defer file.close();
     try plot_mesh(dtype, &file, mesh, fmt_allocator);
 }
+
+test "test_plot_square_elbow" {
+    const dtype = f64;
+    var mesh = try io.read_json_mesh("test-inputs/square_elbow.json", test_allocator, dtype);
+    defer mesh.deinit();
+
+    var arena = std.heap.ArenaAllocator.init(test_allocator);
+    defer arena.deinit();
+    const fmt_allocator = arena.allocator();
+
+    var file: std.fs.File = try std.fs.cwd().createFile("square_elbow.gp", .{});
+    defer file.close();
+    try plot_mesh(dtype, &file, mesh, fmt_allocator);
+}
