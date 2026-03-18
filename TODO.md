@@ -3,7 +3,7 @@
 ## Refactor
 - [x] element.zig
 - [x] face.zig
-- [ ] geometry.zig
+- [x] geometry.zig
 - [x] main.zig
 - [x] mesh.zig
 - [x] root.zig
@@ -16,31 +16,31 @@
 - [ ] Discretize Convection
 
 ## Mesh
-- [ ] Rework mesh to contain all the field data
+- [x] Rework mesh to contain all the field data
 - [ ] Read polyMesh
-- [ ] Compute Green-Gauss gradient
+- [x] Compute Green-Gauss gradient
 - [ ] Implement Upwind interpolation
 - [ ] Generate 2D mesh
 
 ### Node
-- [ ] Cross Product
-- [ ] Dot Product
-- [ ] Scalar/Vector +, -, /, *
+- [x] Cross Product
+- [x] Dot Product
+- [x] Scalar/Vector +, -, /, *
 
 ### Face
-- [ ] Compute surface area
-- [ ] Compute normal vector
-- [ ] Compute centroid
-- [ ] Set owner and neighbor elements
-- [ ] Plot face
+- [x] Compute surface area
+- [x] Compute normal vector
+- [x] Compute centroid
+- [x] Set owner and neighbor elements
+- [x] Plot face
 - [ ] Interpolate to face from owner+neighbor
 - [ ] Non-orthogonality correction
 - [ ] Skewness correction
 
 ### Element
-- [ ] Compute centroid
-- [ ] Find neighbour elements
-- [ ] Plot element
+- [x] Compute centroid
+- [x] Find neighbour elements
+- [x] Plot element
 - [ ] Interpolate to element from faces
 
 ## Specific Equations
