@@ -13,7 +13,7 @@ const Element = @import("mesh.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 const Set = @import("set.zig").Set;
 
-pub fn read_json(mesh_filename: []const u8, allocator: Allocator, comptime T: type) !Mesh(T) {
+pub fn read_json_mesh(mesh_filename: []const u8, allocator: Allocator, comptime T: type) !Mesh(T) {
     // Structure of JSON file
     const JSONMesh = struct {
         points: [][]T,
@@ -119,7 +119,7 @@ test "test_read_polymesh" {
 
 test "test_read_json" {
     const dtype = f64;
-    var mesh = try read_json("test-inputs/nonorthogonal.json", testing_allocator, dtype);
+    var mesh = try read_json_mesh("test-inputs/nonorthogonal.json", testing_allocator, dtype);
     defer mesh.deinit();
 
     // Define nodes
@@ -204,41 +204,3 @@ test "test_read_json" {
         try testing.expectEqual(neighbor_id, true_mesh.neighbors.?[i]);
     }
 }
-
-// /*--------------------------------*- C++ -*----------------------------------*\
-// | =========                 |                                                 |
-// | \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
-// |  \\    /   O peration     | Version:  v2012                                 |
-// |   \\  /    A nd           | Website:  www.openfoam.com                      |
-// |    \\/     M anipulation  |                                                 |
-// \*---------------------------------------------------------------------------*/
-// FoamFile
-// {
-//     version     2.0;
-//     format      ascii;
-//     class       vectorField;
-//     location    "constant/polyMesh";
-//     object      points;
-// }
-// // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-//
-//
-// 12
-// (
-// (0 1 1)
-// (0.5 3 1)
-// (2.5 4 1)
-// (3.5 1.5 1)
-// (2 0 1)
-// (6.75 5 1)
-// (0 1 0)
-// (0.5 3 0)
-// (2.5 4 0)
-// (3.5 1.5 0)
-// (2 0 0)
-// (6.75 5 0)
-// )
-//
-//
-// // ************************************************************************* //
-//
