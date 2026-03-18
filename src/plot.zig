@@ -74,7 +74,7 @@ pub fn plot_mesh(comptime T: type, file: *std.fs.File, mesh: Mesh(T), fmt_alloca
     try file.writeAll("splot -10\n");
 }
 
-test "test_mesh_0_plot" {
+test "test_plot_triangles" {
     const dtype = f64;
     const n_0 = Vec3(dtype){ .x = 0.0, .y = 0.0, .z = 1.0 };
     const n_1 = Vec3(dtype){ .x = 1.2, .y = 0.4, .z = 1.0 };
@@ -112,7 +112,7 @@ test "test_mesh_0_plot" {
     defer arena.deinit();
     const fmt_allocator = arena.allocator();
 
-    var file: std.fs.File = try std.fs.cwd().createFile("mesh_0.gp", .{});
+    var file: std.fs.File = try std.fs.cwd().createFile("triangles.gp", .{});
     defer file.close();
     try plot_mesh(dtype, &file, mesh, fmt_allocator);
 }
