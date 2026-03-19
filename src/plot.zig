@@ -10,7 +10,7 @@ const Element = @import("mesh.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
 /// Plots a given face as a 3D polygon in gnuplot format and saves to given file
-fn plot_face(comptime T: type,  fmt_buf: []u8, file: *std.fs.File, mesh: Mesh(T), face: Face) !void {
+fn plot_face(comptime T: type, fmt_buf: []u8, file: *std.fs.File, mesh: Mesh(T), face: Face) !void {
     try file.writeAll(try std.fmt.bufPrint(fmt_buf, "set object {} polygon from ", .{face.id + 1}));
     for (face.nodes) |node_id| {
         try file.writeAll(try std.fmt.bufPrint(fmt_buf, "{}, {}, {} to ", .{
