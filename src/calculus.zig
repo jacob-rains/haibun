@@ -57,15 +57,21 @@ test "test_green_gauss_gradient" {
     // Get reference to centroid fields
     const face_centroids = try mesh.face_vector_field("centroid");
     const elem_centroids = try mesh.elem_vector_field("centroid");
+    // phi(x, y) lambda function
+    const phi = struct {
+        fn fun(coord: Vec3(dtype)) dtype {
+            return coord.x * coord.x + coord.y * coord.y + coord.x * coord.x * coord.y * coord.y;
+        }
+    }.fun;
     // Loop over all faces
     for (mesh.faces.?) |face| {
         const centroid = face_centroids[face.id];
         // Compute phi(x, y) at the face centroids
-        face_phi[face.id] = centroid.x * centroid.x + centroid.y * centroid.y + centroid.x * centroid.x * centroid.y * centroid.y;
+        face_phi[face.id] = phi(centroid);
     }
     for (mesh.elements.?) |elem| {
         const c_i = elem_centroids[elem.id];
-        elem_phi[elem.id] = c_i.x * c_i.x + c_i.y * c_i.y + c_i.x * c_i.x * c_i.y * c_i.y;
+        elem_phi[elem.id] = phi(c_i);
         elem_true_grad_phi[elem.id] = Vec3(dtype){
             .x = 2 * c_i.x * (1 + c_i.y * c_i.y),
             .y = 2 * c_i.y * (1 + c_i.x * c_i.x),
