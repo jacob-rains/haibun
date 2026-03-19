@@ -45,9 +45,11 @@ test "test_green_gauss_gradient" {
     // Initialize testing scalar field
     try mesh.init_face_scalar_field("phi");
     try mesh.init_elem_scalar_field("phi");
+    try mesh.init_elem_vector_field("true_grad_phi");
     // Get reference to the scalar fields
     var face_phi = try mesh.face_scalar_field("phi");
     var elem_phi = try mesh.elem_scalar_field("phi");
+    var elem_true_grad_phi = try mesh.elem_vector_field("true_grad_phi");
     // Get reference to centroid fields
     const face_centroids = try mesh.face_vector_field("centroid");
     const elem_centroids = try mesh.elem_vector_field("centroid");
@@ -58,12 +60,18 @@ test "test_green_gauss_gradient" {
         face_phi[face.id] = centroid.x * centroid.x + centroid.y * centroid.y + centroid.x * centroid.x * centroid.y * centroid.y;
     }
     for (mesh.elements.?) |elem| {
-        const centroid = elem_centroids[elem.id];
-        // Compute phi(x, y) at the element centroids
-        elem_phi[elem.id] = centroid.x * centroid.x + centroid.y * centroid.y + centroid.x * centroid.x * centroid.y * centroid.y;
+        const c_i = elem_centroids[elem.id];
+        elem_phi[elem.id] = c_i.x * c_i.x + c_i.y * c_i.y + c_i.x * c_i.x * c_i.y * c_i.y;
+        elem_true_grad_phi[elem.id] = Vec3(dtype){
+            .x = 2 * c_i.x * (1 + c_i.y * c_i.y),
+            .y = 2 * c_i.y * (1 + c_i.x * c_i.x),
+            .z = 0,
+        };
     }
     // Compute green-gauss gradients of elements
     try compute_element_gradients(dtype, &mesh, "phi");
+    const elem_grad_phi = try mesh.elem_vector_field_const("grad_phi");
+    _ = elem_grad_phi;
     // const grad_phi = try mesh.elem_vector_field("grad_phi");
     // std.debug.print("Grad(phi)={any}\n", .{grad_phi});
 }
