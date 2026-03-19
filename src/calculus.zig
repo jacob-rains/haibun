@@ -37,10 +37,8 @@ pub fn compute_element_gradients(
     scalar_field_names: []const u8,
 ) !void {
     const grad_field_name = try mesh.init_field_key("grad_{s}", .{scalar_field_names});
+    var gradient_field = try mesh.init_elem_vector_field(grad_field_name);
 
-    try mesh.init_elem_vector_field(grad_field_name);
-
-    var gradient_field = try mesh.elem_vector_field(grad_field_name);
     for (mesh.elements.?) |elem| {
         gradient_field[elem.id] = try green_gauss_gradient(T, mesh.*, elem, scalar_field_names);
     }
@@ -53,13 +51,9 @@ test "test_green_gauss_gradient" {
     // Process mesh geometry
     try geometry.process_mesh_geometry(dtype, &mesh);
     // Initialize testing scalar field
-    try mesh.init_face_scalar_field("phi");
-    try mesh.init_elem_scalar_field("phi");
-    try mesh.init_elem_vector_field("true_grad_phi");
-    // Get reference to the scalar fields
-    var face_phi = try mesh.face_scalar_field("phi");
-    var elem_phi = try mesh.elem_scalar_field("phi");
-    var elem_true_grad_phi = try mesh.elem_vector_field("true_grad_phi");
+    var face_phi = try mesh.init_face_scalar_field("phi");
+    var elem_phi = try mesh.init_elem_scalar_field("phi");
+    var elem_true_grad_phi = try mesh.init_elem_vector_field("true_grad_phi");
     // Get reference to centroid fields
     const face_centroids = try mesh.face_vector_field("centroid");
     const elem_centroids = try mesh.elem_vector_field("centroid");

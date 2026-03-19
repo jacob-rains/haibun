@@ -274,12 +274,9 @@ test "test_fields_to_csv" {
     const face_centroids = try mesh.face_vector_field_const("centroid");
     const elem_centroids = try mesh.elem_vector_field_const("centroid");
 
-    try mesh.init_face_scalar_field("phi");
-    try mesh.init_elem_scalar_field("phi");
-    try mesh.init_elem_vector_field("true_grad_phi");
-    var face_phi = try mesh.face_scalar_field("phi");
-    var elem_phi = try mesh.elem_scalar_field("phi");
-    var elem_true_grad_phi = try mesh.elem_vector_field("true_grad_phi");
+    var face_phi = try mesh.init_face_scalar_field("phi");
+    var elem_phi = try mesh.init_elem_scalar_field("phi");
+    var elem_true_grad_phi = try mesh.init_elem_vector_field("true_grad_phi");
 
     for (mesh.faces.?) |face| {
         const c_i = face_centroids[face.id];

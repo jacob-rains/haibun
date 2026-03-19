@@ -263,11 +263,8 @@ fn element_centroid_volume(comptime T: type, mesh: Mesh(T), elem: Element) !stru
 /// Loops through a mesh, computes, and assigns the area and centroid vector fields
 /// to all of its faces
 fn process_face_geometry(comptime T: type, mesh: *Mesh(T)) !void {
-    try mesh.init_face_vector_field("area");
-    try mesh.init_face_vector_field("centroid");
-
-    var face_areas = try mesh.face_vector_field("area");
-    var face_centroids = try mesh.face_vector_field("centroid");
+    var face_areas = try mesh.init_face_vector_field("area");
+    var face_centroids = try mesh.init_face_vector_field("centroid");
 
     for (mesh.faces.?) |face| {
         const area_centroid = try face_area_centroid(T, mesh.*, face);
@@ -279,11 +276,8 @@ fn process_face_geometry(comptime T: type, mesh: *Mesh(T)) !void {
 /// Loops through a mesh, computes, and assigns the volume and centroid vector fields
 /// to all of its elements
 fn process_element_geometry(comptime T: type, mesh: *Mesh(T)) !void {
-    try mesh.init_elem_scalar_field("volume");
-    try mesh.init_elem_vector_field("centroid");
-
-    var elem_volumes = try mesh.elem_scalar_field("volume");
-    var elem_centroids = try mesh.elem_vector_field("centroid");
+    var elem_volumes = try mesh.init_elem_scalar_field("volume");
+    var elem_centroids = try mesh.init_elem_vector_field("centroid");
 
     for (mesh.elements.?) |elem| {
         const centroid_volume = try element_centroid_volume(T, mesh.*, elem);
@@ -308,19 +302,14 @@ fn process_element_geometry(comptime T: type, mesh: *Mesh(T)) !void {
 /// neighbor_distance = F - f
 /// owner_neighbor_distance = F - C = owner_distance + neighbor_distance
 fn process_face_distances(comptime T: type, mesh: *Mesh(T)) !void {
-    try mesh.init_face_vector_field("owner_distance");
-    try mesh.init_face_vector_field("neighbor_distance");
-    try mesh.init_face_vector_field("owner_neighbor_distance");
-    try mesh.init_face_vector_field("skewness_distance");
+    var face_owner_distances = try mesh.init_face_vector_field("owner_distance");
+    var face_neighbor_distances = try mesh.init_face_vector_field("neighbor_distance");
+    var face_owner_neighbor_distances = try mesh.init_face_vector_field("owner_neighbor_distance");
+    var face_skewness_distances = try mesh.init_face_vector_field("skewness_distance");
 
     const face_areas = try mesh.face_vector_field("area");
     const face_centroids = try mesh.face_vector_field("centroid");
     const elem_centroids = try mesh.elem_vector_field("centroid");
-
-    var face_owner_distances = try mesh.face_vector_field("owner_distance");
-    var face_neighbor_distances = try mesh.face_vector_field("neighbor_distance");
-    var face_owner_neighbor_distances = try mesh.face_vector_field("owner_neighbor_distance");
-    var face_skewness_distances = try mesh.face_vector_field("skewness_distance");
 
     for (mesh.faces.?) |face| {
         const face_owner_id = mesh.owners.?[face.id];
@@ -352,16 +341,13 @@ fn process_face_distances(comptime T: type, mesh: *Mesh(T)) !void {
 
 /// Computes geometric diffusion coefficient for each face in the mesh.
 fn process_face_coefficients(comptime T: type, mesh: *Mesh(T)) !void {
-    try mesh.init_face_scalar_field("geometric_diffusion");
-    try mesh.init_face_scalar_field("interpolation_coefficient");
+    var face_geometric_diffusions = try mesh.init_face_scalar_field("geometric_diffusion");
+    var face_interp_coeffs = try mesh.init_face_scalar_field("interpolation_coefficient");
 
     const face_areas = try mesh.face_vector_field("area");
     const face_neighbor_distances = try mesh.face_vector_field("neighbor_distance");
     const face_owner_neighbor_distances = try mesh.face_vector_field("owner_neighbor_distance");
     const face_skewness_distances = try mesh.face_vector_field("skewness_distance");
-
-    var face_geometric_diffusions = try mesh.face_scalar_field("geometric_diffusion");
-    var face_interp_coeffs = try mesh.face_scalar_field("interpolation_coefficient");
 
     for (mesh.faces.?) |face| {
         const fon_dist = face_owner_neighbor_distances[face.id];
