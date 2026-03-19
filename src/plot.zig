@@ -141,6 +141,16 @@ test "test_plot_laplace_square" {
     try plot_mesh(dtype, &file, mesh);
 }
 
+test "test_plot_elbow" {
+    const dtype = f64;
+    var mesh = try io.read_json_mesh("test-inputs/meshes/json/elbow.json", test_allocator, dtype);
+    defer mesh.deinit();
+
+    var file: std.fs.File = try std.fs.cwd().createFile("test-outputs/elbow.gp", .{});
+    defer file.close();
+    try plot_mesh(dtype, &file, mesh);
+}
+
 test "test_plot_square_elbow" {
     const dtype = f64;
     var mesh = try io.read_json_mesh("test-inputs/meshes/json/square_elbow.json", test_allocator, dtype);
