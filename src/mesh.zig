@@ -212,43 +212,47 @@ pub fn Mesh(comptime T: type) type {
         }
 
         /// Allocates storage for a new face scalar field on the heap
-        pub fn init_face_scalar_field(self: *Self, field_name: []const u8) !void {
+        pub fn init_face_scalar_field(self: *Self, field_name: []const u8) !ScalarField(T) {
             if (!self.face_scalar_fields.?.contains(field_name)) {
                 try self.face_scalar_fields.?.put(
                     field_name,
                     try self.allocator.?.alloc(T, self.faces.?.len),
                 );
             }
+            return self.face_scalar_fields.?.get(field_name).?;
         }
 
         /// Allocates storage for a new face vector field on the heap
-        pub fn init_face_vector_field(self: *Self, field_name: []const u8) !void {
+        pub fn init_face_vector_field(self: *Self, field_name: []const u8) !VectorField(T) {
             if (!self.face_vector_fields.?.contains(field_name)) {
                 try self.face_vector_fields.?.put(
                     field_name,
                     try self.allocator.?.alloc(Vec3(T), self.faces.?.len),
                 );
             }
+            return self.face_vector_fields.?.get(field_name).?;
         }
 
         /// Allocates storage for a new element scalar field on the heap
-        pub fn init_elem_scalar_field(self: *Self, field_name: []const u8) !void {
+        pub fn init_elem_scalar_field(self: *Self, field_name: []const u8) !ScalarField(T) {
             if (!self.elem_scalar_fields.?.contains(field_name)) {
                 try self.elem_scalar_fields.?.put(
                     field_name,
                     try self.allocator.?.alloc(T, self.elements.?.len),
                 );
             }
+            return self.elem_scalar_fields.?.get(field_name).?;
         }
 
         /// Allocates storage for a new element vector field on the heap
-        pub fn init_elem_vector_field(self: *Self, field_name: []const u8) !void {
+        pub fn init_elem_vector_field(self: *Self, field_name: []const u8) !VectorField(T) {
             if (!self.elem_vector_fields.?.contains(field_name)) {
                 try self.elem_vector_fields.?.put(
                     field_name,
                     try self.allocator.?.alloc(Vec3(T), self.elements.?.len),
                 );
             }
+            return self.elem_vector_fields.?.get(field_name).?;
         }
 
         /// Allocates a field key to be managed by the mesh using a formatted string
@@ -521,15 +525,10 @@ test "test_mesh_fields" {
     try mesh.set_owners(&[_]usize{ 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1 });
     try mesh.set_neighbors(&[_]usize{1});
 
-    try mesh.init_face_scalar_field("area");
-    try mesh.init_face_vector_field("centroid");
-    try mesh.init_elem_scalar_field("volume");
-    try mesh.init_elem_vector_field("centroid");
-
-    var area_field = try mesh.face_scalar_field("area");
-    var face_centroid_field = try mesh.face_vector_field("centroid");
-    var volume_field = try mesh.elem_scalar_field("volume");
-    var elem_centroid_field = try mesh.elem_vector_field("centroid");
+    var area_field = try mesh.init_face_scalar_field("area");
+    var face_centroid_field = try mesh.init_face_vector_field("centroid");
+    var volume_field = try mesh.init_elem_scalar_field("volume");
+    var elem_centroid_field = try mesh.init_elem_vector_field("centroid");
 
     volume_field[0] = 10;
     elem_centroid_field[1] = Vec3(dtype){ .x = 3, .y = -4, .z = 3.4 };
