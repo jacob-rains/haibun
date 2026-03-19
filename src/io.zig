@@ -6,12 +6,18 @@ const Allocator = std.mem.Allocator;
 const ArrayList = std.ArrayList;
 
 const vector3 = @import("vector3.zig");
+const geometry = @import("geometry.zig");
+const calculus = @import("calculus.zig");
 
 const Vec3 = vector3.Vector3;
 const Face = @import("mesh.zig").Face;
 const Element = @import("mesh.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 const Set = @import("set.zig").Set;
+const ScalarField = @import("field.zig").ScalarField;
+const VectorField = @import("field.zig").VectorField;
+
+const IoError = error{DimensionMismatch};
 
 pub fn read_json_mesh(mesh_filename: []const u8, allocator: Allocator, comptime T: type) !Mesh(T) {
     // Structure of JSON file
@@ -102,6 +108,60 @@ pub fn read_json_mesh(mesh_filename: []const u8, allocator: Allocator, comptime 
     try mesh.set_neighbors(json_mesh.neighbors);
 
     return mesh;
+}
+
+pub fn scalar_field_to_csv(
+    filename: []const u8,
+    comptime T: type,
+    coord_field: VectorField(T),
+    scalar_field: ScalarField(T),
+) !void {
+    if (coord_field.len != scalar_field.len) return IoError.DimensionMismatch;
+
+    var csv_file: std.fs.File = try std.fs.cwd().createFile(filename, .{});
+    defer csv_file.close();
+
+    var fmt_buf: [128]u8 = undefined;
+    try csv_file.writeAll("\"x\",\"y\",\"z\",\"field\"\n");
+    for (0..coord_field.len) |i_field| {
+        try csv_file.writeAll(try std.fmt.bufPrint(
+            &fmt_buf,
+            "{e},{e},{e},",
+            .{ coord_field[i_field].x, coord_field[i_field].y, coord_field[i_field].z },
+        ));
+        try csv_file.writeAll(try std.fmt.bufPrint(
+            &fmt_buf,
+            "{e}\n",
+            .{scalar_field[i_field]},
+        ));
+    }
+}
+
+pub fn vector_field_to_csv(
+    filename: []const u8,
+    comptime T: type,
+    coord_field: VectorField(T),
+    vector_field: VectorField(T),
+) !void {
+    if (coord_field.len != vector_field.len) return IoError.DimensionMismatch;
+
+    var csv_file: std.fs.File = try std.fs.cwd().createFile(filename, .{});
+    defer csv_file.close();
+
+    var fmt_buf: [128]u8 = undefined;
+    try csv_file.writeAll("\"x\",\"y\",\"z\",\"field_x\",\"field_y\",\"field_z\"\n");
+    for (0..coord_field.len) |i_field| {
+        try csv_file.writeAll(try std.fmt.bufPrint(
+            &fmt_buf,
+            "{e},{e},{e},",
+            .{ coord_field[i_field].x, coord_field[i_field].y, coord_field[i_field].z },
+        ));
+        try csv_file.writeAll(try std.fmt.bufPrint(
+            &fmt_buf,
+            "{e},{e},{e}\n",
+            .{ vector_field[i_field].x, vector_field[i_field].y, vector_field[i_field].z },
+        ));
+    }
 }
 
 pub fn read_polymesh(mesh_dir: []const u8, allocator: Allocator, comptime T: type) Mesh(T) {
@@ -203,4 +263,43 @@ test "test_read_json" {
     for (0.., mesh.neighbors.?) |i, neighbor_id| {
         try testing.expectEqual(neighbor_id, true_mesh.neighbors.?[i]);
     }
+}
+
+test "test_fields_to_csv" {
+    const dtype = f64;
+    var mesh = try read_json_mesh("test-inputs/nonorthogonal.json", testing_allocator, dtype);
+    defer mesh.deinit();
+    try geometry.process_mesh_geometry(dtype, &mesh);
+
+    const face_centroids = try mesh.face_vector_field_const("centroid");
+    const elem_centroids = try mesh.elem_vector_field_const("centroid");
+
+    try mesh.init_face_scalar_field("phi");
+    try mesh.init_elem_scalar_field("phi");
+    try mesh.init_elem_vector_field("true_grad_phi");
+    var face_phi = try mesh.face_scalar_field("phi");
+    var elem_phi = try mesh.elem_scalar_field("phi");
+    var elem_true_grad_phi = try mesh.elem_vector_field("true_grad_phi");
+
+    for (mesh.faces.?) |face| {
+        const c_i = face_centroids[face.id];
+        face_phi[face.id] = c_i.x * c_i.x + c_i.y * c_i.y + c_i.x * c_i.x * c_i.y * c_i.y;
+    }
+    for (mesh.elements.?) |elem| {
+        const c_i = elem_centroids[elem.id];
+        elem_phi[elem.id] = c_i.x * c_i.x + c_i.y * c_i.y + c_i.x * c_i.x * c_i.y * c_i.y;
+        elem_true_grad_phi[elem.id] = Vec3(dtype){
+            .x = 2 * c_i.x * (1 + c_i.y * c_i.y),
+            .y = 2 * c_i.y * (1 + c_i.x * c_i.x),
+            .z = 0,
+        };
+    }
+
+    try calculus.compute_element_gradients(dtype, &mesh, "phi");
+    const elem_grad_phi = try mesh.elem_vector_field_const("grad_phi");
+
+    try scalar_field_to_csv("test-outputs/elem_phi.csv", dtype, elem_centroids, elem_phi);
+    try scalar_field_to_csv("test-outputs/face_phi.csv", dtype, face_centroids, face_phi);
+    try vector_field_to_csv("test-outputs/elem_grad_phi.csv", dtype, elem_centroids, elem_grad_phi);
+    try vector_field_to_csv("test-outputs/elem_true_grad_phi.csv", dtype, elem_centroids, elem_true_grad_phi);
 }
