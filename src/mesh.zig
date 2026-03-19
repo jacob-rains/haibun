@@ -63,6 +63,8 @@ pub fn Mesh(comptime T: type) type {
         // Polymesh arrays.  Can be self-managed or unmanaged
         nodes: ?[]Vec3(T) = null,
         faces: ?[]Face = null,
+        // interior_faces
+        // boundary_faces
         elements: ?[]Element = null,
         owners: ?[]usize = null,
         neighbors: ?[]usize = null,
