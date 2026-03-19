@@ -130,26 +130,31 @@ pub fn Mesh(comptime T: type) type {
 
         /// Allocate node array
         pub fn init_nodes(self: *Self, num_nodes: usize) !void {
+            if (self.nodes) |_| return;
             self.nodes = try self.allocator.?.alloc(Vec3(T), num_nodes);
         }
 
         /// Allocate face array
         pub fn init_faces(self: *Self, num_faces: usize) !void {
+            if (self.faces) |_| return;
             self.faces = try self.allocator.?.alloc(Face, num_faces);
         }
 
         /// Allocate element array
         pub fn init_elements(self: *Self, num_elements: usize) !void {
+            if (self.elements) |_| return;
             self.elements = try self.allocator.?.alloc(Element, num_elements);
         }
 
         /// Allocate owner array
         pub fn init_owners(self: *Self, num_owners: usize) !void {
+            if (self.owners) |_| return;
             self.owners = try self.allocator.?.alloc(usize, num_owners);
         }
 
         /// Allocate neighbor array
         pub fn init_neighbors(self: *Self, num_neighbors: usize) !void {
+            if (self.neighbors) |_| return;
             self.neighbors = try self.allocator.?.alloc(usize, num_neighbors);
         }
 
