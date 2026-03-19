@@ -1,14 +1,10 @@
 # TODO
 
 ## Refactor
-- [x] element.zig
-- [x] face.zig
-- [x] geometry.zig
-- [x] main.zig
-- [x] mesh.zig
-- [x] root.zig
-- [x] set.zig
-- [x] vector3.zig
+- [ ] Make mesh geometry types (face, nodes, etc.) be non-optional
+- [ ] Make an interior_faces and boundary_faces property of Mesh
+- [ ] Map a function over scalar/vector fields and assign
+- [ ] Revisit using an ArenaAllocator for Mesh memory
 
 ## Operator Discretization
 - [ ] Discretize Gradient
@@ -33,7 +29,7 @@
 - [x] Compute centroid
 - [x] Set owner and neighbor elements
 - [x] Plot face
-- [ ] Interpolate to face from owner+neighbor
+- [x] Interpolate to face from owner+neighbor
 - [ ] Non-orthogonality correction
 - [ ] Skewness correction
 
