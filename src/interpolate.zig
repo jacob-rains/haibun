@@ -28,7 +28,7 @@ pub fn interpolate_scalar_field_to_interior_faces(comptime T: type, mesh: *Mesh(
     }
 }
 
-test "test_interpolate_scalar_field_to_interior_facese" {
+test "test_interpolate_scalar_field_to_interior_faces" {
     const dtype = f64;
     const tol = 1e-3;
     var mesh = try io.read_json_mesh("test-inputs/meshes/json/laplace_square.json", test_allocator, dtype);
@@ -41,15 +41,22 @@ test "test_interpolate_scalar_field_to_interior_facese" {
     // Get reference to centroid fields
     const face_centroids = try mesh.face_vector_field("centroid");
     const elem_centroids = try mesh.elem_vector_field("centroid");
+    // phi(x, y) lambda function
+    const phi = struct {
+        fn fun(coord: Vec3(dtype)) dtype {
+            return coord.x * coord.x + coord.y * coord.y + coord.x * coord.x * coord.y * coord.y;
+        }
+    }.fun;
     // Loop over all faces
     for (mesh.faces.?) |face| {
         const centroid = face_centroids[face.id];
         // Compute phi(x, y) at the face centroids
-        face_phi_true[face.id] = centroid.x * centroid.x + centroid.y * centroid.y + centroid.x * centroid.x * centroid.y * centroid.y;
+        face_phi_true[face.id] = phi(centroid);
     }
     for (mesh.elements.?) |elem| {
         const centroid = elem_centroids[elem.id];
-        elem_phi[elem.id] = centroid.x * centroid.x + centroid.y * centroid.y + centroid.x * centroid.x * centroid.y * centroid.y;
+        // Compute phi(x, y) at the element centroids
+        elem_phi[elem.id] = phi(centroid);
     }
 
     try interpolate_scalar_field_to_interior_faces(dtype, &mesh, "phi");
@@ -57,7 +64,7 @@ test "test_interpolate_scalar_field_to_interior_facese" {
     // Apply function to boundary faces
     for (mesh.neighbors.?.len..mesh.faces.?.len) |face_id| {
         const centroid = face_centroids[face_id];
-        face_phi[face_id] = centroid.x * centroid.x + centroid.y * centroid.y + centroid.x * centroid.x * centroid.y * centroid.y;
+        face_phi[face_id] = phi(centroid);
     }
 
     const relative_error = try field.reduce_scalar_field_relative_error(dtype, face_phi_true, face_phi);
