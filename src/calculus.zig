@@ -13,11 +13,16 @@ const Element = @import("mesh.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
 /// Computes the green-gauss gradient of a field for a single element
-pub fn green_gauss_gradient(comptime T: type, mesh: Mesh(T), elem: Element, scalar_field: []const u8) !Vec3(T) {
+pub fn green_gauss_gradient(
+    comptime T: type,
+    mesh: Mesh(T),
+    elem: Element,
+    scalar_field_name: []const u8,
+) !Vec3(T) {
     var gradient = vector3.zero(T);
     const elem_volume = (try mesh.elem_scalar_field_const("volume"))[elem.id];
     const face_areas = try mesh.face_vector_field_const("area");
-    const face_field = try mesh.face_scalar_field_const(scalar_field);
+    const face_field = try mesh.face_scalar_field_const(scalar_field_name);
     for (elem.faces) |face_id| {
         const face_sign: T = if (mesh.owners.?[face_id] == elem.id) 1.0 else -1.0;
         gradient.add_eq(face_areas[face_id].scale(face_sign * face_field[face_id] / elem_volume));
@@ -26,14 +31,18 @@ pub fn green_gauss_gradient(comptime T: type, mesh: Mesh(T), elem: Element, scal
 }
 
 /// Computes the green-gauss gradients of each element in the mesh and saves it as an elem_vector_field
-pub fn compute_element_gradients(comptime T: type, mesh: *Mesh(T), scalar_field: []const u8) !void {
-    const grad_field_name = try mesh.init_field_key("grad_{s}", .{scalar_field});
+pub fn compute_element_gradients(
+    comptime T: type,
+    mesh: *Mesh(T),
+    scalar_field_names: []const u8,
+) !void {
+    const grad_field_name = try mesh.init_field_key("grad_{s}", .{scalar_field_names});
 
     try mesh.init_elem_vector_field(grad_field_name);
 
     var gradient_field = try mesh.elem_vector_field(grad_field_name);
     for (mesh.elements.?) |elem| {
-        gradient_field[elem.id] = try green_gauss_gradient(T, mesh.*, elem, scalar_field);
+        gradient_field[elem.id] = try green_gauss_gradient(T, mesh.*, elem, scalar_field_names);
     }
 }
 
