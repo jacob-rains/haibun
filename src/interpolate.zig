@@ -30,6 +30,7 @@ pub fn interpolate_scalar_field_to_interior_faces(comptime T: type, mesh: *Mesh(
 
 test "test_interpolate_scalar_field_to_interior_facese" {
     const dtype = f64;
+    const tol = 1e-3;
     var mesh = try io.read_json_mesh("test-inputs/meshes/json/laplace_square.json", test_allocator, dtype);
     defer mesh.deinit();
     // Process mesh geometry
@@ -60,5 +61,5 @@ test "test_interpolate_scalar_field_to_interior_facese" {
     }
 
     const relative_error = try field.reduce_scalar_field_relative_error(dtype, face_phi_true, face_phi);
-    try testing.expectApproxEqAbs(0, relative_error, 1e-3);
+    try testing.expectApproxEqAbs(0, relative_error, tol);
 }
