@@ -30,7 +30,8 @@ pub fn check_scalar_field_equal_size(
     field_2: ConstScalarField(T),
     out_field: ConstScalarField(T),
 ) FieldArithmeticError!void {
-    if (field_1.len != field_2.len or field_1.len != out_field.len) return FieldArithmeticError.DimensionMismatch;
+    if (field_1.len != field_2.len or field_1.len != out_field.len)
+        return FieldArithmeticError.DimensionMismatch;
 }
 
 pub fn check_vector_field_equal_size(
@@ -39,7 +40,8 @@ pub fn check_vector_field_equal_size(
     field_2: ConstVectorField(T),
     out_field: ConstVectorField(T),
 ) FieldArithmeticError!void {
-    if (field_1.len != field_2.len or field_1.len != out_field.len) return FieldArithmeticError.DimensionMismatch;
+    if (field_1.len != field_2.len or field_1.len != out_field.len)
+        return FieldArithmeticError.DimensionMismatch;
 }
 
 /// Adds two scalar fields componentwise and stores the result in out_field
@@ -159,7 +161,6 @@ pub fn norm_vector_field(
     }
 }
 
-
 /// Computes the L2 norm of a scalar field
 pub fn reduce_scalar_field_norm(comptime T: type, field: ConstScalarField(T)) T {
     const min_max = std.mem.minMax(T, field);
@@ -173,7 +174,11 @@ pub fn reduce_scalar_field_norm(comptime T: type, field: ConstScalarField(T)) T 
 
 /// Computes the L2 relative error between true_field and result_field, given by
 /// error = ||true_field - result_field|| / ||true_field||
-pub fn reduce_scalar_field_relative_error(comptime T: type, true_field: ConstScalarField(T), result_field: ConstScalarField(T)) !T {
+pub fn reduce_scalar_field_relative_error(
+    comptime T: type,
+    true_field: ConstScalarField(T),
+    result_field: ConstScalarField(T),
+) !T {
     try check_scalar_field_equal_size(T, true_field, result_field, result_field);
     const min_max = std.mem.minMax(T, true_field);
     const scale = @max(@abs(min_max.@"0"), @abs(min_max.@"1"));
@@ -185,20 +190,14 @@ pub fn reduce_scalar_field_relative_error(comptime T: type, true_field: ConstSca
     }
     return @sqrt(numerator) / @sqrt(denominator);
 }
-    // const out_elem_vector_field = try test_allocator.alloc(Vec3(dtype), mesh.elements.?.len);
-    // defer test_allocator.free(out_elem_vector_field);
-    // const out_elem_scalar_field = try test_allocator.alloc(dtype, mesh.elements.?.len);
-    // defer test_allocator.free(out_elem_scalar_field);
-    //
-    // try field.sub_vector_fields(dtype, elem_grad_phi, elem_true_grad_phi, out_elem_vector_field);
-    // try field.norm_vector_field(dtype, out_elem_vector_field, out_elem_scalar_field);
-    // const numer = field.reduce_scalar_field_norm(dtype, out_elem_scalar_field);
-    // try field.norm_vector_field(dtype, elem_true_grad_phi, out_elem_scalar_field);
-    // const denom = field.reduce_scalar_field_norm(dtype, out_elem_scalar_field);
 
 /// Computes the L2 relative error between true_field and result_field, given by
 /// error = ||true_field - result_field|| / ||true_field||
-pub fn reduce_vector_field_relative_error(comptime T: type, true_field: ConstVectorField(T), result_field: ConstVectorField(T)) !T {
+pub fn reduce_vector_field_relative_error(
+    comptime T: type,
+    true_field: ConstVectorField(T),
+    result_field: ConstVectorField(T),
+) !T {
     try check_vector_field_equal_size(T, true_field, result_field, result_field);
     const scale = @as(T, @floatFromInt(true_field.len * true_field.len));
     var numerator: T = 0;
