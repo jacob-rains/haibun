@@ -24,8 +24,8 @@ fn plot_face(comptime T: type, fmt_buf: []u8, file: *std.fs.File, mesh: Mesh(T),
         mesh.nodes.?[face.nodes[0]].y,
         mesh.nodes.?[face.nodes[0]].z,
     }));
-    try file.writeAll("set object ");
-    try file.writeAll(try std.fmt.bufPrint(fmt_buf, "{}", .{face.id + 1}));
+    try file.writeAll("set object");
+    try file.writeAll(try std.fmt.bufPrint(fmt_buf, " {} ", .{face.id + 1}));
     try file.writeAll("depthorder clip lw 2.0 dashtype solid fc rgb \"gray\" fillstyle transparent solid 0.80 border rgb \"black\"\n");
 }
 
@@ -57,20 +57,20 @@ pub fn plot_mesh(comptime T: type, file: *std.fs.File, mesh: Mesh(T)) !void {
     var fmt_buf: [128]u8 = undefined;
     try file.writeAll("set style data lines\n");
     try file.writeAll("set title \"Mesh\"\n");
-    try file.writeAll("set xrange ");
-    try file.writeAll(try std.fmt.bufPrint(&fmt_buf, "[ {} : {} ]", .{
+    try file.writeAll("set xrange");
+    try file.writeAll(try std.fmt.bufPrint(&fmt_buf, " [ {} : {} ] ", .{
         extents.lower_bound.x,
         extents.upper_bound.x,
     }));
     try file.writeAll("noreverse nowriteback\n");
     try file.writeAll("set yrange ");
-    try file.writeAll(try std.fmt.bufPrint(&fmt_buf, "[ {} : {} ]", .{
+    try file.writeAll(try std.fmt.bufPrint(&fmt_buf, " [ {} : {} ] ", .{
         extents.lower_bound.y,
         extents.upper_bound.y,
     }));
     try file.writeAll("noreverse nowriteback\n");
     try file.writeAll("set zrange ");
-    try file.writeAll(try std.fmt.bufPrint(&fmt_buf, "[ {} : {} ]", .{
+    try file.writeAll(try std.fmt.bufPrint(&fmt_buf, " [ {} : {} ] ", .{
         extents.lower_bound.z,
         extents.upper_bound.z,
     }));
