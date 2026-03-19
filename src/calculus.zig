@@ -46,7 +46,7 @@ pub fn compute_element_gradients(
 
 test "test_green_gauss_gradient" {
     const dtype = f64;
-    var mesh = try io.read_json_mesh("test-inputs/laplace_square.json", test_allocator, dtype);
+    var mesh = try io.read_json_mesh("test-inputs/meshes/json/laplace_square.json", test_allocator, dtype);
     defer mesh.deinit();
     // Process mesh geometry
     try geometry.process_mesh_geometry(dtype, &mesh);

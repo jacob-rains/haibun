@@ -123,7 +123,7 @@ test "test_plot_triangles" {
 test "test_plot_nonorthogonal" {
     const dtype = f64;
 
-    var mesh = try io.read_json_mesh("test-inputs/nonorthogonal.json", test_allocator, dtype);
+    var mesh = try io.read_json_mesh("test-inputs/meshes/json/nonorthogonal.json", test_allocator, dtype);
     defer mesh.deinit();
 
     var file: std.fs.File = try std.fs.cwd().createFile("test-outputs/nonorthogonal.gp", .{});
@@ -133,7 +133,7 @@ test "test_plot_nonorthogonal" {
 
 test "test_plot_laplace_square" {
     const dtype = f64;
-    var mesh = try io.read_json_mesh("test-inputs/laplace_square.json", test_allocator, dtype);
+    var mesh = try io.read_json_mesh("test-inputs/meshes/json/laplace_square.json", test_allocator, dtype);
     defer mesh.deinit();
 
     var file: std.fs.File = try std.fs.cwd().createFile("test-outputs/laplace_square.gp", .{});
@@ -143,7 +143,7 @@ test "test_plot_laplace_square" {
 
 test "test_plot_square_elbow" {
     const dtype = f64;
-    var mesh = try io.read_json_mesh("test-inputs/square_elbow.json", test_allocator, dtype);
+    var mesh = try io.read_json_mesh("test-inputs/meshes/json/square_elbow.json", test_allocator, dtype);
     defer mesh.deinit();
 
     var file: std.fs.File = try std.fs.cwd().createFile("test-outputs/square_elbow.gp", .{});

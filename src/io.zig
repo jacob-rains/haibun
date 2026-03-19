@@ -179,7 +179,7 @@ test "test_read_polymesh" {
 
 test "test_read_json" {
     const dtype = f64;
-    var mesh = try read_json_mesh("test-inputs/nonorthogonal.json", testing_allocator, dtype);
+    var mesh = try read_json_mesh("test-inputs/meshes/json/nonorthogonal.json", testing_allocator, dtype);
     defer mesh.deinit();
 
     // Define nodes
@@ -267,7 +267,7 @@ test "test_read_json" {
 
 test "test_fields_to_csv" {
     const dtype = f64;
-    var mesh = try read_json_mesh("test-inputs/nonorthogonal.json", testing_allocator, dtype);
+    var mesh = try read_json_mesh("test-inputs/meshes/json/nonorthogonal.json", testing_allocator, dtype);
     defer mesh.deinit();
     try geometry.process_mesh_geometry(dtype, &mesh);
 
