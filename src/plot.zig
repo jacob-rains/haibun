@@ -112,7 +112,7 @@ test "test_plot_triangles" {
     defer arena.deinit();
     const fmt_allocator = arena.allocator();
 
-    var file: std.fs.File = try std.fs.cwd().createFile("triangles.gp", .{});
+    var file: std.fs.File = try std.fs.cwd().createFile("test-outputs/triangles.gp", .{});
     defer file.close();
     try plot_mesh(dtype, &file, mesh, fmt_allocator);
 }
@@ -127,7 +127,7 @@ test "test_plot_nonorthogonal" {
     defer arena.deinit();
     const fmt_allocator = arena.allocator();
 
-    var file: std.fs.File = try std.fs.cwd().createFile("nonorthogonal.gp", .{});
+    var file: std.fs.File = try std.fs.cwd().createFile("test-outputs/nonorthogonal.gp", .{});
     defer file.close();
     try plot_mesh(dtype, &file, mesh, fmt_allocator);
 }
@@ -141,7 +141,7 @@ test "test_plot_laplace_square" {
     defer arena.deinit();
     const fmt_allocator = arena.allocator();
 
-    var file: std.fs.File = try std.fs.cwd().createFile("laplace_square.gp", .{});
+    var file: std.fs.File = try std.fs.cwd().createFile("test-outputs/laplace_square.gp", .{});
     defer file.close();
     try plot_mesh(dtype, &file, mesh, fmt_allocator);
 }
@@ -155,7 +155,7 @@ test "test_plot_square_elbow" {
     defer arena.deinit();
     const fmt_allocator = arena.allocator();
 
-    var file: std.fs.File = try std.fs.cwd().createFile("square_elbow.gp", .{});
+    var file: std.fs.File = try std.fs.cwd().createFile("test-outputs/square_elbow.gp", .{});
     defer file.close();
     try plot_mesh(dtype, &file, mesh, fmt_allocator);
 }

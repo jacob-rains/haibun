@@ -44,11 +44,9 @@
 *.[Ss][Aa][Vv][Ee]
 
 ## Excluded folders
-ziglings/
 zig-out/
 .zig-cache/
-patches/healed/
-output/
+
 
 # Leave this in here for older zig versions
 /zig-cache/
