@@ -5,6 +5,7 @@ const test_allocator = testing.allocator;
 const geometry = @import("geometry.zig");
 const vector3 = @import("vector3.zig");
 const io = @import("io.zig");
+const field = @import("field.zig");
 
 const Vec3 = vector3.Vector3;
 const Face = @import("mesh.zig").Face;
@@ -38,7 +39,7 @@ pub fn compute_element_gradients(comptime T: type, mesh: *Mesh(T), scalar_field:
 
 test "test_green_gauss_gradient" {
     const dtype = f64;
-    var mesh = try io.read_json_mesh("test-inputs/nonorthogonal.json", test_allocator, dtype);
+    var mesh = try io.read_json_mesh("test-inputs/laplace_square.json", test_allocator, dtype);
     defer mesh.deinit();
     // Process mesh geometry
     try geometry.process_mesh_geometry(dtype, &mesh);
@@ -71,7 +72,12 @@ test "test_green_gauss_gradient" {
     // Compute green-gauss gradients of elements
     try compute_element_gradients(dtype, &mesh, "phi");
     const elem_grad_phi = try mesh.elem_vector_field_const("grad_phi");
-    _ = elem_grad_phi;
-    // const grad_phi = try mesh.elem_vector_field("grad_phi");
-    // std.debug.print("Grad(phi)={any}\n", .{grad_phi});
+
+    const out_elem_vector_field = try test_allocator.alloc(Vec3(dtype), mesh.elements.?.len);
+    defer test_allocator.free(out_elem_vector_field);
+    const out_elem_scalar_field = try test_allocator.alloc(dtype, mesh.elements.?.len);
+    defer test_allocator.free(out_elem_scalar_field);
+
+    const relative_error = try field.reduce_vector_field_relative_error(dtype, elem_true_grad_phi, elem_grad_phi);
+    try testing.expectApproxEqAbs(0, relative_error, 1e-10);
 }
