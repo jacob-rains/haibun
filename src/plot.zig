@@ -129,8 +129,7 @@ test "test_plot_triangles" {
     try mesh.set_elements(&[_]Element{ e_0, e_1 });
     try mesh.set_owners(&[_]usize{ 0, 0, 0, 0, 1, 1, 1, 1 });
     try mesh.set_neighbors(&[_]usize{1});
-    mesh.interior_faces = mesh.faces.?[0..mesh.neighbors.?.len];
-    mesh.boundary_faces = mesh.faces.?[mesh.neighbors.?.len..];
+    mesh.process_connectivity();
 
     var file: std.fs.File = try std.fs.cwd().createFile(
         "test-outputs/triangles.gp",
@@ -149,6 +148,7 @@ test "test_plot_nonorthogonal" {
         dtype,
     );
     defer mesh.deinit();
+    mesh.process_connectivity();
 
     var file: std.fs.File = try std.fs.cwd().createFile(
         "test-outputs/nonorthogonal.gp",
@@ -166,6 +166,7 @@ test "test_plot_laplace_square" {
         dtype,
     );
     defer mesh.deinit();
+    mesh.process_connectivity();
 
     var file: std.fs.File = try std.fs.cwd().createFile(
         "test-outputs/laplace_square.gp",
@@ -183,6 +184,7 @@ test "test_plot_elbow" {
         dtype,
     );
     defer mesh.deinit();
+    mesh.process_connectivity();
 
     var file: std.fs.File = try std.fs.cwd().createFile(
         "test-outputs/elbow.gp",
@@ -200,6 +202,7 @@ test "test_plot_square_elbow" {
         dtype,
     );
     defer mesh.deinit();
+    mesh.process_connectivity();
 
     var file: std.fs.File = try std.fs.cwd().createFile(
         "test-outputs/square_elbow.gp",

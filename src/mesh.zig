@@ -331,6 +331,13 @@ pub fn Mesh(comptime T: type) type {
                 return AccessError.FieldNotFound;
         }
 
+        /// Further process mesh connectivity.  Currently
+        /// only sets interior and boundary faces
+        pub fn process_connectivity(self: *Self) void {
+            self.interior_faces = self.faces.?[0..self.neighbors.?.len];
+            self.boundary_faces = self.faces.?[self.neighbors.?.len..];
+        }
+
         /// Print all nodes stored in mesh
         pub fn print_nodes(self: Self) void {
             std.debug.print("Nodes: [\n", .{});
@@ -546,8 +553,7 @@ test "test_mesh_fields" {
     try mesh.set_elements(&[_]Element{ e_0, e_1 });
     try mesh.set_owners(&[_]usize{ 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1 });
     try mesh.set_neighbors(&[_]usize{1});
-    mesh.interior_faces = mesh.faces.?[0..mesh.neighbors.?.len];
-    mesh.boundary_faces = mesh.faces.?[mesh.neighbors.?.len..];
+    mesh.process_connectivity();
 
     var area_field = try mesh.init_face_scalar_field("area");
     var face_centroid_field = try mesh.init_face_vector_field("centroid");

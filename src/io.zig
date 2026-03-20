@@ -118,9 +118,6 @@ pub fn read_json_mesh(
     // Copy neighbor data to mesh
     try mesh.set_neighbors(json_mesh.neighbors);
 
-    mesh.interior_faces = mesh.faces.?[0..mesh.neighbors.?.len];
-    mesh.boundary_faces = mesh.faces.?[mesh.neighbors.?.len..];
-
     return mesh;
 }
 
@@ -271,8 +268,7 @@ test "test_read_json" {
     try true_mesh.set_elements(&[_]Element{ e_0, e_1 });
     try true_mesh.set_owners(&[_]usize{ 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1 });
     try true_mesh.set_neighbors(&[_]usize{1});
-    true_mesh.interior_faces = true_mesh.faces.?[0..true_mesh.neighbors.?.len];
-    true_mesh.boundary_faces = true_mesh.faces.?[true_mesh.neighbors.?.len..];
+    true_mesh.process_connectivity();
 
     try testing.expectEqual(mesh.nodes.?.len, true_mesh.nodes.?.len);
     try testing.expectEqual(mesh.faces.?.len, true_mesh.faces.?.len);
@@ -317,6 +313,7 @@ test "test_fields_to_csv" {
         dtype,
     );
     defer mesh.deinit();
+    mesh.process_connectivity();
     try geometry.process_mesh_geometry(dtype, &mesh);
 
     const face_centroids = try mesh.face_vector_field_const("centroid");

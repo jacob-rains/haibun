@@ -63,6 +63,7 @@ test "test_green_gauss_gradient" {
         dtype,
     );
     defer mesh.deinit();
+    mesh.process_connectivity();
     // Process mesh geometry
     try geometry.process_mesh_geometry(dtype, &mesh);
     // Initialize testing scalar field

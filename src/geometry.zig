@@ -505,8 +505,7 @@ test "test_element_centroid" {
     try mesh.set_elements(&[_]Element{e_0});
     try mesh.set_owners(&[_]usize{ 0, 0, 0, 0, 0, 0 });
     try mesh.set_neighbors(&[_]usize{});
-    mesh.interior_faces = mesh.faces.?[0..mesh.neighbors.?.len];
-    mesh.boundary_faces = mesh.faces.?[mesh.neighbors.?.len..];
+    mesh.process_connectivity();
 
     // mesh.print();
 
@@ -583,8 +582,7 @@ test "test_element_process_geometry" {
     try mesh.set_elements(&[_]Element{ e_0, e_1 });
     try mesh.set_owners(&[_]usize{ 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1 });
     try mesh.set_neighbors(&[_]usize{1});
-    mesh.interior_faces = mesh.faces.?[0..mesh.neighbors.?.len];
-    mesh.boundary_faces = mesh.faces.?[mesh.neighbors.?.len..];
+    mesh.process_connectivity();
 
     try process_mesh_geometry(dtype, &mesh);
 }

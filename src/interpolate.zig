@@ -43,6 +43,7 @@ test "test_interpolate_scalar_field_to_interior_faces" {
         dtype,
     );
     defer mesh.deinit();
+    mesh.process_connectivity();
     // Process mesh geometry
     try geometry.process_mesh_geometry(dtype, &mesh);
     // Initialize testing scalar field
