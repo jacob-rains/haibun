@@ -12,8 +12,8 @@ test {
     _ = calculus;
     _ = field;
     _ = geometry;
-    _ = io;
     _ = interpolate;
+    _ = io;
     _ = mesh;
     _ = plot;
     _ = set;
