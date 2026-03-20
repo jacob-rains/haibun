@@ -13,10 +13,15 @@ const Face = @import("mesh.zig").Face;
 const Element = @import("mesh.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
-pub fn interpolate_scalar_field_to_interior_faces(comptime T: type, mesh: *Mesh(T), scalar_field_name: []const u8) !void {
+pub fn interpolate_scalar_field_to_interior_faces(
+    comptime T: type,
+    mesh: *Mesh(T),
+    scalar_field_name: []const u8,
+) !void {
     var face_scalar_field = try mesh.init_face_scalar_field(scalar_field_name);
 
-    const face_interp_coeffs = try mesh.face_scalar_field_const("interpolation_coefficient");
+    const face_interp_coeffs =
+        try mesh.face_scalar_field_const("interpolation_coefficient");
     const elem_scalar_field = try mesh.elem_scalar_field(scalar_field_name);
 
     for (0..mesh.neighbors.?.len) |face_id| {
@@ -24,14 +29,19 @@ pub fn interpolate_scalar_field_to_interior_faces(comptime T: type, mesh: *Mesh(
         const neighbor_id = mesh.neighbors.?[face_id];
         const interp_coeff = face_interp_coeffs[face_id];
         face_scalar_field[face_id] =
-            interp_coeff * elem_scalar_field[owner_id] + (1 - interp_coeff) * elem_scalar_field[neighbor_id];
+            interp_coeff * elem_scalar_field[owner_id] //
+            + (1 - interp_coeff) * elem_scalar_field[neighbor_id];
     }
 }
 
 test "test_interpolate_scalar_field_to_interior_faces" {
     const dtype = f64;
     const tol = 1e-3;
-    var mesh = try io.read_json_mesh("test-inputs/meshes/json/laplace_square.json", test_allocator, dtype);
+    var mesh = try io.read_json_mesh(
+        "test-inputs/meshes/json/laplace_square.json",
+        test_allocator,
+        dtype,
+    );
     defer mesh.deinit();
     // Process mesh geometry
     try geometry.process_mesh_geometry(dtype, &mesh);
@@ -44,7 +54,8 @@ test "test_interpolate_scalar_field_to_interior_faces" {
     // phi(x, y) lambda function
     const phi = struct {
         fn fun(coord: Vec3(dtype)) dtype {
-            return coord.x * coord.x + coord.y * coord.y + coord.x * coord.x * coord.y * coord.y;
+            return coord.x * coord.x + coord.y * coord.y //
+            + coord.x * coord.x * coord.y * coord.y;
         }
     }.fun;
     // Loop over all faces
@@ -67,6 +78,10 @@ test "test_interpolate_scalar_field_to_interior_faces" {
         face_phi[face_id] = phi(centroid);
     }
 
-    const relative_error = try field.reduce_scalar_field_relative_error(dtype, face_phi_true, face_phi);
+    const relative_error = try field.reduce_scalar_field_relative_error(
+        dtype,
+        face_phi_true,
+        face_phi,
+    );
     try testing.expectApproxEqAbs(0, relative_error, tol);
 }

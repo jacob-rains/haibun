@@ -24,29 +24,44 @@ pub fn green_gauss_gradient(
     const face_areas = try mesh.face_vector_field_const("area");
     const face_field = try mesh.face_scalar_field_const(scalar_field_name);
     for (elem.faces) |face_id| {
-        const face_sign: T = if (mesh.owners.?[face_id] == elem.id) 1.0 else -1.0;
-        gradient.add_eq(face_areas[face_id].scale(face_sign * face_field[face_id] / elem_volume));
+        const face_sign: T =
+            if (mesh.owners.?[face_id] == elem.id) 1.0 else -1.0;
+        gradient.add_eq(
+            face_areas[face_id].scale(
+                face_sign * face_field[face_id] / elem_volume,
+            ),
+        );
     }
     return gradient;
 }
 
-/// Computes the green-gauss gradients of each element in the mesh and saves it as an elem_vector_field
+/// Computes the green-gauss gradients of each element in the mesh
+/// and saves it as an elem_vector_field
 pub fn compute_element_gradients(
     comptime T: type,
     mesh: *Mesh(T),
     scalar_field_names: []const u8,
 ) !void {
-    const grad_field_name = try std.fmt.allocPrint(mesh.arena.?.allocator(), "grad_{s}", .{scalar_field_names});
+    const grad_field_name = try std.fmt.allocPrint(
+        mesh.arena.?.allocator(),
+        "grad_{s}",
+        .{scalar_field_names},
+    );
     var gradient_field = try mesh.init_elem_vector_field(grad_field_name);
 
     for (mesh.elements.?) |elem| {
-        gradient_field[elem.id] = try green_gauss_gradient(T, mesh.*, elem, scalar_field_names);
+        gradient_field[elem.id] =
+            try green_gauss_gradient(T, mesh.*, elem, scalar_field_names);
     }
 }
 
 test "test_green_gauss_gradient" {
     const dtype = f64;
-    var mesh = try io.read_json_mesh("test-inputs/meshes/json/laplace_square.json", test_allocator, dtype);
+    var mesh = try io.read_json_mesh(
+        "test-inputs/meshes/json/laplace_square.json",
+        test_allocator,
+        dtype,
+    );
     defer mesh.deinit();
     // Process mesh geometry
     try geometry.process_mesh_geometry(dtype, &mesh);
@@ -60,7 +75,8 @@ test "test_green_gauss_gradient" {
     // phi(x, y) lambda function
     const phi = struct {
         fn fun(coord: Vec3(dtype)) dtype {
-            return coord.x * coord.x + coord.y * coord.y + coord.x * coord.x * coord.y * coord.y;
+            return coord.x * coord.x + coord.y * coord.y //
+            + coord.x * coord.x * coord.y * coord.y;
         }
     }.fun;
     // Loop over all faces
@@ -82,11 +98,17 @@ test "test_green_gauss_gradient" {
     try compute_element_gradients(dtype, &mesh, "phi");
     const elem_grad_phi = try mesh.elem_vector_field_const("grad_phi");
 
-    const out_elem_vector_field = try test_allocator.alloc(Vec3(dtype), mesh.elements.?.len);
+    const out_elem_vector_field =
+        try test_allocator.alloc(Vec3(dtype), mesh.elements.?.len);
     defer test_allocator.free(out_elem_vector_field);
-    const out_elem_scalar_field = try test_allocator.alloc(dtype, mesh.elements.?.len);
+    const out_elem_scalar_field =
+        try test_allocator.alloc(dtype, mesh.elements.?.len);
     defer test_allocator.free(out_elem_scalar_field);
 
-    const relative_error = try field.reduce_vector_field_relative_error(dtype, elem_true_grad_phi, elem_grad_phi);
+    const relative_error = try field.reduce_vector_field_relative_error(
+        dtype,
+        elem_true_grad_phi,
+        elem_grad_phi,
+    );
     try testing.expectApproxEqAbs(0, relative_error, 1e-10);
 }
