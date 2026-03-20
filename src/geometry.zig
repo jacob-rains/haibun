@@ -18,12 +18,14 @@ const norm = vector3.norm;
 // Which kind of correction should be applied to account for the face surface
 // area vector and element centroid-centroid not being aligned
 const NonOrthogonalCorrectionType = enum {
-    Minimum, // Minimizes the correction applied (High non-orthogonality means high correction)
+    Minimum, // Minimizes the correction applied
+    // (High non-orthogonality means high correction)
     Orthogonal, // Does not modify the contribution of element centroid values
-    OverRelaxed, // Maximizes contribution of element centroid values when grid is highly non-orthgonal
+    OverRelaxed, // Maximizes contribution of element centroid values
+    // when grid is highly non-orthgonal
 };
-// Chooses which point on the element centroid-centroid line to interpolate field
-// values, which will then be corrected with the gradient to determine
+// Chooses which point on the element centroid-centroid line to interpolate
+// field values, which will then be corrected with the gradient to determine
 // the value at the face centroid
 const SkewnessCorrectionType = enum {
     Minimum, // Point chosen at minimum distance to face centroid
@@ -34,13 +36,23 @@ const SkewnessCorrectionType = enum {
 // Face geometry
 
 /// Computes the area of a triangle defined by v_1, v_2, v_3
-fn triangle_area(comptime T: type, v_1: Vec3(T), v_2: Vec3(T), v_3: Vec3(T)) Vec3(T) {
+fn triangle_area(
+    comptime T: type,
+    v_1: Vec3(T),
+    v_2: Vec3(T),
+    v_3: Vec3(T),
+) Vec3(T) {
     // return 0.5*[(v_2 - v_1) x (v_3 - v_1)]
     return cross(T, v_2.sub(v_1), v_3.sub(v_1)).scale(0.5);
 }
 
 /// Computes the centroid of a triangle defined by v_1, v_2, v_3
-fn triangle_centroid(comptime T: type, v_1: Vec3(T), v_2: Vec3(T), v_3: Vec3(T)) Vec3(T) {
+fn triangle_centroid(
+    comptime T: type,
+    v_1: Vec3(T),
+    v_2: Vec3(T),
+    v_3: Vec3(T),
+) Vec3(T) {
     // return (v_1 + v_2 + v_3) / 3
     return (v_1.add(v_2).add(v_3)).scale(1.0 / 3.0);
 }
@@ -50,7 +62,11 @@ fn face_center(comptime T: type, mesh: Mesh(T), face: Face) !Vec3(T) {
     var center: Vec3(T) = vector3.zero(T);
     // This is simply the average of all the nodes comprising the face
     for (face.nodes) |node_id| {
-        center.add_eq(mesh.nodes.?[node_id].scale(1.0 / @as(T, @floatFromInt(face.nodes.len))));
+        center.add_eq(
+            mesh.nodes.?[node_id].scale(
+                1.0 / @as(T, @floatFromInt(face.nodes.len)),
+            ),
+        );
     }
     return center;
 }
@@ -126,19 +142,38 @@ fn face_area_centroid(comptime T: type, mesh: Mesh(T), face: Face) !struct {
     };
 }
 
-fn non_orthogonal_correction_minimum(comptime T: type, face_area: Vec3(T), face_owner_neighbor_distance: Vec3(T)) T {
-    return dot(T, face_area, face_owner_neighbor_distance) / norm(T, face_owner_neighbor_distance);
+fn non_orthogonal_correction_minimum(
+    comptime T: type,
+    face_area: Vec3(T),
+    face_owner_neighbor_distance: Vec3(T),
+) T {
+    return dot(T, face_area, face_owner_neighbor_distance) //
+    / norm(T, face_owner_neighbor_distance);
 }
 
-fn non_orthogonal_correction_orthogonal(comptime T: type, face_area: Vec3(T), face_owner_neighbor_distance: Vec3(T)) T {
+fn non_orthogonal_correction_orthogonal(
+    comptime T: type,
+    face_area: Vec3(T),
+    face_owner_neighbor_distance: Vec3(T),
+) T {
     return norm(T, face_area) / norm(T, face_owner_neighbor_distance);
 }
 
-fn non_orthogonal_correction_over_relaxed(comptime T: type, face_area: Vec3(T), face_owner_neighbor_distance: Vec3(T)) T {
-    return dot(T, face_area, face_area) * norm(T, face_owner_neighbor_distance) / dot(T, face_area, face_owner_neighbor_distance);
+fn non_orthogonal_correction_over_relaxed(
+    comptime T: type,
+    face_area: Vec3(T),
+    face_owner_neighbor_distance: Vec3(T),
+) T {
+    return dot(T, face_area, face_area) * norm(T, face_owner_neighbor_distance) //
+    / dot(T, face_area, face_owner_neighbor_distance);
 }
 
-fn skewness_distance_midpoint(comptime T: type, face_centroid: Vec3(T), owner_centroid: Vec3(T), neighbor_centroid: Vec3(T)) Vec3(T) {
+fn skewness_distance_midpoint(
+    comptime T: type,
+    face_centroid: Vec3(T),
+    owner_centroid: Vec3(T),
+    neighbor_centroid: Vec3(T),
+) Vec3(T) {
     return face_centroid.sub(owner_centroid.add(neighbor_centroid).scale(0.5));
 }
 
@@ -148,7 +183,8 @@ fn face_interpolation_coefficient(
     skewness_distance: Vec3(T),
     owner_neighbor_distance: Vec3(T),
 ) T {
-    return norm(T, neighbor_distance.add(skewness_distance)) / norm(T, owner_neighbor_distance);
+    return norm(T, neighbor_distance.add(skewness_distance)) //
+    / norm(T, owner_neighbor_distance);
 }
 
 fn skewness_distance_intersection(
@@ -159,12 +195,23 @@ fn skewness_distance_intersection(
     neighbor_centroid: Vec3(T),
 ) Vec3(T) {
     const rCF = neighbor_centroid.sub(owner_centroid);
-    return face_centroid.sub(rCF.scale(dot(T, face_centroid, face_area) / dot(T, rCF, face_area)));
+    return face_centroid.sub(
+        rCF.scale(
+            dot(T, face_centroid, face_area) / dot(T, rCF, face_area),
+        ),
+    );
 }
 
-fn skewness_distance_minimum(comptime T: type, face_centroid: Vec3(T), owner_centroid: Vec3(T), neighbor_centroid: Vec3(T)) Vec3(T) {
+fn skewness_distance_minimum(
+    comptime T: type,
+    face_centroid: Vec3(T),
+    owner_centroid: Vec3(T),
+    neighbor_centroid: Vec3(T),
+) Vec3(T) {
     const rCF = neighbor_centroid.sub(owner_centroid);
-    return face_centroid.sub(owner_centroid.add(rCF.scale(dot(T, face_centroid.sub(owner_centroid), rCF) / dot(T, rCF, rCF))));
+    return face_centroid.sub(owner_centroid.add(rCF.scale(
+        dot(T, face_centroid.sub(owner_centroid), rCF) / dot(T, rCF, rCF),
+    )));
 }
 
 // Computes the skewness distance for a face
@@ -177,9 +224,25 @@ inline fn face_skewness_distance(
     correction_type: SkewnessCorrectionType,
 ) Vec3(T) {
     return switch (correction_type) {
-        .Midpoint => skewness_distance_midpoint(T, face_centroid, owner_centroid, neighbor_centroid),
-        .Intersection => skewness_distance_intersection(T, face_area, face_centroid, owner_centroid, neighbor_centroid),
-        .Minimum => skewness_distance_minimum(T, face_centroid, owner_centroid, neighbor_centroid),
+        .Midpoint => skewness_distance_midpoint(
+            T,
+            face_centroid,
+            owner_centroid,
+            neighbor_centroid,
+        ),
+        .Intersection => skewness_distance_intersection(
+            T,
+            face_area,
+            face_centroid,
+            owner_centroid,
+            neighbor_centroid,
+        ),
+        .Minimum => skewness_distance_minimum(
+            T,
+            face_centroid,
+            owner_centroid,
+            neighbor_centroid,
+        ),
     };
 }
 
@@ -191,24 +254,47 @@ inline fn face_geometric_diffusion(
     correction_type: NonOrthogonalCorrectionType,
 ) T {
     return switch (correction_type) {
-        .Minimum => non_orthogonal_correction_minimum(T, face_area, face_owner_neighbor_distance),
-        .Orthogonal => non_orthogonal_correction_orthogonal(T, face_area, face_owner_neighbor_distance),
-        .OverRelaxed => non_orthogonal_correction_over_relaxed(T, face_area, face_owner_neighbor_distance),
+        .Minimum => non_orthogonal_correction_minimum(
+            T,
+            face_area,
+            face_owner_neighbor_distance,
+        ),
+        .Orthogonal => non_orthogonal_correction_orthogonal(
+            T,
+            face_area,
+            face_owner_neighbor_distance,
+        ),
+        .OverRelaxed => non_orthogonal_correction_over_relaxed(
+            T,
+            face_area,
+            face_owner_neighbor_distance,
+        ),
     };
 }
 
 // Element geometry
 
-/// Computes the volume of a pyramid specified by a face object and a single vertex
-fn pyramid_volume(comptime T: type, apex: Vec3(T), base_area: Vec3(T), base_centroid: Vec3(T)) T {
+/// Computes the volume of a pyramid specified
+/// by a face object and a single vertex
+fn pyr_volume(
+    comptime T: type,
+    apex: Vec3(T),
+    base_area: Vec3(T),
+    base_centroid: Vec3(T),
+) T {
     // vol = |<C, Sf> - <A, Sf>| / 3
     const val_1: T = dot(T, base_centroid, base_area);
     const val_2: T = dot(T, apex, base_area);
     return @abs((val_1 - val_2) / 3);
 }
 
-/// Computes the centroid of a pyramid specified by a face object and a single vertex
-fn pyramid_centroid(comptime T: type, apex: Vec3(T), base_centroid: Vec3(T)) Vec3(T) {
+/// Computes the centroid of a pyramid specified
+/// by a face object and a single vertex
+fn pyr_centroid(
+    comptime T: type,
+    apex: Vec3(T),
+    base_centroid: Vec3(T),
+) Vec3(T) {
     // C = A / 4 + 3 * B_C / 4
     return apex.scale(0.25).add(base_centroid.scale(0.75));
 }
@@ -235,7 +321,11 @@ fn element_center(comptime T: type, mesh: Mesh(T), elem: Element) !Vec3(T) {
 }
 
 /// Computes the centroid and volume of an element
-fn element_centroid_volume(comptime T: type, mesh: Mesh(T), elem: Element) !struct {
+fn element_centroid_volume(
+    comptime T: type,
+    mesh: Mesh(T),
+    elem: Element,
+) !struct {
     volume: T,
     centroid: Vec3(T),
 } {
@@ -248,8 +338,9 @@ fn element_centroid_volume(comptime T: type, mesh: Mesh(T), elem: Element) !stru
     const face_centroids = try mesh.face_vector_field_const("centroid");
     // Loop over faces and compute volume and centroids of sub-pyramids
     for (elem.faces) |face_id| {
-        const tmp_vol = pyramid_volume(T, center, face_areas[face_id], face_centroids[face_id]);
-        const tmp_centroid = pyramid_centroid(T, center, face_centroids[face_id]);
+        const tmp_vol =
+            pyr_volume(T, center, face_areas[face_id], face_centroids[face_id]);
+        const tmp_centroid = pyr_centroid(T, center, face_centroids[face_id]);
 
         volume += tmp_vol;
         centroid.add_eq(tmp_centroid.scale(tmp_vol));
@@ -260,8 +351,8 @@ fn element_centroid_volume(comptime T: type, mesh: Mesh(T), elem: Element) !stru
     };
 }
 
-/// Loops through a mesh, computes, and assigns the area and centroid vector fields
-/// to all of its faces
+/// Loops through a mesh, computes, and assigns the area and centroid
+/// vector fields to all of its faces
 fn process_face_geometry(comptime T: type, mesh: *Mesh(T)) !void {
     var face_areas = try mesh.init_face_vector_field("area");
     var face_centroids = try mesh.init_face_vector_field("centroid");
@@ -273,8 +364,8 @@ fn process_face_geometry(comptime T: type, mesh: *Mesh(T)) !void {
     }
 }
 
-/// Loops through a mesh, computes, and assigns the volume and centroid vector fields
-/// to all of its elements
+/// Loops through a mesh, computes, and assigns the volume and centroid
+/// vector fields to all of its elements
 fn process_element_geometry(comptime T: type, mesh: *Mesh(T)) !void {
     var elem_volumes = try mesh.init_elem_scalar_field("volume");
     var elem_centroids = try mesh.init_elem_vector_field("centroid");
@@ -302,10 +393,14 @@ fn process_element_geometry(comptime T: type, mesh: *Mesh(T)) !void {
 /// neighbor_distance = F - f
 /// owner_neighbor_distance = F - C = owner_distance + neighbor_distance
 fn process_face_distances(comptime T: type, mesh: *Mesh(T)) !void {
-    var face_owner_distances = try mesh.init_face_vector_field("owner_distance");
-    var face_neighbor_distances = try mesh.init_face_vector_field("neighbor_distance");
-    var face_owner_neighbor_distances = try mesh.init_face_vector_field("owner_neighbor_distance");
-    var face_skewness_distances = try mesh.init_face_vector_field("skewness_distance");
+    var face_owner_distances =
+        try mesh.init_face_vector_field("owner_distance");
+    var face_neighbor_distances =
+        try mesh.init_face_vector_field("neighbor_distance");
+    var face_owner_neighbor_distances =
+        try mesh.init_face_vector_field("owner_neighbor_distance");
+    var face_skewness_distances =
+        try mesh.init_face_vector_field("skewness_distance");
 
     const face_areas = try mesh.face_vector_field("area");
     const face_centroids = try mesh.face_vector_field("centroid");
@@ -313,17 +408,23 @@ fn process_face_distances(comptime T: type, mesh: *Mesh(T)) !void {
 
     for (mesh.faces.?) |face| {
         const face_owner_id = mesh.owners.?[face.id];
-        face_owner_distances[face.id] = face_centroids[face.id].sub(elem_centroids[face_owner_id]);
-        // Initialize owner-neighbor distance as owner distance.  If face is not a boundary face,
-        // add neighbor distance.
+        face_owner_distances[face.id] =
+            face_centroids[face.id].sub(elem_centroids[face_owner_id]);
+        // Initialize owner-neighbor distance as owner distance.
+        // If face is not a boundary face, add neighbor distance.
         face_owner_neighbor_distances[face.id] = face_owner_distances[face.id];
 
         // If the face is an internal face, compute the neighbor distance.
         // Otherwise, the face is a boundary face and has neighbor distance 0.
         if (face.id < mesh.neighbors.?.len) {
             const face_neighbor_id = mesh.neighbors.?[face.id];
-            face_neighbor_distances[face.id] = elem_centroids[face_neighbor_id].sub(face_centroids[face.id]);
-            face_owner_neighbor_distances[face.id].add_eq(face_neighbor_distances[face.id]);
+            face_neighbor_distances[face.id] =
+                elem_centroids[face_neighbor_id].sub(face_centroids[face.id]);
+
+            face_owner_neighbor_distances[face.id].add_eq(
+                face_neighbor_distances[face.id],
+            );
+
             face_skewness_distances[face.id] = face_skewness_distance(
                 T,
                 face_areas[face.id],
@@ -341,17 +442,27 @@ fn process_face_distances(comptime T: type, mesh: *Mesh(T)) !void {
 
 /// Computes geometric diffusion coefficient for each face in the mesh.
 fn process_face_coefficients(comptime T: type, mesh: *Mesh(T)) !void {
-    var face_geometric_diffusions = try mesh.init_face_scalar_field("geometric_diffusion");
-    var face_interp_coeffs = try mesh.init_face_scalar_field("interpolation_coefficient");
+    var face_geometric_diffusions =
+        try mesh.init_face_scalar_field("geometric_diffusion");
+    var face_interp_coeffs =
+        try mesh.init_face_scalar_field("interpolation_coefficient");
 
     const face_areas = try mesh.face_vector_field("area");
-    const face_neighbor_distances = try mesh.face_vector_field("neighbor_distance");
-    const face_owner_neighbor_distances = try mesh.face_vector_field("owner_neighbor_distance");
-    const face_skewness_distances = try mesh.face_vector_field("skewness_distance");
+    const face_neighbor_distances =
+        try mesh.face_vector_field("neighbor_distance");
+    const face_owner_neighbor_distances =
+        try mesh.face_vector_field("owner_neighbor_distance");
+    const face_skewness_distances =
+        try mesh.face_vector_field("skewness_distance");
 
     for (mesh.faces.?) |face| {
         const fon_dist = face_owner_neighbor_distances[face.id];
-        face_geometric_diffusions[face.id] = face_geometric_diffusion(T, face_areas[face.id], fon_dist, .Orthogonal);
+        face_geometric_diffusions[face.id] = face_geometric_diffusion(
+            T,
+            face_areas[face.id],
+            fon_dist,
+            .Orthogonal,
+        );
         face_interp_coeffs[face.id] = face_interpolation_coefficient(
             T,
             face_neighbor_distances[face.id],
@@ -461,8 +572,12 @@ test "test_element_process_geometry" {
 
     var mesh = try Mesh(dtype).init(test_allocator);
     defer mesh.deinit();
-    try mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7, n_8, n_9, n_10, n_11 });
-    try mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8, f_9, f_10 });
+    try mesh.set_nodes(
+        &[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7, n_8, n_9, n_10, n_11 },
+    );
+    try mesh.set_faces(
+        &[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8, f_9, f_10 },
+    );
     try mesh.set_elements(&[_]Element{ e_0, e_1 });
     try mesh.set_owners(&[_]usize{ 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1 });
     try mesh.set_neighbors(&[_]usize{1});

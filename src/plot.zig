@@ -10,8 +10,18 @@ const Element = @import("mesh.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
 /// Plots a given face as a 3D polygon in gnuplot format and saves to given file
-fn plot_face(comptime T: type, fmt_buf: []u8, file: *std.fs.File, mesh: Mesh(T), face: Face) !void {
-    try file.writeAll(try std.fmt.bufPrint(fmt_buf, "set object {} polygon from ", .{face.id + 1}));
+fn plot_face(
+    comptime T: type,
+    fmt_buf: []u8,
+    file: *std.fs.File,
+    mesh: Mesh(T),
+    face: Face,
+) !void {
+    try file.writeAll(try std.fmt.bufPrint(
+        fmt_buf,
+        "set object {} polygon from ",
+        .{face.id + 1},
+    ));
     for (face.nodes) |node_id| {
         try file.writeAll(try std.fmt.bufPrint(fmt_buf, "{}, {}, {} to ", .{
             mesh.nodes.?[node_id].x,
@@ -26,7 +36,8 @@ fn plot_face(comptime T: type, fmt_buf: []u8, file: *std.fs.File, mesh: Mesh(T),
     }));
     try file.writeAll("set object");
     try file.writeAll(try std.fmt.bufPrint(fmt_buf, " {} ", .{face.id + 1}));
-    try file.writeAll("depthorder clip lw 2.0 dashtype solid fc rgb \"gray\" fillstyle transparent solid 0.80 border rgb \"black\"\n");
+    try file.writeAll("depthorder clip lw 2.0 dashtype solid fc rgb \"gray\" ");
+    try file.writeAll("fillstyle transparent solid 0.80 border rgb \"black\"\n");
 }
 
 /// Computes the box extents for a given mesh
@@ -109,13 +120,20 @@ test "test_plot_triangles" {
 
     var mesh = try Mesh(dtype).init(test_allocator);
     defer mesh.deinit();
-    try mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7 });
-    try mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8 });
+    try mesh.set_nodes(
+        &[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7 },
+    );
+    try mesh.set_faces(
+        &[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8 },
+    );
     try mesh.set_elements(&[_]Element{ e_0, e_1 });
     try mesh.set_owners(&[_]usize{ 0, 0, 0, 0, 1, 1, 1, 1 });
     try mesh.set_neighbors(&[_]usize{1});
 
-    var file: std.fs.File = try std.fs.cwd().createFile("test-outputs/triangles.gp", .{});
+    var file: std.fs.File = try std.fs.cwd().createFile(
+        "test-outputs/triangles.gp",
+        .{},
+    );
     defer file.close();
     try plot_mesh(dtype, &file, mesh);
 }
@@ -123,40 +141,68 @@ test "test_plot_triangles" {
 test "test_plot_nonorthogonal" {
     const dtype = f64;
 
-    var mesh = try io.read_json_mesh("test-inputs/meshes/json/nonorthogonal.json", test_allocator, dtype);
+    var mesh = try io.read_json_mesh(
+        "test-inputs/meshes/json/nonorthogonal.json",
+        test_allocator,
+        dtype,
+    );
     defer mesh.deinit();
 
-    var file: std.fs.File = try std.fs.cwd().createFile("test-outputs/nonorthogonal.gp", .{});
+    var file: std.fs.File = try std.fs.cwd().createFile(
+        "test-outputs/nonorthogonal.gp",
+        .{},
+    );
     defer file.close();
     try plot_mesh(dtype, &file, mesh);
 }
 
 test "test_plot_laplace_square" {
     const dtype = f64;
-    var mesh = try io.read_json_mesh("test-inputs/meshes/json/laplace_square.json", test_allocator, dtype);
+    var mesh = try io.read_json_mesh(
+        "test-inputs/meshes/json/laplace_square.json",
+        test_allocator,
+        dtype,
+    );
     defer mesh.deinit();
 
-    var file: std.fs.File = try std.fs.cwd().createFile("test-outputs/laplace_square.gp", .{});
+    var file: std.fs.File = try std.fs.cwd().createFile(
+        "test-outputs/laplace_square.gp",
+        .{},
+    );
     defer file.close();
     try plot_mesh(dtype, &file, mesh);
 }
 
 test "test_plot_elbow" {
     const dtype = f64;
-    var mesh = try io.read_json_mesh("test-inputs/meshes/json/elbow.json", test_allocator, dtype);
+    var mesh = try io.read_json_mesh(
+        "test-inputs/meshes/json/elbow.json",
+        test_allocator,
+        dtype,
+    );
     defer mesh.deinit();
 
-    var file: std.fs.File = try std.fs.cwd().createFile("test-outputs/elbow.gp", .{});
+    var file: std.fs.File = try std.fs.cwd().createFile(
+        "test-outputs/elbow.gp",
+        .{},
+    );
     defer file.close();
     try plot_mesh(dtype, &file, mesh);
 }
 
 test "test_plot_square_elbow" {
     const dtype = f64;
-    var mesh = try io.read_json_mesh("test-inputs/meshes/json/square_elbow.json", test_allocator, dtype);
+    var mesh = try io.read_json_mesh(
+        "test-inputs/meshes/json/square_elbow.json",
+        test_allocator,
+        dtype,
+    );
     defer mesh.deinit();
 
-    var file: std.fs.File = try std.fs.cwd().createFile("test-outputs/square_elbow.gp", .{});
+    var file: std.fs.File = try std.fs.cwd().createFile(
+        "test-outputs/square_elbow.gp",
+        .{},
+    );
     defer file.close();
     try plot_mesh(dtype, &file, mesh);
 }

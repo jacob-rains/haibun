@@ -19,7 +19,11 @@ const VectorField = @import("field.zig").VectorField;
 
 const IoError = error{DimensionMismatch};
 
-pub fn read_json_mesh(mesh_filename: []const u8, allocator: Allocator, comptime T: type) !Mesh(T) {
+pub fn read_json_mesh(
+    mesh_filename: []const u8,
+    allocator: Allocator,
+    comptime T: type,
+) !Mesh(T) {
     // Structure of JSON file
     const JSONMesh = struct {
         points: [][]T,
@@ -32,10 +36,15 @@ pub fn read_json_mesh(mesh_filename: []const u8, allocator: Allocator, comptime 
     defer arena.deinit();
     const arena_allocator = arena.allocator();
     // Read file
-    const json_text = try std.fs.cwd().readFileAlloc(arena_allocator, mesh_filename, std.math.maxInt(usize));
+    const json_text = try std.fs.cwd().readFileAlloc(
+        arena_allocator,
+        mesh_filename,
+        std.math.maxInt(usize),
+    );
 
     // Parse the full file as the JSON object
-    const parsed = try std.json.parseFromSlice(JSONMesh, arena_allocator, json_text, .{});
+    const parsed =
+        try std.json.parseFromSlice(JSONMesh, arena_allocator, json_text, .{});
     // Strip the extra data and get the desired struct
     const json_mesh: JSONMesh = parsed.value;
     // Compute the number of elements from the owners vector
@@ -64,7 +73,10 @@ pub fn read_json_mesh(mesh_filename: []const u8, allocator: Allocator, comptime 
     // Assign faces and populate temporary element array
     for (0.., mesh.faces.?) |i_face, *face| {
         // Initialize node list for current face
-        const nodes_i = try mesh.arena.?.allocator().alloc(usize, json_mesh.faces[i_face].len);
+        const nodes_i = try mesh.arena.?.allocator().alloc(
+            usize,
+            json_mesh.faces[i_face].len,
+        );
         // Copy json data to node list
         @memcpy(nodes_i, json_mesh.faces[i_face]);
         // Copy data to mesh
@@ -88,7 +100,10 @@ pub fn read_json_mesh(mesh_filename: []const u8, allocator: Allocator, comptime 
     // Take temporary elements array and save them to the mesh
     for (0.., mesh.elements.?) |i_elem, *elem| {
         // Initialize face list for current element
-        const faces_i = try mesh.arena.?.allocator().alloc(usize, elements[i_elem].items.len);
+        const faces_i = try mesh.arena.?.allocator().alloc(
+            usize,
+            elements[i_elem].items.len,
+        );
         // Copy json data to face list
         @memcpy(faces_i, elements[i_elem].items);
         // Copy data to mesh
@@ -123,7 +138,11 @@ pub fn scalar_field_to_csv(
         try csv_file.writeAll(try std.fmt.bufPrint(
             &fmt_buf,
             "{e},{e},{e},",
-            .{ coord_field[i_field].x, coord_field[i_field].y, coord_field[i_field].z },
+            .{
+                coord_field[i_field].x,
+                coord_field[i_field].y,
+                coord_field[i_field].z,
+            },
         ));
         try csv_file.writeAll(try std.fmt.bufPrint(
             &fmt_buf,
@@ -145,22 +164,36 @@ pub fn vector_field_to_csv(
     defer csv_file.close();
 
     var fmt_buf: [128]u8 = undefined;
-    try csv_file.writeAll("\"x\",\"y\",\"z\",\"field_x\",\"field_y\",\"field_z\"\n");
+    try csv_file.writeAll(
+        "\"x\",\"y\",\"z\",\"field_x\",\"field_y\",\"field_z\"\n",
+    );
     for (0..coord_field.len) |i_field| {
         try csv_file.writeAll(try std.fmt.bufPrint(
             &fmt_buf,
             "{e},{e},{e},",
-            .{ coord_field[i_field].x, coord_field[i_field].y, coord_field[i_field].z },
+            .{
+                coord_field[i_field].x,
+                coord_field[i_field].y,
+                coord_field[i_field].z,
+            },
         ));
         try csv_file.writeAll(try std.fmt.bufPrint(
             &fmt_buf,
             "{e},{e},{e}\n",
-            .{ vector_field[i_field].x, vector_field[i_field].y, vector_field[i_field].z },
+            .{
+                vector_field[i_field].x,
+                vector_field[i_field].y,
+                vector_field[i_field].z,
+            },
         ));
     }
 }
 
-pub fn read_polymesh(mesh_dir: []const u8, allocator: Allocator, comptime T: type) !Mesh(T) {
+pub fn read_polymesh(
+    mesh_dir: []const u8,
+    allocator: Allocator,
+    comptime T: type,
+) !Mesh(T) {
     const mesh = try Mesh(T).init(allocator);
     _ = mesh_dir;
     return mesh;
@@ -175,7 +208,11 @@ test "test_read_polymesh" {
 
 test "test_read_json" {
     const dtype = f64;
-    var mesh = try read_json_mesh("test-inputs/meshes/json/nonorthogonal.json", testing_allocator, dtype);
+    var mesh = try read_json_mesh(
+        "test-inputs/meshes/json/nonorthogonal.json",
+        testing_allocator,
+        dtype,
+    );
     defer mesh.deinit();
 
     // Define nodes
@@ -222,8 +259,12 @@ test "test_read_json" {
 
     var true_mesh = try Mesh(dtype).init(testing_allocator);
     defer true_mesh.deinit();
-    try true_mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7, n_8, n_9, n_10, n_11 });
-    try true_mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8, f_9, f_10 });
+    try true_mesh.set_nodes(
+        &[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7, n_8, n_9, n_10, n_11 },
+    );
+    try true_mesh.set_faces(
+        &[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8, f_9, f_10 },
+    );
     try true_mesh.set_elements(&[_]Element{ e_0, e_1 });
     try true_mesh.set_owners(&[_]usize{ 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1 });
     try true_mesh.set_neighbors(&[_]usize{1});
@@ -239,7 +280,9 @@ test "test_read_json" {
     }
     for (0.., mesh.faces.?) |i, face| {
         try testing.expectEqual(face.id, true_mesh.faces.?[i].id);
-        try testing.expect(std.mem.eql(usize, face.nodes, true_mesh.faces.?[i].nodes));
+        try testing.expect(
+            std.mem.eql(usize, face.nodes, true_mesh.faces.?[i].nodes),
+        );
     }
     for (0.., mesh.elements.?) |i, elem| {
         try testing.expectEqual(elem.id, true_mesh.elements.?[i].id);
@@ -263,7 +306,11 @@ test "test_read_json" {
 
 test "test_fields_to_csv" {
     const dtype = f64;
-    var mesh = try read_json_mesh("test-inputs/meshes/json/nonorthogonal.json", testing_allocator, dtype);
+    var mesh = try read_json_mesh(
+        "test-inputs/meshes/json/nonorthogonal.json",
+        testing_allocator,
+        dtype,
+    );
     defer mesh.deinit();
     try geometry.process_mesh_geometry(dtype, &mesh);
 
@@ -276,11 +323,13 @@ test "test_fields_to_csv" {
 
     for (mesh.faces.?) |face| {
         const c_i = face_centroids[face.id];
-        face_phi[face.id] = c_i.x * c_i.x + c_i.y * c_i.y + c_i.x * c_i.x * c_i.y * c_i.y;
+        face_phi[face.id] =
+            c_i.x * c_i.x + c_i.y * c_i.y + c_i.x * c_i.x * c_i.y * c_i.y;
     }
     for (mesh.elements.?) |elem| {
         const c_i = elem_centroids[elem.id];
-        elem_phi[elem.id] = c_i.x * c_i.x + c_i.y * c_i.y + c_i.x * c_i.x * c_i.y * c_i.y;
+        elem_phi[elem.id] =
+            c_i.x * c_i.x + c_i.y * c_i.y + c_i.x * c_i.x * c_i.y * c_i.y;
         elem_true_grad_phi[elem.id] = Vec3(dtype){
             .x = 2 * c_i.x * (1 + c_i.y * c_i.y),
             .y = 2 * c_i.y * (1 + c_i.x * c_i.x),
@@ -291,8 +340,28 @@ test "test_fields_to_csv" {
     try calculus.compute_element_gradients(dtype, &mesh, "phi");
     const elem_grad_phi = try mesh.elem_vector_field_const("grad_phi");
 
-    try scalar_field_to_csv("test-outputs/elem_phi.csv", dtype, elem_centroids, elem_phi);
-    try scalar_field_to_csv("test-outputs/face_phi.csv", dtype, face_centroids, face_phi);
-    try vector_field_to_csv("test-outputs/elem_grad_phi.csv", dtype, elem_centroids, elem_grad_phi);
-    try vector_field_to_csv("test-outputs/elem_true_grad_phi.csv", dtype, elem_centroids, elem_true_grad_phi);
+    try scalar_field_to_csv(
+        "test-outputs/elem_phi.csv",
+        dtype,
+        elem_centroids,
+        elem_phi,
+    );
+    try scalar_field_to_csv(
+        "test-outputs/face_phi.csv",
+        dtype,
+        face_centroids,
+        face_phi,
+    );
+    try vector_field_to_csv(
+        "test-outputs/elem_grad_phi.csv",
+        dtype,
+        elem_centroids,
+        elem_grad_phi,
+    );
+    try vector_field_to_csv(
+        "test-outputs/elem_true_grad_phi.csv",
+        dtype,
+        elem_centroids,
+        elem_true_grad_phi,
+    );
 }

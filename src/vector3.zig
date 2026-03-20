@@ -19,7 +19,9 @@ pub fn Vector3(comptime T: type) type {
 
         /// True if both arguments have equal components
         pub fn equals(self: Self, other: Vector3(T)) bool {
-            return (self.x == other.x) and (self.y == other.y) and (self.z == other.z);
+            return (self.x == other.x) //
+            and (self.y == other.y) //
+            and (self.z == other.z);
         }
 
         /// True if the difference between the two vectors is below tolerance
@@ -153,11 +155,16 @@ pub fn K(comptime T: type) Vector3(T) {
 
 /// Dot product between two vectors
 pub fn dot(comptime T: type, vector_1: Vector3(T), vector_2: Vector3(T)) T {
-    return vector_1.x * vector_2.x + vector_1.y * vector_2.y + vector_1.z * vector_2.z;
+    return vector_1.x * vector_2.x + vector_1.y * vector_2.y //
+    + vector_1.z * vector_2.z;
 }
 
 /// Cross product between two vectors
-pub fn cross(comptime T: type, vector_1: Vector3(T), vector_2: Vector3(T)) Vector3(T) {
+pub fn cross(
+    comptime T: type,
+    vector_1: Vector3(T),
+    vector_2: Vector3(T),
+) Vector3(T) {
     return Vector3(T){
         .x = vector_1.y * vector_2.z - vector_1.z * vector_2.y,
         .y = vector_1.z * vector_2.x - vector_1.x * vector_2.z,
@@ -289,7 +296,9 @@ test "test_cross" {
         .y = -0.5764520513662582,
         .z = -9.913218589892796,
     };
-    try testing.expect(true_cross.isclose(cross(dtype, vector_1, vector_2), 1e-10));
+    try testing.expect(
+        true_cross.isclose(cross(dtype, vector_1, vector_2), 1e-10),
+    );
 }
 
 test "test_add" {

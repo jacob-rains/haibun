@@ -55,7 +55,10 @@ pub fn Set(comptime T: type) type {
             var it = self.map.keyIterator();
             var i: usize = 0;
             while (it.next()) |key| : (i += 1) {
-                std.debug.print("\t{}{s}\n", .{ key.*, if (i < self.size() - 1) "," else "" });
+                std.debug.print(
+                    "\t{}{s}\n",
+                    .{ key.*, if (i < self.size() - 1) "," else "" },
+                );
             }
             std.debug.print("}}", .{});
         }
