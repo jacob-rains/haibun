@@ -1,8 +1,7 @@
 # TODO
 
 ## Refactor
-- [ ] Make mesh geometry types (face, nodes, etc.) be non-optional
-- [ ] Make an interior_faces and boundary_faces property of Mesh
+- [x] Make an interior_faces and boundary_faces property of Mesh
 - [ ] Map a function over scalar/vector fields and assign
 - [x] Revisit using an ArenaAllocator for Mesh memory
 
