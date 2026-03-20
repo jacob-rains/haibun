@@ -62,8 +62,8 @@ pub fn Mesh(comptime T: type) type {
         // Polymesh arrays.  Can be self-managed or unmanaged
         nodes: ?[]Vec3(T) = null,
         faces: ?[]Face = null,
-        // interior_faces
-        // boundary_faces
+        interior_faces: ?[]Face = null,
+        boundary_faces: ?[]Face = null,
         elements: ?[]Element = null,
         owners: ?[]usize = null,
         neighbors: ?[]usize = null,
@@ -546,6 +546,8 @@ test "test_mesh_fields" {
     try mesh.set_elements(&[_]Element{ e_0, e_1 });
     try mesh.set_owners(&[_]usize{ 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 1 });
     try mesh.set_neighbors(&[_]usize{1});
+    mesh.interior_faces = mesh.faces.?[0..mesh.neighbors.?.len];
+    mesh.boundary_faces = mesh.faces.?[mesh.neighbors.?.len..];
 
     var area_field = try mesh.init_face_scalar_field("area");
     var face_centroid_field = try mesh.init_face_vector_field("centroid");

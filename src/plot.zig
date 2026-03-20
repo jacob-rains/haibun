@@ -129,6 +129,8 @@ test "test_plot_triangles" {
     try mesh.set_elements(&[_]Element{ e_0, e_1 });
     try mesh.set_owners(&[_]usize{ 0, 0, 0, 0, 1, 1, 1, 1 });
     try mesh.set_neighbors(&[_]usize{1});
+    mesh.interior_faces = mesh.faces.?[0..mesh.neighbors.?.len];
+    mesh.boundary_faces = mesh.faces.?[mesh.neighbors.?.len..];
 
     var file: std.fs.File = try std.fs.cwd().createFile(
         "test-outputs/triangles.gp",

@@ -24,11 +24,11 @@ pub fn interpolate_scalar_field_to_interior_faces(
         try mesh.face_scalar_field_const("interpolation_coefficient");
     const elem_scalar_field = try mesh.elem_scalar_field(scalar_field_name);
 
-    for (0..mesh.neighbors.?.len) |face_id| {
-        const owner_id = mesh.owners.?[face_id];
-        const neighbor_id = mesh.neighbors.?[face_id];
-        const interp_coeff = face_interp_coeffs[face_id];
-        face_scalar_field[face_id] =
+    for (mesh.interior_faces.?) |face| {
+        const owner_id = mesh.owners.?[face.id];
+        const neighbor_id = mesh.neighbors.?[face.id];
+        const interp_coeff = face_interp_coeffs[face.id];
+        face_scalar_field[face.id] =
             interp_coeff * elem_scalar_field[owner_id] //
             + (1 - interp_coeff) * elem_scalar_field[neighbor_id];
     }
@@ -73,9 +73,9 @@ test "test_interpolate_scalar_field_to_interior_faces" {
     try interpolate_scalar_field_to_interior_faces(dtype, &mesh, "phi");
     const face_phi = try mesh.face_scalar_field("phi");
     // Apply function to boundary faces
-    for (mesh.neighbors.?.len..mesh.faces.?.len) |face_id| {
-        const centroid = face_centroids[face_id];
-        face_phi[face_id] = phi(centroid);
+    for (mesh.boundary_faces.?) |face| {
+        const centroid = face_centroids[face.id];
+        face_phi[face.id] = phi(centroid);
     }
 
     const relative_error = try field.reduce_scalar_field_relative_error(
