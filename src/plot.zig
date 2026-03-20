@@ -107,7 +107,7 @@ test "test_plot_triangles" {
     const e_0 = Element{ .id = 0, .faces = &[_]usize{ 0, 1, 2, 3, 4 } };
     const e_1 = Element{ .id = 1, .faces = &[_]usize{ 0, 5, 6, 7, 8 } };
 
-    var mesh = Mesh(dtype).init(test_allocator);
+    var mesh = try Mesh(dtype).init(test_allocator);
     defer mesh.deinit();
     try mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7 });
     try mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8 });

@@ -218,7 +218,7 @@ fn element_center(comptime T: type, mesh: Mesh(T), elem: Element) !Vec3(T) {
     var center: Vec3(T) = vector3.zero(T);
     // Create a set of nodes that comprise element.  Avoids duplicate entries
     // by using a Set.
-    var unique_nodes = Set(usize).init(mesh.allocator.?);
+    var unique_nodes = Set(usize).init(mesh.arena.?.allocator());
     defer unique_nodes.deinit();
     // Loop over each face
     for (elem.faces) |face_id| {
@@ -387,7 +387,7 @@ test "test_element_centroid" {
 
     const e_0 = Element{ .id = 0, .faces = &[_]usize{ 0, 1, 2, 3, 4, 5 } };
 
-    var mesh = Mesh(dtype).init(test_allocator);
+    var mesh = try Mesh(dtype).init(test_allocator);
     defer mesh.deinit();
     try mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5 });
     try mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5 });
@@ -459,7 +459,7 @@ test "test_element_process_geometry" {
     const e_0 = Element{ .id = 0, .faces = &[_]usize{ 0, 1, 3, 4, 5, 6, 9 } };
     const e_1 = Element{ .id = 1, .faces = &[_]usize{ 0, 2, 7, 8, 10 } };
 
-    var mesh = Mesh(dtype).init(test_allocator);
+    var mesh = try Mesh(dtype).init(test_allocator);
     defer mesh.deinit();
     try mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7, n_8, n_9, n_10, n_11 });
     try mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8, f_9, f_10 });

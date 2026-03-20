@@ -48,16 +48,12 @@ pub fn read_json_mesh(mesh_filename: []const u8, allocator: Allocator, comptime 
     }
 
     // Initialize mesh
-    var mesh = Mesh(T).init(allocator);
+    var mesh = try Mesh(T).init(allocator);
     try mesh.init_nodes(json_mesh.points.len);
     try mesh.init_faces(json_mesh.faces.len);
     try mesh.init_elements(num_elements);
     try mesh.init_owners(json_mesh.owners.len);
     try mesh.init_neighbors(json_mesh.neighbors.len);
-
-    // Set flags for memory management
-    mesh.faces_managed = true;
-    mesh.elems_managed = true;
 
     // Assign nodes
     for (0.., mesh.nodes.?) |i_node, *node| {
@@ -68,7 +64,7 @@ pub fn read_json_mesh(mesh_filename: []const u8, allocator: Allocator, comptime 
     // Assign faces and populate temporary element array
     for (0.., mesh.faces.?) |i_face, *face| {
         // Initialize node list for current face
-        const nodes_i = try allocator.alloc(usize, json_mesh.faces[i_face].len);
+        const nodes_i = try mesh.arena.?.allocator().alloc(usize, json_mesh.faces[i_face].len);
         // Copy json data to node list
         @memcpy(nodes_i, json_mesh.faces[i_face]);
         // Copy data to mesh
@@ -92,7 +88,7 @@ pub fn read_json_mesh(mesh_filename: []const u8, allocator: Allocator, comptime 
     // Take temporary elements array and save them to the mesh
     for (0.., mesh.elements.?) |i_elem, *elem| {
         // Initialize face list for current element
-        const faces_i = try allocator.alloc(usize, elements[i_elem].items.len);
+        const faces_i = try mesh.arena.?.allocator().alloc(usize, elements[i_elem].items.len);
         // Copy json data to face list
         @memcpy(faces_i, elements[i_elem].items);
         // Copy data to mesh
@@ -164,16 +160,16 @@ pub fn vector_field_to_csv(
     }
 }
 
-pub fn read_polymesh(mesh_dir: []const u8, allocator: Allocator, comptime T: type) Mesh(T) {
-    const mesh = Mesh(T).init(allocator);
+pub fn read_polymesh(mesh_dir: []const u8, allocator: Allocator, comptime T: type) !Mesh(T) {
+    const mesh = try Mesh(T).init(allocator);
     _ = mesh_dir;
     return mesh;
 }
 
 test "test_read_polymesh" {
     const dtype = f64;
-    const mesh = read_polymesh("tmp", testing_allocator, dtype);
-    _ = mesh;
+    var mesh = try read_polymesh("tmp", testing_allocator, dtype);
+    defer mesh.deinit();
     // mesh.print();
 }
 
@@ -224,7 +220,7 @@ test "test_read_json" {
     const e_0 = Element{ .id = 0, .faces = &[_]usize{ 0, 1, 3, 4, 5, 6, 9 } };
     const e_1 = Element{ .id = 1, .faces = &[_]usize{ 0, 2, 7, 8, 10 } };
 
-    var true_mesh = Mesh(dtype).init(testing_allocator);
+    var true_mesh = try Mesh(dtype).init(testing_allocator);
     defer true_mesh.deinit();
     try true_mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7, n_8, n_9, n_10, n_11 });
     try true_mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8, f_9, f_10 });

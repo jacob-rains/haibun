@@ -36,7 +36,7 @@ pub fn compute_element_gradients(
     mesh: *Mesh(T),
     scalar_field_names: []const u8,
 ) !void {
-    const grad_field_name = try mesh.init_field_key("grad_{s}", .{scalar_field_names});
+    const grad_field_name = try std.fmt.allocPrint(mesh.arena.?.allocator(), "grad_{s}", .{scalar_field_names});
     var gradient_field = try mesh.init_elem_vector_field(grad_field_name);
 
     for (mesh.elements.?) |elem| {

@@ -2,6 +2,7 @@ const std = @import("std");
 const testing = std.testing;
 const testing_allocator = testing.allocator;
 const Allocator = std.mem.Allocator;
+const ArenaAllocator = std.heap.ArenaAllocator;
 const StringHashMap = std.StringHashMap;
 const ArrayList = std.ArrayList;
 
@@ -56,9 +57,7 @@ pub fn Mesh(comptime T: type) type {
         const Self = @This();
 
         // Self-managed allocator
-        allocator: ?Allocator = null,
-        // Self-managed keys for field names
-        field_keys: ?ArrayList([]u8) = null,
+        arena: ?*ArenaAllocator = null,
 
         // Polymesh arrays.  Can be self-managed or unmanaged
         nodes: ?[]Vec3(T) = null,
@@ -69,95 +68,60 @@ pub fn Mesh(comptime T: type) type {
         owners: ?[]usize = null,
         neighbors: ?[]usize = null,
 
-        // Flags for deinitializing self-managed fields
-        faces_managed: bool = false,
-        elems_managed: bool = false,
-
         // Field arrays, can be self-managed or unmanaged
         face_scalar_fields: ?StringHashMap(ScalarField(T)) = null,
         face_vector_fields: ?StringHashMap(VectorField(T)) = null,
         elem_scalar_fields: ?StringHashMap(ScalarField(T)) = null,
         elem_vector_fields: ?StringHashMap(VectorField(T)) = null,
 
-        pub fn init(allocator: Allocator) Self {
-            return Self{
-                .allocator = allocator,
-                .field_keys = ArrayList([]u8).empty,
-                .face_scalar_fields = StringHashMap(ScalarField(T)).init(allocator),
-                .face_vector_fields = StringHashMap(VectorField(T)).init(allocator),
-                .elem_scalar_fields = StringHashMap(ScalarField(T)).init(allocator),
-                .elem_vector_fields = StringHashMap(VectorField(T)).init(allocator),
+        pub fn init(allocator: Allocator) !Self {
+            var mesh = Self{
+                .arena = try allocator.create(ArenaAllocator),
             };
+            mesh.arena.?.* = ArenaAllocator.init(allocator);
+            mesh.face_scalar_fields = StringHashMap(ScalarField(T)).init(mesh.arena.?.allocator());
+            mesh.face_vector_fields = StringHashMap(VectorField(T)).init(mesh.arena.?.allocator());
+            mesh.elem_scalar_fields = StringHashMap(ScalarField(T)).init(mesh.arena.?.allocator());
+            mesh.elem_vector_fields = StringHashMap(VectorField(T)).init(mesh.arena.?.allocator());
+            return mesh;
         }
 
         pub fn deinit(self: *Self) void {
-            if (self.allocator) |alloc| {
-                if (self.nodes) |mem| alloc.free(mem);
-                if (self.faces_managed) for (self.faces.?) |*face| face.deinit(self.allocator.?);
-                if (self.faces) |mem| alloc.free(mem);
-                if (self.elems_managed) for (self.elements.?) |*elem| elem.deinit(self.allocator.?);
-                if (self.elements) |mem| alloc.free(mem);
-                if (self.owners) |mem| alloc.free(mem);
-                if (self.neighbors) |mem| alloc.free(mem);
-
-                // Deinitialize data stored in field hash maps
-                if (self.face_scalar_fields) |*field| {
-                    var it = field.valueIterator();
-                    while (it.next()) |value| alloc.free(value.*);
-                    field.deinit();
-                }
-                if (self.face_vector_fields) |*field| {
-                    var it = field.valueIterator();
-                    while (it.next()) |value| alloc.free(value.*);
-                    field.deinit();
-                }
-                if (self.elem_scalar_fields) |*field| {
-                    var it = field.valueIterator();
-                    while (it.next()) |value| alloc.free(value.*);
-                    field.deinit();
-                }
-                if (self.elem_vector_fields) |*field| {
-                    var it = field.valueIterator();
-                    while (it.next()) |value| alloc.free(value.*);
-                    field.deinit();
-                }
-
-                // Deinitialize field keys
-                if (self.field_keys) |*keys| {
-                    for (keys.items) |key| alloc.free(key);
-                    keys.deinit(alloc);
-                }
+            if (self.arena) |arena| {
+                const allocator = arena.child_allocator;
+                arena.deinit();
+                allocator.destroy(arena);
             }
         }
 
         /// Allocate node array
         pub fn init_nodes(self: *Self, num_nodes: usize) !void {
             if (self.nodes) |_| return;
-            self.nodes = try self.allocator.?.alloc(Vec3(T), num_nodes);
+            self.nodes = try self.arena.?.allocator().alloc(Vec3(T), num_nodes);
         }
 
         /// Allocate face array
         pub fn init_faces(self: *Self, num_faces: usize) !void {
             if (self.faces) |_| return;
-            self.faces = try self.allocator.?.alloc(Face, num_faces);
+            self.faces = try self.arena.?.allocator().alloc(Face, num_faces);
         }
 
         /// Allocate element array
         pub fn init_elements(self: *Self, num_elements: usize) !void {
             if (self.elements) |_| return;
-            self.elements = try self.allocator.?.alloc(Element, num_elements);
+            self.elements = try self.arena.?.allocator().alloc(Element, num_elements);
         }
 
         /// Allocate owner array
         pub fn init_owners(self: *Self, num_owners: usize) !void {
             if (self.owners) |_| return;
-            self.owners = try self.allocator.?.alloc(usize, num_owners);
+            self.owners = try self.arena.?.allocator().alloc(usize, num_owners);
         }
 
         /// Allocate neighbor array
         pub fn init_neighbors(self: *Self, num_neighbors: usize) !void {
             if (self.neighbors) |_| return;
-            self.neighbors = try self.allocator.?.alloc(usize, num_neighbors);
+            self.neighbors = try self.arena.?.allocator().alloc(usize, num_neighbors);
         }
 
         /// Set stored nodes equal to input nodes
@@ -218,7 +182,7 @@ pub fn Mesh(comptime T: type) type {
             if (!self.face_scalar_fields.?.contains(field_name)) {
                 try self.face_scalar_fields.?.put(
                     field_name,
-                    try self.allocator.?.alloc(T, self.faces.?.len),
+                    try self.arena.?.allocator().alloc(T, self.faces.?.len),
                 );
             }
             return self.face_scalar_fields.?.get(field_name).?;
@@ -229,7 +193,7 @@ pub fn Mesh(comptime T: type) type {
             if (!self.face_vector_fields.?.contains(field_name)) {
                 try self.face_vector_fields.?.put(
                     field_name,
-                    try self.allocator.?.alloc(Vec3(T), self.faces.?.len),
+                    try self.arena.?.allocator().alloc(Vec3(T), self.faces.?.len),
                 );
             }
             return self.face_vector_fields.?.get(field_name).?;
@@ -240,7 +204,7 @@ pub fn Mesh(comptime T: type) type {
             if (!self.elem_scalar_fields.?.contains(field_name)) {
                 try self.elem_scalar_fields.?.put(
                     field_name,
-                    try self.allocator.?.alloc(T, self.elements.?.len),
+                    try self.arena.?.allocator().alloc(T, self.elements.?.len),
                 );
             }
             return self.elem_scalar_fields.?.get(field_name).?;
@@ -251,30 +215,10 @@ pub fn Mesh(comptime T: type) type {
             if (!self.elem_vector_fields.?.contains(field_name)) {
                 try self.elem_vector_fields.?.put(
                     field_name,
-                    try self.allocator.?.alloc(Vec3(T), self.elements.?.len),
+                    try self.arena.?.allocator().alloc(Vec3(T), self.elements.?.len),
                 );
             }
             return self.elem_vector_fields.?.get(field_name).?;
-        }
-
-        /// Allocates a field key to be managed by the mesh using a formatted string
-        pub fn init_field_key(self: *Self, comptime field_fmt: []const u8, fmt_args: anytype) ![]u8 {
-            const formatted_field = try std.fmt.allocPrint(self.allocator.?, field_fmt, fmt_args);
-            const key_index = try self.field_key_index(formatted_field);
-            if (key_index == self.field_keys.?.items.len) {
-                try self.field_keys.?.append(self.allocator.?, formatted_field);
-                return formatted_field;
-            }
-            return self.field_keys.?.items[key_index];
-        }
-
-        /// Returns the index of the given field key in the field key array.
-        /// Returns size of field_keys if not present.
-        pub fn field_key_index(self: *Self, field_key: []u8) !usize {
-            for (0.., self.field_keys.?.items) |ind, key| {
-                if (std.mem.eql(u8, key, field_key)) return ind;
-            }
-            return self.field_keys.?.items.len;
         }
 
         /// Access requested face scalar field array
@@ -472,7 +416,7 @@ test "test_element_init" {
 test "test_mesh_init" {
     const dtype = f64;
 
-    var mesh = Mesh(dtype).init(testing_allocator);
+    var mesh = try Mesh(dtype).init(testing_allocator);
     defer mesh.deinit();
 }
 
@@ -519,7 +463,7 @@ test "test_mesh_fields" {
     const e_0 = Element{ .id = 0, .faces = &[_]usize{ 0, 1, 3, 4, 5, 6, 9 } };
     const e_1 = Element{ .id = 1, .faces = &[_]usize{ 0, 2, 7, 8, 10 } };
 
-    var mesh = Mesh(dtype).init(testing.allocator);
+    var mesh = try Mesh(dtype).init(testing.allocator);
     defer mesh.deinit();
     try mesh.set_nodes(&[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7, n_8, n_9, n_10, n_11 });
     try mesh.set_faces(&[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8, f_9, f_10 });
