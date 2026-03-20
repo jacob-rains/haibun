@@ -47,6 +47,7 @@ pub fn compute_element_gradients(
         "grad_{s}",
         .{scalar_field_names},
     );
+    defer mesh.arena.?.allocator().free(grad_field_name);
     var gradient_field = try mesh.init_elem_vector_field(grad_field_name);
 
     for (mesh.elements.?) |elem| {
