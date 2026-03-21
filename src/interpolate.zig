@@ -2,15 +2,9 @@ const std = @import("std");
 const testing = std.testing;
 const test_allocator = testing.allocator;
 
-const calculus = @import("calculus.zig");
-const field = @import("field.zig");
-const geometry = @import("geometry.zig");
-const io = @import("io.zig");
 const vector3 = @import("vector3.zig");
 
 const Vec3 = vector3.Vector3;
-const Face = @import("mesh.zig").Face;
-const Element = @import("mesh.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
 pub fn interpolate_scalar_field_to_interior_faces(
@@ -110,6 +104,10 @@ pub fn correct_scalar_field_skewness(
 }
 
 test "test_interpolate_scalar_field_to_interior_faces" {
+    const field = @import("field.zig");
+    const geometry = @import("geometry.zig");
+    const io = @import("io.zig");
+
     const dtype = f64;
     const tol = 1e-3;
     var mesh = try io.read_json_mesh(
@@ -163,6 +161,10 @@ test "test_interpolate_scalar_field_to_interior_faces" {
 }
 
 test "test_interpolate_gradient_to_interior_faces" {
+    const field = @import("field.zig");
+    const geometry = @import("geometry.zig");
+    const io = @import("io.zig");
+
     const dtype = f64;
     const tol = 1e-3;
     var mesh = try io.read_json_mesh(

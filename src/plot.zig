@@ -3,10 +3,8 @@ const testing = std.testing;
 const test_allocator = testing.allocator;
 const Allocator = std.mem.Allocator;
 
-const io = @import("io.zig");
 const Vec3 = @import("vector3.zig").Vector3;
 const Face = @import("mesh.zig").Face;
-const Element = @import("mesh.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
 /// Plots a given face as a 3D polygon in gnuplot format and saves to given file
@@ -95,6 +93,8 @@ pub fn plot_mesh(comptime T: type, file: *std.fs.File, mesh: Mesh(T)) !void {
 }
 
 test "test_plot_triangles" {
+    const Element = @import("mesh.zig").Element;
+
     const dtype = f64;
     const n_0 = Vec3(dtype){ .x = 0.0, .y = 0.0, .z = 1.0 };
     const n_1 = Vec3(dtype){ .x = 1.2, .y = 0.4, .z = 1.0 };
@@ -140,6 +140,8 @@ test "test_plot_triangles" {
 }
 
 test "test_plot_nonorthogonal" {
+    const io = @import("io.zig");
+
     const dtype = f64;
 
     var mesh = try io.read_json_mesh(
@@ -159,6 +161,8 @@ test "test_plot_nonorthogonal" {
 }
 
 test "test_plot_laplace_square" {
+    const io = @import("io.zig");
+
     const dtype = f64;
     var mesh = try io.read_json_mesh(
         "test-inputs/meshes/json/laplace_square.json",
@@ -177,6 +181,8 @@ test "test_plot_laplace_square" {
 }
 
 test "test_plot_elbow" {
+    const io = @import("io.zig");
+
     const dtype = f64;
     var mesh = try io.read_json_mesh(
         "test-inputs/meshes/json/elbow.json",
@@ -195,6 +201,8 @@ test "test_plot_elbow" {
 }
 
 test "test_plot_square_elbow" {
+    const io = @import("io.zig");
+
     const dtype = f64;
     var mesh = try io.read_json_mesh(
         "test-inputs/meshes/json/square_elbow.json",

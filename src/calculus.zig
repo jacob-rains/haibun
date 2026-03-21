@@ -2,13 +2,9 @@ const std = @import("std");
 const testing = std.testing;
 const test_allocator = testing.allocator;
 
-const geometry = @import("geometry.zig");
 const vector3 = @import("vector3.zig");
-const io = @import("io.zig");
-const field = @import("field.zig");
 
 const Vec3 = vector3.Vector3;
-const Face = @import("mesh.zig").Face;
 const Element = @import("mesh.zig").Element;
 const Mesh = @import("mesh.zig").Mesh;
 
@@ -57,6 +53,10 @@ pub fn compute_element_gradients(
 }
 
 test "test_green_gauss_gradient" {
+    const field = @import("field.zig");
+    const geometry = @import("geometry.zig");
+    const io = @import("io.zig");
+
     const dtype = f64;
     var mesh = try io.read_json_mesh(
         "test-inputs/meshes/json/laplace_square.json",

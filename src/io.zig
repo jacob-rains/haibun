@@ -5,15 +5,8 @@ const testing_allocator = testing.allocator;
 const Allocator = std.mem.Allocator;
 const ArrayList = std.ArrayList;
 
-const vector3 = @import("vector3.zig");
-const geometry = @import("geometry.zig");
-const calculus = @import("calculus.zig");
-
-const Vec3 = vector3.Vector3;
-const Face = @import("mesh.zig").Face;
-const Element = @import("mesh.zig").Element;
+const Vec3 = @import("vector3.zig").Vector3;
 const Mesh = @import("mesh.zig").Mesh;
-const Set = @import("set.zig").Set;
 const ScalarField = @import("field.zig").ScalarField;
 const VectorField = @import("field.zig").VectorField;
 
@@ -210,6 +203,10 @@ test "test_read_polymesh" {
 }
 
 test "test_read_json" {
+    const Face = @import("mesh.zig").Face;
+    const Element = @import("mesh.zig").Element;
+    const Set = @import("set.zig").Set;
+
     const dtype = f64;
     var mesh = try read_json_mesh(
         "test-inputs/meshes/json/nonorthogonal.json",
@@ -309,6 +306,8 @@ test "test_read_json" {
 }
 
 test "test_read_2D_Cube" {
+    const geometry = @import("geometry.zig");
+
     const dtype = f64;
     var mesh = try read_json_mesh(
         "test-inputs/meshes/json/2DCube.json",
@@ -321,6 +320,9 @@ test "test_read_2D_Cube" {
 }
 
 test "test_fields_to_csv" {
+    const calculus = @import("calculus.zig");
+    const geometry = @import("geometry.zig");
+
     const dtype = f64;
     var mesh = try read_json_mesh(
         "test-inputs/meshes/json/nonorthogonal.json",

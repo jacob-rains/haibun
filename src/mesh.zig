@@ -4,7 +4,6 @@ const testing_allocator = testing.allocator;
 const Allocator = std.mem.Allocator;
 const ArenaAllocator = std.heap.ArenaAllocator;
 const StringHashMap = std.StringHashMap;
-const ArrayList = std.ArrayList;
 
 const Vec3 = @import("vector3.zig").Vector3;
 const ScalarField = @import("field.zig").ScalarField;
