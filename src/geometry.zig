@@ -17,7 +17,7 @@ const norm = vector3.norm;
 
 // Which kind of correction should be applied to account for the face surface
 // area vector and element centroid-centroid not being aligned
-const NonOrthogonalCorrectionType = enum {
+pub const NonOrthogonalCorrectionType = enum {
     Minimum, // Minimizes the correction applied
     // (High non-orthogonality means high correction)
     Orthogonal, // Does not modify the contribution of element centroid values
@@ -27,7 +27,7 @@ const NonOrthogonalCorrectionType = enum {
 // Chooses which point on the element centroid-centroid line to interpolate
 // field values, which will then be corrected with the gradient to determine
 // the value at the face centroid
-const SkewnessCorrectionType = enum {
+pub const SkewnessCorrectionType = enum {
     Minimum, // Point chosen at minimum distance to face centroid
     Intersection, // Point that intersects the face
     Midpoint, // Midpoint of centroid-centroid line

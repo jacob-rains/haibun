@@ -10,7 +10,7 @@ const Mesh = @import("mesh.zig").Mesh;
 const ScalarField = @import("field.zig").ScalarField;
 const VectorField = @import("field.zig").VectorField;
 
-const IoError = error{DimensionMismatch};
+pub const IoError = error{DimensionMismatch};
 
 pub fn read_json_mesh(
     mesh_filename: []const u8,

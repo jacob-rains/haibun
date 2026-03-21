@@ -9,7 +9,7 @@ const Vec3 = @import("vector3.zig").Vector3;
 const ScalarField = @import("field.zig").ScalarField;
 const VectorField = @import("field.zig").VectorField;
 
-const AccessError = error{FieldNotFound};
+pub const AccessError = error{FieldNotFound};
 
 pub const Face = struct {
     id: usize,

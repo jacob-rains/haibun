@@ -5,7 +5,7 @@ const test_allocator = testing.allocator;
 const vector3 = @import("vector3.zig");
 const Vec3 = vector3.Vector3;
 
-const FieldArithmeticError = error{DimensionMismatch};
+pub const FieldArithmeticError = error{DimensionMismatch};
 
 /// Scalar field typedef
 pub fn ScalarField(comptime T: type) type {
