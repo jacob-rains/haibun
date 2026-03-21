@@ -38,7 +38,7 @@ pub fn Set(comptime T: type) type {
         pub fn remove(self: *Self, item: T) bool {
             return self.map.remove(item);
         }
-        // TODO: See if you need to add iterators
+
         pub fn is_subset_of(self: Self, other: Set(T)) bool {
             var it = self.map.keyIterator();
             return while (it.next()) |key| {
