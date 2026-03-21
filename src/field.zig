@@ -23,32 +23,6 @@ pub fn ConstVectorField(comptime T: type) type {
     return []const Vec3(T);
 }
 
-/// Checks if all three scalar fields have same dimension.
-/// Throw DimensionMismatch if not
-pub fn check_scalar_field_equal_size(
-    comptime T: type,
-    field_1: ConstScalarField(T),
-    field_2: ConstScalarField(T),
-    out_field: ?ConstScalarField(T),
-) FieldArithmeticError!void {
-    if (field_1.len != field_2.len)
-        return FieldArithmeticError.DimensionMismatch;
-    if (out_field) |value| if (field_1.len != value.len)
-        return FieldArithmeticError.DimensionMismatch;
-}
-
-pub fn check_vector_field_equal_size(
-    comptime T: type,
-    field_1: ConstVectorField(T),
-    field_2: ConstVectorField(T),
-    out_field: ?ConstVectorField(T),
-) FieldArithmeticError!void {
-    if (field_1.len != field_2.len)
-        return FieldArithmeticError.DimensionMismatch;
-    if (out_field) |value| if (field_1.len != value.len)
-        return FieldArithmeticError.DimensionMismatch;
-}
-
 /// Adds two scalar fields componentwise
 /// and stores the result in out_field
 pub fn add_scalar_fields(
@@ -57,7 +31,8 @@ pub fn add_scalar_fields(
     field_2: ConstScalarField(T),
     out_field: ScalarField(T),
 ) FieldArithmeticError!void {
-    try check_scalar_field_equal_size(T, field_1, field_2, out_field);
+    if (field_1.len != field_2.len or field_1.len != out_field.len)
+        return FieldArithmeticError.DimensionMismatch;
     for (0..field_1.len) |i| {
         out_field[i] = field_1[i] + field_2[i];
     }
@@ -71,7 +46,8 @@ pub fn add_vector_fields(
     field_2: ConstVectorField(T),
     out_field: VectorField(T),
 ) FieldArithmeticError!void {
-    try check_vector_field_equal_size(T, field_1, field_2, out_field);
+    if (field_1.len != field_2.len or field_1.len != out_field.len)
+        return FieldArithmeticError.DimensionMismatch;
     for (0..field_1.len) |i| {
         out_field[i] = field_1[i].add(field_2[i]);
     }
@@ -85,7 +61,8 @@ pub fn sub_scalar_fields(
     field_2: ConstScalarField(T),
     out_field: ScalarField(T),
 ) FieldArithmeticError!void {
-    try check_scalar_field_equal_size(T, field_1, field_2, out_field);
+    if (field_1.len != field_2.len or field_1.len != out_field.len)
+        return FieldArithmeticError.DimensionMismatch;
     for (0..field_1.len) |i| {
         out_field[i] = field_1[i] - field_2[i];
     }
@@ -99,7 +76,8 @@ pub fn sub_vector_fields(
     field_2: ConstVectorField(T),
     out_field: VectorField(T),
 ) FieldArithmeticError!void {
-    try check_vector_field_equal_size(T, field_1, field_2, out_field);
+    if (field_1.len != field_2.len or field_1.len != out_field.len)
+        return FieldArithmeticError.DimensionMismatch;
     for (0..field_1.len) |i| {
         out_field[i] = field_1[i].sub(field_2[i]);
     }
@@ -113,7 +91,8 @@ pub fn mul_scalar_fields(
     field_2: ConstScalarField(T),
     out_field: ScalarField(T),
 ) FieldArithmeticError!void {
-    try check_scalar_field_equal_size(T, field_1, field_2, out_field);
+    if (field_1.len != field_2.len or field_1.len != out_field.len)
+        return FieldArithmeticError.DimensionMismatch;
     for (0..field_1.len) |i| {
         out_field[i] = field_1[i] * field_2[i];
     }
@@ -127,7 +106,8 @@ pub fn mul_vector_fields(
     field_2: ConstVectorField(T),
     out_field: VectorField(T),
 ) FieldArithmeticError!void {
-    try check_vector_field_equal_size(T, field_1, field_2, out_field);
+    if (field_1.len != field_2.len or field_1.len != out_field.len)
+        return FieldArithmeticError.DimensionMismatch;
     for (0..field_1.len) |i| {
         out_field[i] = field_1[i].mul(field_2[i]);
     }
@@ -141,7 +121,8 @@ pub fn div_scalar_fields(
     field_2: ConstScalarField(T),
     out_field: ScalarField(T),
 ) FieldArithmeticError!void {
-    try check_scalar_field_equal_size(T, field_1, field_2, out_field);
+    if (field_1.len != field_2.len or field_1.len != out_field.len)
+        return FieldArithmeticError.DimensionMismatch;
     for (0..field_1.len) |i| {
         out_field[i] = field_1[i] / field_2[i];
     }
@@ -155,7 +136,8 @@ pub fn div_vector_fields(
     field_2: ConstVectorField(T),
     out_field: VectorField(T),
 ) FieldArithmeticError!void {
-    try check_vector_field_equal_size(T, field_1, field_2, out_field);
+    if (field_1.len != field_2.len or field_1.len != out_field.len)
+        return FieldArithmeticError.DimensionMismatch;
     for (0..field_1.len) |i| {
         out_field[i] = field_1[i].div(field_2[i]);
     }
@@ -197,7 +179,8 @@ pub fn reduce_scalar_field_relative_error(
     true_field: ConstScalarField(T),
     result_field: ConstScalarField(T),
 ) !T {
-    try check_scalar_field_equal_size(T, true_field, result_field, null);
+    if (true_field.len != result_field.len)
+        return FieldArithmeticError.DimensionMismatch;
     const min_max = std.mem.minMax(T, true_field);
     const scale = @max(@abs(min_max.@"0"), @abs(min_max.@"1"));
     var numerator: T = 0;
@@ -220,7 +203,8 @@ pub fn reduce_vector_field_relative_error(
     true_field: ConstVectorField(T),
     result_field: ConstVectorField(T),
 ) !T {
-    try check_vector_field_equal_size(T, true_field, result_field, null);
+    if (true_field.len != result_field.len)
+        return FieldArithmeticError.DimensionMismatch;
     const scale = @as(T, @floatFromInt(true_field.len * true_field.len));
     var numerator: T = 0;
     var denominator: T = 0;
@@ -238,7 +222,9 @@ pub fn map_scalar_to_scalar(
     map: fn (T) T,
     in_field: ConstScalarField(T),
     out_field: ScalarField(T),
-) void {
+) FieldArithmeticError!void {
+    if (in_field.len != out_field.len)
+        return FieldArithmeticError.DimensionMismatch;
     for (0..in_field.len) |i| {
         out_field[i] = map(in_field[i]);
     }
@@ -250,7 +236,9 @@ pub fn map_scalar_to_vector(
     map: fn (T) Vec3(T),
     in_field: ConstScalarField(T),
     out_field: VectorField(T),
-) void {
+) FieldArithmeticError!void {
+    if (in_field.len != out_field.len)
+        return FieldArithmeticError.DimensionMismatch;
     for (0..in_field.len) |i| {
         out_field[i] = map(in_field[i]);
     }
@@ -262,7 +250,9 @@ pub fn map_vector_to_scalar(
     map: fn (Vec3(T)) T,
     in_field: ConstVectorField(T),
     out_field: ScalarField(T),
-) void {
+) FieldArithmeticError!void {
+    if (in_field.len != out_field.len)
+        return FieldArithmeticError.DimensionMismatch;
     for (0..in_field.len) |i| {
         out_field[i] = map(in_field[i]);
     }
@@ -274,7 +264,9 @@ pub fn map_vector_to_vector(
     map: fn (Vec3(T)) Vec3(T),
     in_field: ConstVectorField(T),
     out_field: VectorField(T),
-) void {
+) FieldArithmeticError!void {
+    if (in_field.len != out_field.len)
+        return FieldArithmeticError.DimensionMismatch;
     for (0..in_field.len) |i| {
         out_field[i] = map(in_field[i]);
     }
@@ -296,6 +288,11 @@ test "test_add_scalar_fields" {
         try reduce_scalar_field_relative_error(dtype, &true_sum, out_field);
 
     try testing.expectApproxEqAbs(0.0, relative_error, tol);
+    const small_field = [_]dtype{ 0.0, 1.2 };
+    try testing.expectError(
+        FieldArithmeticError.DimensionMismatch,
+        add_scalar_fields(dtype, &field_1, &small_field, out_field),
+    );
 }
 
 test "test_sub_scalar_fields" {
@@ -316,6 +313,11 @@ test "test_sub_scalar_fields" {
         try reduce_scalar_field_relative_error(dtype, &true_diff, out_field);
 
     try testing.expectApproxEqAbs(0.0, relative_error, tol);
+    const small_field = [_]dtype{ 0.0, 1.2 };
+    try testing.expectError(
+        FieldArithmeticError.DimensionMismatch,
+        sub_scalar_fields(dtype, &field_1, &small_field, out_field),
+    );
 }
 
 test "test_mul_scalar_fields" {
@@ -334,6 +336,11 @@ test "test_mul_scalar_fields" {
         try reduce_scalar_field_relative_error(dtype, &true_prod, out_field);
 
     try testing.expectApproxEqAbs(0.0, relative_error, tol);
+    const small_field = [_]dtype{ 0.0, 1.2 };
+    try testing.expectError(
+        FieldArithmeticError.DimensionMismatch,
+        mul_scalar_fields(dtype, &field_1, &small_field, out_field),
+    );
 }
 
 test "test_div_scalar_fields" {
@@ -357,6 +364,11 @@ test "test_div_scalar_fields" {
         try reduce_scalar_field_relative_error(dtype, &true_quot, out_field);
 
     try testing.expectApproxEqAbs(0.0, relative_error, tol);
+    const small_field = [_]dtype{ 0.0, 1.2 };
+    try testing.expectError(
+        FieldArithmeticError.DimensionMismatch,
+        div_scalar_fields(dtype, &field_1, &small_field, out_field),
+    );
 }
 
 test "test_map_scalar_to_scalar" {
@@ -375,7 +387,7 @@ test "test_map_scalar_to_scalar" {
 
     var scalar_from_scalar_pred: [scalar_from_scalar_true.len]dtype =
         undefined;
-    map_scalar_to_scalar(
+    try map_scalar_to_scalar(
         dtype,
         scalar_to_scalar,
         &in_scalar,
@@ -387,6 +399,12 @@ test "test_map_scalar_to_scalar" {
         &scalar_from_scalar_true,
         &scalar_from_scalar_pred,
     ), tol);
+
+    var small_field: [2]dtype = undefined;
+    try testing.expectError(
+        FieldArithmeticError.DimensionMismatch,
+        map_scalar_to_scalar(dtype, scalar_to_scalar, &in_scalar, &small_field),
+    );
 }
 
 test "test_map_scalar_to_vector" {
@@ -415,7 +433,7 @@ test "test_map_scalar_to_vector" {
 
     var vector_from_scalar_pred: [vector_from_scalar_true.len]Vec3(dtype) =
         undefined;
-    map_scalar_to_vector(
+    try map_scalar_to_vector(
         dtype,
         scalar_to_vector,
         &in_scalar,
@@ -427,6 +445,12 @@ test "test_map_scalar_to_vector" {
         &vector_from_scalar_true,
         &vector_from_scalar_pred,
     ), tol);
+
+    var small_field: [2]Vec3(dtype) = undefined;
+    try testing.expectError(
+        FieldArithmeticError.DimensionMismatch,
+        map_scalar_to_vector(dtype, scalar_to_vector, &in_scalar, &small_field),
+    );
 }
 
 test "test_map_vector_to_scalar" {
@@ -451,7 +475,7 @@ test "test_map_vector_to_scalar" {
 
     var scalar_from_vector_pred: [scalar_from_vector_true.len]dtype =
         undefined;
-    map_vector_to_scalar(
+    try map_vector_to_scalar(
         dtype,
         vector_to_scalar,
         &in_vector,
@@ -463,6 +487,11 @@ test "test_map_vector_to_scalar" {
         &scalar_from_vector_true,
         &scalar_from_vector_pred,
     ), tol);
+    var small_field: [2]dtype = undefined;
+    try testing.expectError(
+        FieldArithmeticError.DimensionMismatch,
+        map_vector_to_scalar(dtype, vector_to_scalar, &in_vector, &small_field),
+    );
 }
 
 test "test_map_vector_to_vector" {
@@ -493,7 +522,7 @@ test "test_map_vector_to_vector" {
 
     var vector_from_vector_pred: [vector_from_vector_true.len]Vec3(dtype) =
         undefined;
-    map_vector_to_vector(
+    try map_vector_to_vector(
         dtype,
         vector_to_vector,
         &in_vector,
@@ -505,4 +534,10 @@ test "test_map_vector_to_vector" {
         &vector_from_vector_true,
         &vector_from_vector_pred,
     ), tol);
+
+    var small_field: [2]Vec3(dtype) = undefined;
+    try testing.expectError(
+        FieldArithmeticError.DimensionMismatch,
+        map_vector_to_vector(dtype, vector_to_vector, &in_vector, &small_field),
+    );
 }
