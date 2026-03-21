@@ -2,7 +2,7 @@
 
 ## Refactor
 - [x] Make an interior_faces and boundary_faces property of Mesh
-- [ ] Map a function over scalar/vector fields and assign
+- [x] Map a function over scalar/vector fields and assign
 - [x] Revisit using an ArenaAllocator for Mesh memory
 
 ## Operator Discretization
