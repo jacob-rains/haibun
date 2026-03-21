@@ -29,14 +29,13 @@
 - [x] Set owner and neighbor elements
 - [x] Plot face
 - [x] Interpolate to face from owner+neighbor
-- [ ] Non-orthogonality correction
-- [ ] Skewness correction
+- [x] Non-orthogonality correction
+- [x] Skewness correction
 
 ### Element
 - [x] Compute centroid
 - [x] Find neighbour elements
 - [x] Plot element
-- [ ] Interpolate to element from faces
 
 ## Specific Equations
 - [ ] Laplace Equation
