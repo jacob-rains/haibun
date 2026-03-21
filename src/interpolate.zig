@@ -231,5 +231,6 @@ test "test_interpolate_gradient_to_interior_faces" {
         face_grad_phi_true,
         face_grad_phi,
     );
+    // std.debug.print("Relative error: {}\n", .{relative_error});
     try testing.expectApproxEqAbs(0, relative_error, tol);
 }
