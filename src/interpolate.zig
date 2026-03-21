@@ -34,6 +34,9 @@ pub fn interpolate_scalar_field_to_interior_faces(
     }
 }
 
+// Interpolates a gradient from elements straddling a face to the face.
+// Optionally applies a correction to increase the influence of cell nodal
+// values at owner and neighbor centroids
 pub fn interpolate_gradient_to_interior_faces(
     comptime T: type,
     mesh: *Mesh(T),
@@ -59,21 +62,21 @@ pub fn interpolate_gradient_to_interior_faces(
         const owner_id = mesh.owners.?[face.id];
         const neighbor_id = mesh.neighbors.?[face.id];
         const interp_coeff = face_interp_coeffs[face.id];
-        const own_nbr_dist = face_owner_neighbor_distances[face.id];
-        const own_nbr_mag = vector3.norm(T, own_nbr_dist);
-        const ave_grad =
+        const owner_neighbor_dist = face_owner_neighbor_distances[face.id];
+        const owner_neighbor_norm = vector3.norm(T, owner_neighbor_dist);
+        const avg_grad =
             elem_gradient_field[owner_id].scale(interp_coeff).add(
                 elem_gradient_field[neighbor_id].scale(1 - interp_coeff),
             );
-        face_gradient_field[face.id] = ave_grad;
+        face_gradient_field[face.id] = avg_grad;
         if (apply_correction) {
-            const correction = own_nbr_dist.scale(
+            const correction = owner_neighbor_dist.scale(
                 ((elem_scalar_field[neighbor_id] - elem_scalar_field[owner_id]) //
-                    / own_nbr_mag - vector3.dot(
+                    / owner_neighbor_norm - vector3.dot(
                         T,
-                        ave_grad,
-                        own_nbr_dist.scale(1 / own_nbr_mag),
-                    )) / own_nbr_mag,
+                        avg_grad,
+                        owner_neighbor_dist.scale(1 / owner_neighbor_norm),
+                    )) / owner_neighbor_norm,
             );
             face_gradient_field[face.id].add_eq(correction);
         }
@@ -93,15 +96,15 @@ pub fn correct_scalar_field_skewness(
         .{field_name},
     );
     defer mesh.arena.?.allocator().free(grad_field_name);
-    const face_phi = try mesh.face_scalar_field(field_name);
-    const face_grad_phi = try mesh.face_vector_field_const(grad_field_name);
-    const face_skewness_dist =
+    const face_field = try mesh.face_scalar_field(field_name);
+    const face_grad_field = try mesh.face_vector_field_const(grad_field_name);
+    const face_skewness_distance =
         try mesh.face_vector_field_const("skewness_distance");
     for (mesh.faces.?) |face| {
-        face_phi[face.id] += vector3.dot( // Correction
+        face_field[face.id] += vector3.dot( // Correction
             T,
-            face_grad_phi[face.id],
-            face_skewness_dist[face.id],
+            face_grad_field[face.id],
+            face_skewness_distance[face.id],
         );
     }
 }
