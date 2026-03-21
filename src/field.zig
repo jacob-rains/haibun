@@ -232,6 +232,54 @@ pub fn reduce_vector_field_relative_error(
     return @sqrt(numerator) / @sqrt(denominator);
 }
 
+/// Maps a scalar field to another scalar field using the supplied function
+pub fn map_scalar_to_scalar(
+    comptime T: type,
+    map: fn (T) T,
+    in_field: ConstScalarField(T),
+    out_field: ScalarField(T),
+) void {
+    for (0..in_field.len) |i| {
+        out_field[i] = map(in_field[i]);
+    }
+}
+
+/// Maps a scalar field to a vector field using the supplied function
+pub fn map_scalar_to_vector(
+    comptime T: type,
+    map: fn (T) Vec3(T),
+    in_field: ConstScalarField(T),
+    out_field: VectorField(T),
+) void {
+    for (0..in_field.len) |i| {
+        out_field[i] = map(in_field[i]);
+    }
+}
+
+/// Maps a vector field to a scalar field using the supplied function
+pub fn map_vector_to_scalar(
+    comptime T: type,
+    map: fn (Vec3(T)) T,
+    in_field: ConstVectorField(T),
+    out_field: ScalarField(T),
+) void {
+    for (0..in_field.len) |i| {
+        out_field[i] = map(in_field[i]);
+    }
+}
+
+/// Maps a vector field to another vector field using the supplied function
+pub fn map_vector_to_vector(
+    comptime T: type,
+    map: fn (Vec3(T)) Vec3(T),
+    in_field: ConstVectorField(T),
+    out_field: VectorField(T),
+) void {
+    for (0..in_field.len) |i| {
+        out_field[i] = map(in_field[i]);
+    }
+}
+
 test "test_add_scalar_fields" {
     const dtype = f64;
     const tol = 1e-10;
@@ -309,4 +357,10 @@ test "test_div_scalar_fields" {
         try reduce_scalar_field_relative_error(dtype, &true_quot, out_field);
 
     try testing.expectApproxEqAbs(0.0, relative_error, tol);
+}
+
+// TODO: Implement
+test "test_map_fields" {
+    const dtype = f64;
+    _ = dtype;
 }
