@@ -181,7 +181,8 @@ pub fn Mesh(comptime T: type) type {
             field_name: []const u8,
         ) !ScalarField(T) {
             if (!self.face_scalar_fields.?.contains(field_name)) {
-                const field_name_mem = try self.arena.?.allocator().alloc(u8, field_name.len);
+                const field_name_mem =
+                    try self.arena.?.allocator().alloc(u8, field_name.len);
                 @memcpy(field_name_mem, field_name);
                 try self.face_scalar_fields.?.put(
                     field_name_mem,
@@ -197,11 +198,15 @@ pub fn Mesh(comptime T: type) type {
             field_name: []const u8,
         ) !VectorField(T) {
             if (!self.face_vector_fields.?.contains(field_name)) {
-                const field_name_mem = try self.arena.?.allocator().alloc(u8, field_name.len);
+                const field_name_mem =
+                    try self.arena.?.allocator().alloc(u8, field_name.len);
                 @memcpy(field_name_mem, field_name);
                 try self.face_vector_fields.?.put(
                     field_name_mem,
-                    try self.arena.?.allocator().alloc(Vec3(T), self.faces.?.len),
+                    try self.arena.?.allocator().alloc(
+                        Vec3(T),
+                        self.faces.?.len,
+                    ),
                 );
             }
             return self.face_vector_fields.?.get(field_name).?;
@@ -213,7 +218,8 @@ pub fn Mesh(comptime T: type) type {
             field_name: []const u8,
         ) !ScalarField(T) {
             if (!self.elem_scalar_fields.?.contains(field_name)) {
-                const field_name_mem = try self.arena.?.allocator().alloc(u8, field_name.len);
+                const field_name_mem =
+                    try self.arena.?.allocator().alloc(u8, field_name.len);
                 @memcpy(field_name_mem, field_name);
                 try self.elem_scalar_fields.?.put(
                     field_name_mem,
@@ -229,7 +235,8 @@ pub fn Mesh(comptime T: type) type {
             field_name: []const u8,
         ) !VectorField(T) {
             if (!self.elem_vector_fields.?.contains(field_name)) {
-                const field_name_mem = try self.arena.?.allocator().alloc(u8, field_name.len);
+                const field_name_mem =
+                    try self.arena.?.allocator().alloc(u8, field_name.len);
                 @memcpy(field_name_mem, field_name);
                 try self.elem_vector_fields.?.put(
                     field_name_mem,
