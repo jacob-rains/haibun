@@ -18,10 +18,6 @@ pub const Face = struct {
 
     const Self = @This();
 
-    pub fn deinit(self: *Self, allocator: Allocator) void {
-        allocator.free(self.nodes);
-    }
-
     /// Print string representation of self to debug
     pub fn print(self: Self) void {
         std.debug.print("Face {}: [", .{self.id});
@@ -37,10 +33,6 @@ pub const Element = struct {
     faces: []const usize,
 
     const Self = @This();
-
-    pub fn deinit(self: *Self, allocator: Allocator) void {
-        allocator.free(self.faces);
-    }
 
     /// Print string representation of self to debug
     pub fn print(self: Self) void {
