@@ -209,7 +209,7 @@ test "test_interpolate_gradient_to_interior_faces" {
         elem_grad_phi[elem.id] = grad_phi(centroid);
     }
 
-    const apply_correction = false;
+    const apply_correction = true;
     try interpolate_gradient_to_interior_faces(
         dtype,
         &mesh,
