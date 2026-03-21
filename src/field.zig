@@ -359,8 +359,150 @@ test "test_div_scalar_fields" {
     try testing.expectApproxEqAbs(0.0, relative_error, tol);
 }
 
-// TODO: Implement
-test "test_map_fields" {
+test "test_map_scalar_to_scalar" {
     const dtype = f64;
-    _ = dtype;
+    const tol = 1e-10;
+
+    const in_scalar = [_]dtype{ 3, 4.5, -2, 0.0, 0.4 };
+
+    const scalar_to_scalar = struct {
+        fn fun(scalar: dtype) dtype {
+            return scalar * scalar + 1;
+        }
+    }.fun;
+
+    const scalar_from_scalar_true = [_]dtype{ 10, 21.25, 5, 1, 1.16 };
+
+    var scalar_from_scalar_pred: [scalar_from_scalar_true.len]dtype =
+        undefined;
+    map_scalar_to_scalar(
+        dtype,
+        scalar_to_scalar,
+        &in_scalar,
+        &scalar_from_scalar_pred,
+    );
+
+    try testing.expectApproxEqAbs(0, try reduce_scalar_field_relative_error(
+        dtype,
+        &scalar_from_scalar_true,
+        &scalar_from_scalar_pred,
+    ), tol);
+}
+
+test "test_map_scalar_to_vector" {
+    const dtype = f64;
+    const tol = 1e-10;
+
+    const in_scalar = [_]dtype{ 3, 4.5, -2, 0.0, 0.4 };
+
+    const scalar_to_vector = struct {
+        fn fun(scalar: dtype) Vec3(dtype) {
+            return Vec3(dtype){
+                .x = scalar * 2,
+                .y = scalar * -1,
+                .z = scalar * 3,
+            };
+        }
+    }.fun;
+
+    const vector_from_scalar_true = [_]Vec3(dtype){
+        Vec3(dtype){ .x = 6, .y = -3, .z = 9 },
+        Vec3(dtype){ .x = 9.0, .y = -4.5, .z = 13.5 },
+        Vec3(dtype){ .x = -4, .y = 2, .z = -6 },
+        Vec3(dtype){ .x = 0.0, .y = 0, .z = 0 },
+        Vec3(dtype){ .x = 0.8, .y = -0.4, .z = 1.2 },
+    };
+
+    var vector_from_scalar_pred: [vector_from_scalar_true.len]Vec3(dtype) =
+        undefined;
+    map_scalar_to_vector(
+        dtype,
+        scalar_to_vector,
+        &in_scalar,
+        &vector_from_scalar_pred,
+    );
+
+    try testing.expectApproxEqAbs(0, try reduce_vector_field_relative_error(
+        dtype,
+        &vector_from_scalar_true,
+        &vector_from_scalar_pred,
+    ), tol);
+}
+
+test "test_map_vector_to_scalar" {
+    const dtype = f64;
+    const tol = 1e-10;
+
+    const in_vector = [_]Vec3(dtype){
+        Vec3(dtype){ .x = 0.0, .y = 0.0, .z = 1.0 },
+        Vec3(dtype){ .x = 1.2, .y = 0.4, .z = 1.0 },
+        Vec3(dtype){ .x = 1.0, .y = 1.0, .z = 1.0 },
+        Vec3(dtype){ .x = 2.0, .y = 0.1, .z = 1.0 },
+        Vec3(dtype){ .x = 0.0, .y = 0.0, .z = 0.0 },
+    };
+
+    const vector_to_scalar = struct {
+        fn fun(vector: Vec3(dtype)) dtype {
+            return vector3.norm2(dtype, vector);
+        }
+    }.fun;
+
+    const scalar_from_vector_true = [_]dtype{ 1, 2.6, 3, 5.01, 0 };
+
+    var scalar_from_vector_pred: [scalar_from_vector_true.len]dtype =
+        undefined;
+    map_vector_to_scalar(
+        dtype,
+        vector_to_scalar,
+        &in_vector,
+        &scalar_from_vector_pred,
+    );
+
+    try testing.expectApproxEqAbs(0, try reduce_scalar_field_relative_error(
+        dtype,
+        &scalar_from_vector_true,
+        &scalar_from_vector_pred,
+    ), tol);
+}
+
+test "test_map_vector_to_vector" {
+    const dtype = f64;
+    const tol = 1e-10;
+
+    const in_vector = [_]Vec3(dtype){
+        Vec3(dtype){ .x = 0.0, .y = 0.0, .z = 1.0 },
+        Vec3(dtype){ .x = 1.2, .y = 0.4, .z = 1.0 },
+        Vec3(dtype){ .x = 1.0, .y = 1.0, .z = 1.0 },
+        Vec3(dtype){ .x = 2.0, .y = 0.1, .z = 1.0 },
+        Vec3(dtype){ .x = 0.0, .y = 0.0, .z = 0.0 },
+    };
+
+    const vector_to_vector = struct {
+        fn fun(vector: Vec3(dtype)) Vec3(dtype) {
+            return vector.add(vector3.I(dtype));
+        }
+    }.fun;
+
+    const vector_from_vector_true = [_]Vec3(dtype){
+        Vec3(dtype){ .x = 1, .y = 0, .z = 1 },
+        Vec3(dtype){ .x = 2.2, .y = 0.4, .z = 1.0 },
+        Vec3(dtype){ .x = 2, .y = 1, .z = 1 },
+        Vec3(dtype){ .x = 3, .y = 0.1, .z = 1 },
+        Vec3(dtype){ .x = 1, .y = 0.0, .z = 0.0 },
+    };
+
+    var vector_from_vector_pred: [vector_from_vector_true.len]Vec3(dtype) =
+        undefined;
+    map_vector_to_vector(
+        dtype,
+        vector_to_vector,
+        &in_vector,
+        &vector_from_vector_pred,
+    );
+
+    try testing.expectApproxEqAbs(0, try reduce_vector_field_relative_error(
+        dtype,
+        &vector_from_vector_true,
+        &vector_from_vector_pred,
+    ), tol);
 }
