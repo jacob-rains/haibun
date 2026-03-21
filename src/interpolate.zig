@@ -199,9 +199,8 @@ test "test_interpolate_gradient_to_interior_faces" {
     }.fun;
     // Loop over all faces
     for (mesh.faces.?) |face| {
-        const centroid = face_centroids[face.id];
         // Compute phi(x, y) at the face centroids
-        face_grad_phi_true[face.id] = grad_phi(centroid);
+        face_grad_phi_true[face.id] = grad_phi(face_centroids[face.id]);
     }
     for (mesh.elements.?) |elem| {
         const centroid = elem_centroids[elem.id];
@@ -210,14 +209,22 @@ test "test_interpolate_gradient_to_interior_faces" {
         elem_grad_phi[elem.id] = grad_phi(centroid);
     }
 
-    try interpolate_gradient_to_interior_faces(dtype, &mesh, "phi", false);
+    const apply_correction = false;
+    try interpolate_gradient_to_interior_faces(
+        dtype,
+        &mesh,
+        "phi",
+        apply_correction,
+    );
     const face_grad_phi = try mesh.face_vector_field("grad_phi");
+    for (mesh.boundary_faces.?) |face| {
+        face_grad_phi[face.id] = grad_phi(face_centroids[face.id]);
+    }
 
     const relative_error = try field.reduce_vector_field_relative_error(
         dtype,
         face_grad_phi_true,
         face_grad_phi,
     );
-    std.debug.print("face gradient relative error: {}\n", .{relative_error});
     try testing.expectApproxEqAbs(0, relative_error, tol);
 }
