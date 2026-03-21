@@ -30,6 +30,10 @@ pub fn Set(comptime T: type) type {
             for (item_slice) |item| try self.insert(item);
         }
 
+        pub fn iterator(self: Self) std.AutoHashMap(T, void).KeyIterator {
+            return self.map.keyIterator();
+        }
+
         pub fn contains(self: Self, item: T) bool {
             return self.map.contains(item);
         }
@@ -40,7 +44,7 @@ pub fn Set(comptime T: type) type {
         }
 
         pub fn is_subset_of(self: Self, other: Set(T)) bool {
-            var it = self.map.keyIterator();
+            var it = self.iterator();
             return while (it.next()) |key| {
                 if (!other.contains(key.*)) break false;
             } else true;
