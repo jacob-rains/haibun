@@ -43,10 +43,13 @@ pub fn read_json_mesh(
     );
 
     // Parse the full file as the JSON object
-    const parsed =
-        try std.json.parseFromSlice(JSONMesh, arena_allocator, json_text, .{});
+    const json_mesh = try std.json.parseFromSliceLeaky(
+        JSONMesh,
+        arena_allocator,
+        json_text,
+        .{},
+    );
     // Strip the extra data and get the desired struct
-    const json_mesh: JSONMesh = parsed.value;
     // Compute the number of elements from the owners vector
     const num_elements: usize = std.mem.max(usize, json_mesh.owners) + 1;
     // Initialize temporary elements list
@@ -303,6 +306,18 @@ test "test_read_json" {
     for (0.., mesh.neighbors.?) |i, neighbor_id| {
         try testing.expectEqual(neighbor_id, true_mesh.neighbors.?[i]);
     }
+}
+
+test "test_read_2D_Cube" {
+    const dtype = f64;
+    var mesh = try read_json_mesh(
+        "test-inputs/meshes/json/2DCube.json",
+        testing_allocator,
+        dtype,
+    );
+    defer mesh.deinit();
+    mesh.process_connectivity();
+    try geometry.process_mesh_geometry(dtype, &mesh);
 }
 
 test "test_fields_to_csv" {
