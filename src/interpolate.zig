@@ -82,7 +82,11 @@ pub fn interpolate_gradient_to_interior_faces(
 
 /// Corrects a scalar field for its skewness.
 /// Requires the gradient at the face.
-pub fn correct_scalar_field_skewness(comptime T: type, mesh: *Mesh(T), field_name: []const u8) !void {
+pub fn correct_scalar_field_skewness(
+    comptime T: type,
+    mesh: *Mesh(T),
+    field_name: []const u8,
+) !void {
     const grad_field_name = try std.fmt.allocPrint(
         mesh.arena.?.allocator(),
         "grad_{s}",
@@ -91,7 +95,8 @@ pub fn correct_scalar_field_skewness(comptime T: type, mesh: *Mesh(T), field_nam
     defer mesh.arena.?.allocator().free(grad_field_name);
     const face_phi = try mesh.face_scalar_field(field_name);
     const face_grad_phi = try mesh.face_vector_field_const(grad_field_name);
-    const face_skewness_dist = try mesh.face_vector_field_const("skewness_distance");
+    const face_skewness_dist =
+        try mesh.face_vector_field_const("skewness_distance");
     for (mesh.faces.?) |face| {
         face_phi[face.id] += vector3.dot( // Correction
             T,
