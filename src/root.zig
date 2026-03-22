@@ -6,6 +6,7 @@ pub const io = @import("io.zig");
 pub const mesh = @import("mesh.zig");
 pub const plot = @import("plot.zig");
 pub const set = @import("set.zig");
+pub const sparse = @import("sparse.zig");
 pub const vector3 = @import("vector3.zig");
 
 test {
@@ -17,5 +18,6 @@ test {
     _ = mesh;
     _ = plot;
     _ = set;
+    _ = sparse;
     _ = vector3;
 }
