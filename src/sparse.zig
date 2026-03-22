@@ -44,14 +44,14 @@ pub fn SparseMatrix(comptime T: type) type {
         }
 
         pub fn get(self: Self, index: Index) AccessError!T {
-            if (index.row > self.rows or index.col > self.cols)
+            if (index.row >= self.rows or index.col >= self.cols)
                 return AccessError.OutOfBounds
             else
                 return self.get_unsafe(index);
         }
 
         pub fn set(self: *Self, index: Index, value: T) !void {
-            if (index.row > self.rows or index.col > self.cols)
+            if (index.row >= self.rows or index.col >= self.cols)
                 return AccessError.OutOfBounds
             else
                 try self.set_unsafe(index, value);
@@ -120,6 +120,14 @@ test "test_sparse_matrix_vector_multiply" {
 
     const x_too_big = [_]dtype{ 1, -1, 5, -2, 3, 5 };
     var y_too_small: [2]dtype = undefined;
+    try testing.expectError(
+        AccessError.OutOfBounds,
+        matrix.get(.{ .row = 6, .col = 3 }),
+    );
+    try testing.expectError(
+        AccessError.OutOfBounds,
+        matrix.get(.{ .row = 2, .col = 6 }),
+    );
     try testing.expectError(
         SparseArithmeticError.DimensionMismatch,
         sparse_matrix_vector_multiply(dtype, matrix, &x_too_big, &y),
