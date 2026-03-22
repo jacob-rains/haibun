@@ -1,0 +1,130 @@
+const std = @import("std");
+const testing = std.testing;
+const test_allocator = testing.allocator;
+
+const Allocator = std.mem.Allocator;
+const AutoHashMap = std.AutoHashMap;
+
+const utype = usize;
+
+const Index = struct {
+    row: utype,
+    col: utype,
+};
+
+const SparseArithmeticError = error{DimensionMismatch};
+const AccessError = error{OutOfBounds};
+
+pub fn SparseMatrix(comptime T: type) type {
+    return struct {
+        components: AutoHashMap(Index, T),
+        rows: usize,
+        cols: usize,
+
+        const Self = @This();
+
+        pub fn init(allocator: Allocator, rows: usize, cols: usize) Self {
+            return Self{
+                .components = AutoHashMap(Index, T).init(allocator),
+                .rows = rows,
+                .cols = cols,
+            };
+        }
+
+        pub fn deinit(self: *Self) void {
+            self.components.deinit();
+        }
+
+        pub fn get_unsafe(self: Self, index: Index) T {
+            return self.components.get(index) orelse 0;
+        }
+
+        pub fn set_unsafe(self: *Self, index: Index, value: T) !void {
+            try self.components.put(index, value);
+        }
+
+        pub fn get(self: Self, index: Index) AccessError!T {
+            if (index.row > self.rows or index.col > self.cols)
+                return AccessError.OutOfBounds
+            else
+                return self.get_unsafe(index);
+        }
+
+        pub fn set(self: *Self, index: Index, value: T) !void {
+            if (index.row > self.rows or index.col > self.cols)
+                return AccessError.OutOfBounds
+            else
+                try self.set_unsafe(index, value);
+        }
+
+        pub fn iterator(self: *const Self) AutoHashMap(Index, T).KeyIterator {
+            return self.components.keyIterator();
+        }
+    };
+}
+
+/// Performs sparse matrix-vector multiplication without bounds checking
+/// and without initializing data in out_vector.  The result is added to
+/// out_vector, which is set to zero by the safe wrapper below
+pub fn sparse_matrix_vector_multiply_unsafe(
+    comptime T: type,
+    matrix: SparseMatrix(T),
+    in_vector: []const T,
+    out_vector: []T,
+) void {
+    var matrix_iterator = matrix.iterator();
+    while (matrix_iterator.next()) |index_ptr| {
+        out_vector[index_ptr.row] +=
+            matrix.get_unsafe(index_ptr.*) * in_vector[index_ptr.col];
+    }
+}
+
+/// Performs bounds checking and initializes out_vector to 0 before calling
+/// unsafe_sparse_matrix_vector_multiply()
+pub fn sparse_matrix_vector_multiply(
+    comptime T: type,
+    matrix: SparseMatrix(T),
+    in_vector: []const T,
+    out_vector: []T,
+) SparseArithmeticError!void {
+    if (matrix.cols != in_vector.len or matrix.rows != out_vector.len) {
+        return SparseArithmeticError.DimensionMismatch;
+    } else {
+        for (0..out_vector.len) |i| out_vector[i] = 0;
+        sparse_matrix_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
+    }
+}
+
+test "test_sparse_matrix_vector_multiply" {
+    const dtype = f64;
+
+    var matrix = SparseMatrix(dtype).init(test_allocator, 6, 5);
+    defer matrix.deinit();
+
+    try matrix.set(.{ .row = 0, .col = 0 }, 1);
+    try matrix.set(.{ .row = 1, .col = 1 }, 2);
+    try matrix.set(.{ .row = 2, .col = 2 }, -1);
+    try matrix.set(.{ .row = 3, .col = 3 }, 3);
+    try matrix.set(.{ .row = 4, .col = 4 }, 72);
+    // Intentionally double-setting value
+    try matrix.set(.{ .row = 4, .col = 4 }, 3);
+    try matrix.set(.{ .row = 4, .col = 3 }, 9);
+    try matrix.set(.{ .row = 5, .col = 4 }, -2);
+    const x = [_]dtype{ 1, -1, 5, -2, 3 };
+    var y: [6]dtype = undefined;
+    const y_true = [_]dtype{ 1, -2, -5, -6, -9, -6 };
+    try sparse_matrix_vector_multiply(dtype, matrix, &x, &y);
+
+    try testing.expect(std.mem.eql(dtype, &y, &y_true));
+
+    const x_too_big = [_]dtype{ 1, -1, 5, -2, 3, 5 };
+    var y_too_small: [2]dtype = undefined;
+    try testing.expectError(
+        SparseArithmeticError.DimensionMismatch,
+        sparse_matrix_vector_multiply(dtype, matrix, &x_too_big, &y),
+    );
+    try testing.expectError(
+        SparseArithmeticError.DimensionMismatch,
+        sparse_matrix_vector_multiply(dtype, matrix, &x, &y_too_small),
+    );
+}
