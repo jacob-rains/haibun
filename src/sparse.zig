@@ -115,6 +115,7 @@ test "test_sparse_matrix_vector_multiply" {
     const y_true = [_]dtype{ 1, -2, -5, -6, -9, -6 };
     try sparse_matrix_vector_multiply(dtype, matrix, &x, &y);
 
+    try testing.expectEqual(-2, try matrix.get(.{ .row = 5, .col = 4 }));
     try testing.expect(std.mem.eql(dtype, &y, &y_true));
 
     const x_too_big = [_]dtype{ 1, -1, 5, -2, 3, 5 };
