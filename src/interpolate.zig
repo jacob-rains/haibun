@@ -202,17 +202,20 @@ test "test_interpolate_gradient_to_interior_faces" {
             };
         }
     }.fun;
-    // Loop over all faces
-    for (mesh.faces.?) |face| {
-        // Compute phi(x, y) at the face centroids
-        face_grad_phi_true[face.id] = grad_phi(face_centroids[face.id]);
-    }
-    for (mesh.elements.?) |elem| {
-        const centroid = elem_centroids[elem.id];
-        // Compute phi(x, y) at the element centroids
-        elem_phi[elem.id] = phi(centroid);
-        elem_grad_phi[elem.id] = grad_phi(centroid);
-    }
+
+    try field.map_vector_to_vector(
+        dtype,
+        grad_phi,
+        face_centroids,
+        face_grad_phi_true,
+    );
+    try field.map_vector_to_scalar(dtype, phi, elem_centroids, elem_phi);
+    try field.map_vector_to_vector(
+        dtype,
+        grad_phi,
+        elem_centroids,
+        elem_grad_phi,
+    );
 
     const apply_correction = true;
     try interpolate_gradient_to_interior_faces(
