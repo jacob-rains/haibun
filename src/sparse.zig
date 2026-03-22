@@ -44,17 +44,17 @@ pub fn SparseMatrix(comptime T: type) type {
         }
 
         pub fn get(self: Self, index: Index) AccessError!T {
-            if (index.row >= self.rows or index.col >= self.cols)
-                return AccessError.OutOfBounds
+            if (index.row < self.rows and index.col < self.cols)
+                return self.get_unsafe(index)
             else
-                return self.get_unsafe(index);
+                return AccessError.OutOfBounds;
         }
 
         pub fn set(self: *Self, index: Index, value: T) !void {
-            if (index.row >= self.rows or index.col >= self.cols)
-                return AccessError.OutOfBounds
+            if (index.row < self.rows and index.col < self.cols)
+                try self.set_unsafe(index, value)
             else
-                try self.set_unsafe(index, value);
+                return AccessError.OutOfBounds;
         }
 
         pub fn iterator(self: *const Self) AutoHashMap(Index, T).KeyIterator {
