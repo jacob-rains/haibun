@@ -1,16 +1,19 @@
 const std = @import("std");
 const testing = std.testing;
+const test_allocator = testing.allocator;
+
 const Allocator = std.mem.Allocator;
+const AutoHashMap = std.AutoHashMap;
 
 pub fn Set(comptime T: type) type {
     return struct {
         const Self = @This();
 
-        map: std.AutoHashMap(T, void),
+        map: AutoHashMap(T, void),
 
         pub fn init(allocator: Allocator) Self {
             return Self{
-                .map = std.AutoHashMap(T, void).init(allocator),
+                .map = AutoHashMap(T, void).init(allocator),
             };
         }
 
@@ -30,7 +33,7 @@ pub fn Set(comptime T: type) type {
             for (item_slice) |item| try self.insert(item);
         }
 
-        pub fn iterator(self: Self) std.AutoHashMap(T, void).KeyIterator {
+        pub fn iterator(self: Self) AutoHashMap(T, void).KeyIterator {
             return self.map.keyIterator();
         }
 
@@ -56,7 +59,7 @@ pub fn Set(comptime T: type) type {
 
         pub fn print(self: Self) void {
             std.debug.print("{{\n", .{});
-            var it = self.map.keyIterator();
+            var it = self.iterator();
             var i: usize = 0;
             while (it.next()) |key| : (i += 1) {
                 std.debug.print(
@@ -73,8 +76,8 @@ test "test_set" {
     const dtype = usize;
 
     // Test init()
-    var test_set_1 = Set(dtype).init(testing.allocator);
-    var test_set_2 = Set(dtype).init(testing.allocator);
+    var test_set_1 = Set(dtype).init(test_allocator);
+    var test_set_2 = Set(dtype).init(test_allocator);
     // Test deinit()
     defer test_set_1.deinit();
     defer test_set_2.deinit();
