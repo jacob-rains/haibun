@@ -60,6 +60,10 @@ pub fn SparseMatrix(comptime T: type) type {
         pub fn iterator(self: *const Self) AutoArrayHashMap(Index, T).Iterator {
             return self.components.iterator();
         }
+
+        pub fn nonzeros(self: Self) usize {
+            return self.components.count();
+        }
     };
 }
 
@@ -95,6 +99,43 @@ pub fn sparse_matrix_vector_multiply(
     }
 }
 
+test "test_sparse_matrix_get_set" {
+    const dtype = f64;
+
+    var matrix = SparseMatrix(dtype).init(test_allocator, 6, 5);
+    defer matrix.deinit();
+
+    try matrix.set(.{ .row = 0, .col = 0 }, 1);
+    try matrix.set(.{ .row = 1, .col = 1 }, 2);
+    try matrix.set(.{ .row = 2, .col = 2 }, -1);
+    try matrix.set(.{ .row = 3, .col = 3 }, 3);
+    try matrix.set(.{ .row = 4, .col = 4 }, 72);
+    // Intentionally double-setting value
+    try matrix.set(.{ .row = 4, .col = 4 }, 3);
+    try matrix.set(.{ .row = 4, .col = 3 }, 9);
+    try matrix.set(.{ .row = 5, .col = 4 }, -2);
+
+    try testing.expectEqual(-2, try matrix.get(.{ .row = 5, .col = 4 }));
+    try testing.expectEqual(7, matrix.nonzeros());
+
+    try testing.expectError(
+        AccessError.OutOfBounds,
+        matrix.get(.{ .row = 6, .col = 3 }),
+    );
+    try testing.expectError(
+        AccessError.OutOfBounds,
+        matrix.get(.{ .row = 2, .col = 6 }),
+    );
+    try testing.expectError(
+        AccessError.OutOfBounds,
+        matrix.set(.{ .row = 6, .col = 3 }, -3.0),
+    );
+    try testing.expectError(
+        AccessError.OutOfBounds,
+        matrix.set(.{ .row = 2, .col = 6 }, -3.0),
+    );
+}
+
 test "test_sparse_matrix_vector_multiply" {
     const dtype = f64;
 
@@ -115,19 +156,10 @@ test "test_sparse_matrix_vector_multiply" {
     const y_true = [_]dtype{ 1, -2, -5, -6, -9, -6 };
     try sparse_matrix_vector_multiply(dtype, matrix, &x, &y);
 
-    try testing.expectEqual(-2, try matrix.get(.{ .row = 5, .col = 4 }));
     try testing.expect(std.mem.eql(dtype, &y, &y_true));
 
     const x_too_big = [_]dtype{ 1, -1, 5, -2, 3, 5 };
     var y_too_small: [2]dtype = undefined;
-    try testing.expectError(
-        AccessError.OutOfBounds,
-        matrix.get(.{ .row = 6, .col = 3 }),
-    );
-    try testing.expectError(
-        AccessError.OutOfBounds,
-        matrix.get(.{ .row = 2, .col = 6 }),
-    );
     try testing.expectError(
         SparseArithmeticError.DimensionMismatch,
         sparse_matrix_vector_multiply(dtype, matrix, &x_too_big, &y),
