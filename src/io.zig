@@ -131,15 +131,11 @@ pub fn scalar_field_to_csv(
     var fmt_buf: [128]u8 = undefined;
     try csv_file.writeAll("\"x\",\"y\",\"z\",\"field\"\n");
     for (0..coord_field.len) |i_field| {
-        try csv_file.writeAll(try std.fmt.bufPrint(
-            &fmt_buf,
-            "{e},{e},{e},",
-            .{
-                coord_field[i_field].x,
-                coord_field[i_field].y,
-                coord_field[i_field].z,
-            },
-        ));
+        try csv_file.writeAll(try std.fmt.bufPrint(&fmt_buf, "{e},{e},{e},", .{
+            coord_field[i_field].x,
+            coord_field[i_field].y,
+            coord_field[i_field].z,
+        }));
         try csv_file.writeAll(try std.fmt.bufPrint(
             &fmt_buf,
             "{e}\n",
@@ -164,24 +160,16 @@ pub fn vector_field_to_csv(
         "\"x\",\"y\",\"z\",\"field_x\",\"field_y\",\"field_z\"\n",
     );
     for (0..coord_field.len) |i_field| {
-        try csv_file.writeAll(try std.fmt.bufPrint(
-            &fmt_buf,
-            "{e},{e},{e},",
-            .{
-                coord_field[i_field].x,
-                coord_field[i_field].y,
-                coord_field[i_field].z,
-            },
-        ));
-        try csv_file.writeAll(try std.fmt.bufPrint(
-            &fmt_buf,
-            "{e},{e},{e}\n",
-            .{
-                vector_field[i_field].x,
-                vector_field[i_field].y,
-                vector_field[i_field].z,
-            },
-        ));
+        try csv_file.writeAll(try std.fmt.bufPrint(&fmt_buf, "{e},{e},{e},", .{
+            coord_field[i_field].x,
+            coord_field[i_field].y,
+            coord_field[i_field].z,
+        }));
+        try csv_file.writeAll(try std.fmt.bufPrint(&fmt_buf, "{e},{e},{e}\n", .{
+            vector_field[i_field].x,
+            vector_field[i_field].y,
+            vector_field[i_field].z,
+        }));
     }
 }
 
@@ -322,6 +310,7 @@ test "test_read_2D_Cube" {
 test "test_fields_to_csv" {
     const calculus = @import("calculus.zig");
     const geometry = @import("geometry.zig");
+    const field = @import("field.zig");
 
     const dtype = f64;
     var mesh = try read_json_mesh(
@@ -336,25 +325,35 @@ test "test_fields_to_csv" {
     const face_centroids = try mesh.face_vector_field_const("centroid");
     const elem_centroids = try mesh.elem_vector_field_const("centroid");
 
-    var face_phi = try mesh.init_face_scalar_field("phi");
-    var elem_phi = try mesh.init_elem_scalar_field("phi");
-    var elem_true_grad_phi = try mesh.init_elem_vector_field("true_grad_phi");
+    const face_phi = try mesh.init_face_scalar_field("phi");
+    const elem_phi = try mesh.init_elem_scalar_field("phi");
+    const elem_true_grad_phi = try mesh.init_elem_vector_field("true_grad_phi");
 
-    for (mesh.faces.?) |face| {
-        const c_i = face_centroids[face.id];
-        face_phi[face.id] =
-            c_i.x * c_i.x + c_i.y * c_i.y + c_i.x * c_i.x * c_i.y * c_i.y;
-    }
-    for (mesh.elements.?) |elem| {
-        const c_i = elem_centroids[elem.id];
-        elem_phi[elem.id] =
-            c_i.x * c_i.x + c_i.y * c_i.y + c_i.x * c_i.x * c_i.y * c_i.y;
-        elem_true_grad_phi[elem.id] = Vec3(dtype){
-            .x = 2 * c_i.x * (1 + c_i.y * c_i.y),
-            .y = 2 * c_i.y * (1 + c_i.x * c_i.x),
-            .z = 0,
-        };
-    }
+    // phi(x, y) lambda function
+    const phi = struct {
+        fn fun(coord: Vec3(dtype)) dtype {
+            return coord.x * coord.x + coord.y * coord.y //
+            + coord.x * coord.x * coord.y * coord.y;
+        }
+    }.fun;
+    const grad_phi = struct {
+        fn fun(coord: Vec3(dtype)) Vec3(dtype) {
+            return .{
+                .x = 2 * coord.x * (1.0 + coord.y * coord.y),
+                .y = 2 * coord.y * (1.0 + coord.x * coord.x),
+                .z = 0,
+            };
+        }
+    }.fun;
+
+    try field.map_vector_to_scalar(dtype, phi, face_centroids, face_phi);
+    try field.map_vector_to_scalar(dtype, phi, elem_centroids, elem_phi);
+    try field.map_vector_to_vector(
+        dtype,
+        grad_phi,
+        elem_centroids,
+        elem_true_grad_phi,
+    );
 
     try calculus.compute_element_gradients(dtype, &mesh, "phi");
     const elem_grad_phi = try mesh.elem_vector_field_const("grad_phi");
