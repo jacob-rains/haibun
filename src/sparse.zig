@@ -2,6 +2,8 @@ const std = @import("std");
 const testing = std.testing;
 const test_allocator = testing.allocator;
 
+const field = @import("field.zig");
+
 const Allocator = std.mem.Allocator;
 const AutoArrayHashMap = std.AutoArrayHashMap;
 
@@ -99,81 +101,88 @@ pub fn sparse_matrix_vector_multiply(
     }
 }
 
+fn conjugate_gradient_step(
+    comptime T: type,
+    matrix: SparseMatrix(T),
+    solution: []T,
+    residual: []T,
+    search: []T,
+    product: []T,
+) void {
+    // Compute A * p
+    sparse_matrix_vector_multiply_unsafe(T, matrix, search, product);
+    var step_size: T = 0;
+    var res2: T = 0;
+    var improvement: T = 0;
+
+    for (0..residual.len) |i| {
+        step_size += search[i] * product[i];
+        res2 += residual[i] * residual[i];
+    }
+    step_size = res2 / step_size;
+    for (0..solution.len) |i| {
+        solution[i] += step_size * search[i];
+        residual[i] -= step_size * product[i];
+        improvement += residual[i] * residual[i] / res2;
+    }
+    for (0..search.len) |i| {
+        search[i] = residual[i] + improvement * search[i];
+    }
+}
+
+pub fn CGOptions(comptime T: type) type {
+    return struct {
+        max_iterations: usize = 1000,
+        relative_tolerance: T = 1e-8,
+    };
+}
+
+fn reduce_array_norm(comptime T: type, array: []const T) T {
+    var res: T = 0;
+    const min_max = std.mem.minMax(T, array);
+    const scale = @max(@abs(min_max.@"0"), @abs(min_max.@"1"));
+    for (array) |elem| {
+        const el = elem / scale;
+        res += el * el;
+    }
+    return @sqrt(res) * scale;
+}
+
 pub fn sparse_solve_conjugate_gradients_unsafe(
     comptime T: type,
     allocator: Allocator,
     in_matrix: SparseMatrix(T),
     right_hand_vector: []const T,
     solution_vector: []T,
-) !void {
-    _ = allocator;
-    _ = in_matrix;
-    _ = right_hand_vector;
-    _ = solution_vector;
-}
+    options: ?CGOptions(T),
+) !bool {
+    const residual_storage = try allocator.alloc(T, right_hand_vector.len);
+    defer allocator.free(residual_storage);
+    const search_storage = try allocator.alloc(T, right_hand_vector.len);
+    defer allocator.free(search_storage);
+    const product_storage = try allocator.alloc(T, right_hand_vector.len);
+    defer allocator.free(product_storage);
 
-// def cg_step_loops(
-//     A: Array,
-//     x: Array,
-//     r: Array,
-//     p: Array,
-// ) -> tuple[Array, Array, Array]:
-//     Ap: Array = A @ p
-//     N: int = len(r)
-//     rdr: float = 0
-//     alpha: float = 0
-//     beta: float = 0
-//
-//     for i in range(N):
-//         rdr += r[i] * r[i]
-//         alpha += p[i] * Ap[i]
-//
-//     alpha = rdr / alpha
-//
-//     for i in range(N):
-//         x[i] += alpha * p[i]
-//         r[i] -= alpha * Ap[i]
-//         beta += r[i] * r[i] / rdr
-//
-//     for i in range(N):
-//         p[i] = r[i] + beta * p[i]
-//
-//     return x, r, p
-//
-// def cg_step(
-//     A: Array,
-//     x: Array,
-//     r: Array,
-//     p: Array,
-// ) -> tuple[Array, Array, Array]:
-//     Ap: Array = A @ p
-//     rdr: float = r.dot(r)
-//     alpha: float = rdr / p.dot(Ap)
-//     x += alpha * p
-//     r -= alpha * Ap
-//     beta: float = r.dot(r) / rdr
-//     p = r + beta * p
-//     return x, r, p
-//
-// def cg(
-//     A: Array,
-//     b: Array,
-//     rel_tol: float = 1e-5,
-//     max_iter: int = 1000
-// ) -> tuple[Array, Array, Array, bool]:
-//     M, N = A.shape
-//     assert M == N
-//     x: Array = np.zeros(M)
-//     r: Array = b.copy()
-//     p: Array = r.copy()
-//     converged: bool = False
-//     for step in range(max_iter):
-//         x, r, p = cg_step_loops(A, x, r, p)
-//         # print(np.linalg.norm(r))
-//         if np.linalg.norm(r) < rel_tol * np.linalg.norm(x):
-//             converged = True
-//             break
-//     return x, r, p, converged
+    @memcpy(search_storage, right_hand_vector);
+    @memcpy(residual_storage, right_hand_vector);
+
+    const opts = options orelse CGOptions(T);
+    for (0..opts.max_iterations) |_| {
+        for (product_storage) |*item| item.* = 0;
+        conjugate_gradient_step(
+            T,
+            in_matrix,
+            solution_vector,
+            residual_storage,
+            search_storage,
+            product_storage,
+        );
+        if (reduce_array_norm(T, residual_storage) < opts.relative_tolerance * reduce_array_norm(T, solution_vector)) {
+            return true;
+        }
+    }
+    return false;
+}
 
 test "test_sparse_matrix_get_set" {
     const dtype = f64;
@@ -244,4 +253,25 @@ test "test_sparse_matrix_vector_multiply" {
         SparseArithmeticError.DimensionMismatch,
         sparse_matrix_vector_multiply(dtype, matrix, &x, &y_too_small),
     );
+}
+
+test "test_sparse_matrix_conjugate_gradient" {
+    const dtype = f64;
+
+    const num_rows: usize = 10;
+    const num_cols = num_rows;
+    const max_iter = 1000;
+    const rel_tol = 1e-8;
+
+    var matrix = SparseMatrix(dtype).init(test_allocator, num_rows, num_cols);
+    defer matrix.deinit();
+    const rhs: [num_rows]usize = undefined;
+
+    _ = max_iter;
+    _ = rel_tol;
+    _ = rhs;
+
+    // for (0..num_rows) |i| {
+    //     // matrix.set(.{.row = })
+    // }
 }
