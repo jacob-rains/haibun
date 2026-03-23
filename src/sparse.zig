@@ -126,6 +126,7 @@ fn conjugate_gradient_step(
         improvement += residual[i] * residual[i] / res2;
     }
     for (0..search.len) |i| {
+        product[i] = 0; // Reset to zero to save the zeroing loop for the caller
         search[i] = residual[i] + improvement * search[i];
     }
 }
@@ -149,8 +150,8 @@ pub fn sparse_solve_conjugate_gradients_unsafe(
     @memcpy(search_storage, right_hand_side);
     @memcpy(residual_storage, right_hand_side);
 
+    for (product_storage) |*item| item.* = 0;
     for (0..max_iterations) |_| {
-        for (product_storage) |*item| item.* = 0;
         conjugate_gradient_step(
             T,
             matrix,
@@ -164,6 +165,29 @@ pub fn sparse_solve_conjugate_gradients_unsafe(
             return true;
     }
     return false;
+}
+
+pub fn sparse_solve_conjugate_gradients(
+    comptime T: type,
+    allocator: Allocator,
+    matrix: SparseMatrix(T),
+    right_hand_side: []const T,
+    solution: []T,
+    rel_tol: T,
+    max_iterations: usize,
+) !bool {
+    if (matrix.rows != matrix.cols or matrix.rows != right_hand_side.len)
+        return SparseArithmeticError.DimensionMismatch
+    else
+        return sparse_solve_conjugate_gradients_unsafe(
+            T,
+            allocator,
+            matrix,
+            right_hand_side,
+            solution,
+            rel_tol,
+            max_iterations,
+        );
 }
 
 test "test_sparse_matrix_get_set" {
@@ -263,7 +287,7 @@ test "test_sparse_matrix_conjugate_gradient" {
             true_soln[i] = @as(dtype, @floatFromInt(((i + 2) % 4) / 2));
     }
 
-    const converged = try sparse_solve_conjugate_gradients_unsafe(
+    const converged = try sparse_solve_conjugate_gradients(
         dtype,
         test_allocator,
         matrix,
