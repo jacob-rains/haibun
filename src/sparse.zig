@@ -3,7 +3,7 @@ const testing = std.testing;
 const test_allocator = testing.allocator;
 
 const Allocator = std.mem.Allocator;
-const AutoHashMap = std.AutoHashMap;
+const AutoArrayHashMap = std.AutoArrayHashMap;
 
 const utype = usize;
 
@@ -17,7 +17,7 @@ const AccessError = error{OutOfBounds};
 
 pub fn SparseMatrix(comptime T: type) type {
     return struct {
-        components: AutoHashMap(Index, T),
+        components: AutoArrayHashMap(Index, T),
         rows: usize,
         cols: usize,
 
@@ -25,7 +25,7 @@ pub fn SparseMatrix(comptime T: type) type {
 
         pub fn init(allocator: Allocator, rows: usize, cols: usize) Self {
             return Self{
-                .components = AutoHashMap(Index, T).init(allocator),
+                .components = AutoArrayHashMap(Index, T).init(allocator),
                 .rows = rows,
                 .cols = cols,
             };
@@ -57,8 +57,8 @@ pub fn SparseMatrix(comptime T: type) type {
                 return AccessError.OutOfBounds;
         }
 
-        pub fn iterator(self: *const Self) AutoHashMap(Index, T).KeyIterator {
-            return self.components.keyIterator();
+        pub fn iterator(self: *const Self) AutoArrayHashMap(Index, T).Iterator {
+            return self.components.iterator();
         }
     };
 }
@@ -73,9 +73,9 @@ pub fn sparse_matrix_vector_multiply_unsafe(
     out_vector: []T,
 ) void {
     var matrix_iterator = matrix.iterator();
-    while (matrix_iterator.next()) |index_ptr| {
-        out_vector[index_ptr.row] +=
-            matrix.get_unsafe(index_ptr.*) * in_vector[index_ptr.col];
+    while (matrix_iterator.next()) |key_value| {
+        out_vector[key_value.key_ptr.row] +=
+            key_value.value_ptr.* * in_vector[key_value.key_ptr.col];
     }
 }
 
