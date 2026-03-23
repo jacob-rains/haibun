@@ -112,6 +112,69 @@ pub fn sparse_solve_conjugate_gradients_unsafe(
     _ = solution_vector;
 }
 
+// def cg_step_loops(
+//     A: Array,
+//     x: Array,
+//     r: Array,
+//     p: Array,
+// ) -> tuple[Array, Array, Array]:
+//     Ap: Array = A @ p
+//     N: int = len(r)
+//     rdr: float = 0
+//     alpha: float = 0
+//     beta: float = 0
+//
+//     for i in range(N):
+//         rdr += r[i] * r[i]
+//         alpha += p[i] * Ap[i]
+//
+//     alpha = rdr / alpha
+//
+//     for i in range(N):
+//         x[i] += alpha * p[i]
+//         r[i] -= alpha * Ap[i]
+//         beta += r[i] * r[i] / rdr
+//
+//     for i in range(N):
+//         p[i] = r[i] + beta * p[i]
+//
+//     return x, r, p
+//
+// def cg_step(
+//     A: Array,
+//     x: Array,
+//     r: Array,
+//     p: Array,
+// ) -> tuple[Array, Array, Array]:
+//     Ap: Array = A @ p
+//     rdr: float = r.dot(r)
+//     alpha: float = rdr / p.dot(Ap)
+//     x += alpha * p
+//     r -= alpha * Ap
+//     beta: float = r.dot(r) / rdr
+//     p = r + beta * p
+//     return x, r, p
+//
+// def cg(
+//     A: Array,
+//     b: Array,
+//     rel_tol: float = 1e-5,
+//     max_iter: int = 1000
+// ) -> tuple[Array, Array, Array, bool]:
+//     M, N = A.shape
+//     assert M == N
+//     x: Array = np.zeros(M)
+//     r: Array = b.copy()
+//     p: Array = r.copy()
+//     converged: bool = False
+//     for step in range(max_iter):
+//         x, r, p = cg_step_loops(A, x, r, p)
+//         # print(np.linalg.norm(r))
+//         if np.linalg.norm(r) < rel_tol * np.linalg.norm(x):
+//             converged = True
+//             break
+//     return x, r, p, converged
+
 test "test_sparse_matrix_get_set" {
     const dtype = f64;
 
