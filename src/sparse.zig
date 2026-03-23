@@ -130,56 +130,38 @@ fn conjugate_gradient_step(
     }
 }
 
-pub fn CGOptions(comptime T: type) type {
-    return struct {
-        max_iterations: usize = 1000,
-        relative_tolerance: T = 1e-8,
-    };
-}
-
-fn reduce_array_norm(comptime T: type, array: []const T) T {
-    var res: T = 0;
-    const min_max = std.mem.minMax(T, array);
-    const scale = @max(@abs(min_max.@"0"), @abs(min_max.@"1"));
-    for (array) |elem| {
-        const el = elem / scale;
-        res += el * el;
-    }
-    return @sqrt(res) * scale;
-}
-
 pub fn sparse_solve_conjugate_gradients_unsafe(
     comptime T: type,
     allocator: Allocator,
-    in_matrix: SparseMatrix(T),
-    right_hand_vector: []const T,
-    solution_vector: []T,
-    options: ?CGOptions(T),
+    matrix: SparseMatrix(T),
+    right_hand_side: []const T,
+    solution: []T,
+    rel_tol: T,
+    max_iterations: usize,
 ) !bool {
-    const residual_storage = try allocator.alloc(T, right_hand_vector.len);
+    const residual_storage = try allocator.alloc(T, right_hand_side.len);
     defer allocator.free(residual_storage);
-    const search_storage = try allocator.alloc(T, right_hand_vector.len);
+    const search_storage = try allocator.alloc(T, right_hand_side.len);
     defer allocator.free(search_storage);
-    const product_storage = try allocator.alloc(T, right_hand_vector.len);
+    const product_storage = try allocator.alloc(T, right_hand_side.len);
     defer allocator.free(product_storage);
 
-    @memcpy(search_storage, right_hand_vector);
-    @memcpy(residual_storage, right_hand_vector);
+    @memcpy(search_storage, right_hand_side);
+    @memcpy(residual_storage, right_hand_side);
 
-    const opts = options orelse CGOptions(T);
-    for (0..opts.max_iterations) |_| {
+    for (0..max_iterations) |_| {
         for (product_storage) |*item| item.* = 0;
         conjugate_gradient_step(
             T,
-            in_matrix,
-            solution_vector,
+            matrix,
+            solution,
             residual_storage,
             search_storage,
             product_storage,
         );
-        if (reduce_array_norm(T, residual_storage) < opts.relative_tolerance * reduce_array_norm(T, solution_vector)) {
+        if (field.reduce_scalar_field_norm(T, residual_storage) < //
+            rel_tol * field.reduce_scalar_field_norm(T, solution))
             return true;
-        }
     }
     return false;
 }
@@ -258,20 +240,40 @@ test "test_sparse_matrix_vector_multiply" {
 test "test_sparse_matrix_conjugate_gradient" {
     const dtype = f64;
 
-    const num_rows: usize = 10;
+    const num_rows: usize = 150; // Needs to be 2 x an odd number
     const num_cols = num_rows;
     const max_iter = 1000;
     const rel_tol = 1e-8;
 
     var matrix = SparseMatrix(dtype).init(test_allocator, num_rows, num_cols);
     defer matrix.deinit();
-    const rhs: [num_rows]usize = undefined;
+    var rhs: [num_rows]dtype = undefined;
+    var soln: [num_rows]dtype = undefined;
+    var true_soln: [num_rows]dtype = undefined;
 
-    _ = max_iter;
-    _ = rel_tol;
-    _ = rhs;
+    rhs[0] = 1;
+    true_soln[0] = 1;
+    for (1..num_rows) |i| {
+        try matrix.set(.{ .row = i, .col = i - 1 }, 1);
+        try matrix.set(.{ .row = i - 1, .col = i }, 1);
+        rhs[i] = 1;
+        true_soln[i] = @as(dtype, @floatFromInt(((i + 2) % 4) / 2));
+    }
 
-    // for (0..num_rows) |i| {
-    //     // matrix.set(.{.row = })
-    // }
+    const converged = try sparse_solve_conjugate_gradients_unsafe(
+        dtype,
+        test_allocator,
+        matrix,
+        &rhs,
+        &soln,
+        rel_tol,
+        max_iter,
+    );
+
+    try testing.expect(converged);
+    try testing.expectApproxEqAbs(
+        0,
+        try field.reduce_scalar_field_relative_error(dtype, &true_soln, &soln),
+        1e-10,
+    );
 }
