@@ -107,7 +107,7 @@ fn conjugate_gradient_step(
     solution: []T,
     residual: []T,
     search: []T,
-    product: []T,
+    product: []T, // Needs to be zero, will return to zero after
 ) void {
     // Compute A * p
     sparse_matrix_vector_multiply_unsafe(T, matrix, search, product);
