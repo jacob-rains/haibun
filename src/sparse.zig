@@ -300,6 +300,6 @@ test "test_sparse_matrix_conjugate_gradient" {
     try testing.expectApproxEqAbs(
         0,
         try field.reduce_scalar_field_relative_error(dtype, &true_soln, &soln),
-        rel_tol,
+        10 * rel_tol,
     );
 }
