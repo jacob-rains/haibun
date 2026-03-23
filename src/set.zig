@@ -3,17 +3,17 @@ const testing = std.testing;
 const test_allocator = testing.allocator;
 
 const Allocator = std.mem.Allocator;
-const AutoHashMap = std.AutoHashMap;
+const AutoArrayHashMap = std.AutoArrayHashMap;
 
 pub fn Set(comptime T: type) type {
     return struct {
         const Self = @This();
 
-        map: AutoHashMap(T, void),
+        map: AutoArrayHashMap(T, void),
 
         pub fn init(allocator: Allocator) Self {
             return Self{
-                .map = AutoHashMap(T, void).init(allocator),
+                .map = AutoArrayHashMap(T, void).init(allocator),
             };
         }
 
@@ -33,8 +33,8 @@ pub fn Set(comptime T: type) type {
             for (item_slice) |item| try self.insert(item);
         }
 
-        pub fn iterator(self: Self) AutoHashMap(T, void).KeyIterator {
-            return self.map.keyIterator();
+        pub fn iterator(self: Self) AutoArrayHashMap(T, void).Iterator {
+            return self.map.iterator();
         }
 
         pub fn contains(self: Self, item: T) bool {
@@ -43,13 +43,13 @@ pub fn Set(comptime T: type) type {
 
         // Returns true if item existed, false otherwise
         pub fn remove(self: *Self, item: T) bool {
-            return self.map.remove(item);
+            return self.map.swapRemove(item);
         }
 
         pub fn is_subset_of(self: Self, other: Set(T)) bool {
             var it = self.iterator();
-            return while (it.next()) |key| {
-                if (!other.contains(key.*)) break false;
+            return while (it.next()) |key_value| {
+                if (!other.contains(key_value.key_ptr.*)) break false;
             } else true;
         }
 
@@ -61,10 +61,10 @@ pub fn Set(comptime T: type) type {
             std.debug.print("{{\n", .{});
             var it = self.iterator();
             var i: usize = 0;
-            while (it.next()) |key| : (i += 1) {
+            while (it.next()) |key_value| : (i += 1) {
                 std.debug.print(
                     "\t{}{s}\n",
-                    .{ key.*, if (i < self.size() - 1) "," else "" },
+                    .{ key_value.key_ptr.*, if (i < self.size() - 1) "," else "" },
                 );
             }
             std.debug.print("}}", .{});
