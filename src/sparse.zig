@@ -99,6 +99,19 @@ pub fn sparse_matrix_vector_multiply(
     }
 }
 
+pub fn sparse_solve_conjugate_gradients_unsafe(
+    comptime T: type,
+    allocator: Allocator,
+    in_matrix: SparseMatrix(T),
+    right_hand_vector: []const T,
+    solution_vector: []T,
+) !void {
+    _ = allocator;
+    _ = in_matrix;
+    _ = right_hand_vector;
+    _ = solution_vector;
+}
+
 test "test_sparse_matrix_get_set" {
     const dtype = f64;
 
