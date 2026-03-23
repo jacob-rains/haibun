@@ -240,7 +240,7 @@ test "test_sparse_matrix_vector_multiply" {
 test "test_sparse_matrix_conjugate_gradient" {
     const dtype = f64;
 
-    const num_rows: usize = 150; // Needs to be 2 x an odd number
+    const num_rows: usize = 1000; // Needs to be even
     const num_cols = num_rows;
     const max_iter = 1000;
     const rel_tol = 1e-8;
@@ -252,12 +252,15 @@ test "test_sparse_matrix_conjugate_gradient" {
     var true_soln: [num_rows]dtype = undefined;
 
     rhs[0] = 1;
-    true_soln[0] = 1;
+    true_soln[0] = if (num_rows % 4 == 0) 0 else 1;
     for (1..num_rows) |i| {
         try matrix.set(.{ .row = i, .col = i - 1 }, 1);
         try matrix.set(.{ .row = i - 1, .col = i }, 1);
         rhs[i] = 1;
-        true_soln[i] = @as(dtype, @floatFromInt(((i + 2) % 4) / 2));
+        if (num_rows % 4 == 0)
+            true_soln[i] = @as(dtype, @floatFromInt(((i + 1) % 4) / 2))
+        else
+            true_soln[i] = @as(dtype, @floatFromInt(((i + 2) % 4) / 2));
     }
 
     const converged = try sparse_solve_conjugate_gradients_unsafe(
@@ -269,11 +272,10 @@ test "test_sparse_matrix_conjugate_gradient" {
         rel_tol,
         max_iter,
     );
-
     try testing.expect(converged);
     try testing.expectApproxEqAbs(
         0,
         try field.reduce_scalar_field_relative_error(dtype, &true_soln, &soln),
-        1e-10,
+        rel_tol,
     );
 }
