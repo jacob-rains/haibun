@@ -7,11 +7,9 @@ const field = @import("field.zig");
 const Allocator = std.mem.Allocator;
 const AutoArrayHashMap = std.AutoArrayHashMap;
 
-const utype = usize;
-
 const Index = struct {
-    row: utype,
-    col: utype,
+    row: usize,
+    col: usize,
 };
 
 const SparseArithmeticError = error{DimensionMismatch};
