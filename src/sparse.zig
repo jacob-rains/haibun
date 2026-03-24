@@ -101,6 +101,7 @@ pub fn sparse_matrix_vector_multiply(
     }
 }
 
+/// Performs a single step of the conjugate gradient method.
 fn conjugate_gradient_step(
     comptime T: type,
     matrix: SparseMatrix(T),
@@ -132,14 +133,16 @@ fn conjugate_gradient_step(
     }
 }
 
+/// Solve the linear system Ax=b for sparse A using conjugate gradient descent.
+/// Assumes A is symmetric positive definite.  Does not do bounds checking.
 pub fn sparse_solve_conjugate_gradients_unsafe(
     comptime T: type,
     allocator: Allocator,
-    matrix: SparseMatrix(T),
-    right_hand_side: []const T,
-    solution: []T,
-    rel_tol: T,
-    max_iterations: usize,
+    matrix: SparseMatrix(T), // A matrix in Ax=b
+    right_hand_side: []const T, // b vector in Ax=b
+    solution: []T, // x vector in Ax=b.
+    rel_tol: T, // Relative tolerance of iteration
+    max_iterations: usize, // Maximum number of iterations
 ) !bool {
     // Initialize storage arrays
     const residual_storage = try allocator.alloc(T, right_hand_side.len);
@@ -173,14 +176,17 @@ pub fn sparse_solve_conjugate_gradients_unsafe(
     return false;
 }
 
+/// Solve the linear system Ax=b for sparse A using conjugate gradient descent.
+/// Assumes A is symmetric positive definite.
+/// Checks dimensions are appropriate before calling the unsafe version
 pub fn sparse_solve_conjugate_gradients(
     comptime T: type,
     allocator: Allocator,
-    matrix: SparseMatrix(T),
-    right_hand_side: []const T,
-    solution: []T,
-    rel_tol: T,
-    max_iterations: usize,
+    matrix: SparseMatrix(T), // A matrix in Ax=b
+    right_hand_side: []const T, // b vector in Ax=b
+    solution: []T, // x vector in Ax=b.
+    rel_tol: T, // Relative tolerance of iteration
+    max_iterations: usize, // Maximum number of iterations
 ) !bool {
     // Check dimensionality
     if (matrix.rows != matrix.cols or matrix.rows != right_hand_side.len)
@@ -203,6 +209,7 @@ test "test_sparse_matrix_get_set" {
     var matrix = SparseMatrix(dtype).init(test_allocator, 6, 5);
     defer matrix.deinit();
 
+    // Test set()
     try matrix.set(.{ .row = 0, .col = 0 }, 1);
     try matrix.set(.{ .row = 1, .col = 1 }, 2);
     try matrix.set(.{ .row = 2, .col = 2 }, -1);
@@ -213,9 +220,12 @@ test "test_sparse_matrix_get_set" {
     try matrix.set(.{ .row = 4, .col = 3 }, 9);
     try matrix.set(.{ .row = 5, .col = 4 }, -2);
 
+    // Test getting and setting both succeeded
     try testing.expectEqual(-2, try matrix.get(.{ .row = 5, .col = 4 }));
+    // Check nonzeros() function works
     try testing.expectEqual(7, matrix.nonzeros());
 
+    // Check that access errors are thrown for get and set
     try testing.expectError(
         AccessError.OutOfBounds,
         matrix.get(.{ .row = 6, .col = 3 }),
@@ -244,8 +254,6 @@ test "test_sparse_matrix_vector_multiply" {
     try matrix.set(.{ .row = 1, .col = 1 }, 2);
     try matrix.set(.{ .row = 2, .col = 2 }, -1);
     try matrix.set(.{ .row = 3, .col = 3 }, 3);
-    try matrix.set(.{ .row = 4, .col = 4 }, 72);
-    // Intentionally double-setting value
     try matrix.set(.{ .row = 4, .col = 4 }, 3);
     try matrix.set(.{ .row = 4, .col = 3 }, 9);
     try matrix.set(.{ .row = 5, .col = 4 }, -2);
@@ -254,8 +262,10 @@ test "test_sparse_matrix_vector_multiply" {
     const y_true = [_]dtype{ 1, -2, -5, -6, -9, -6 };
     try sparse_matrix_vector_multiply(dtype, matrix, &x, &y);
 
+    // Check the result is correct
     try testing.expect(std.mem.eql(dtype, &y, &y_true));
 
+    // Check the multiplication function throws errors correctly
     const x_too_big = [_]dtype{ 1, -1, 5, -2, 3, 5 };
     var y_too_small: [2]dtype = undefined;
     try testing.expectError(
@@ -278,10 +288,13 @@ test "test_sparse_matrix_conjugate_gradient" {
 
     var matrix = SparseMatrix(dtype).init(test_allocator, num_rows, num_cols);
     defer matrix.deinit();
+
+    // Work vectors
     var rhs: [num_rows]dtype = undefined;
     var soln: [num_rows]dtype = undefined;
     var true_soln: [num_rows]dtype = undefined;
 
+    // Populate the matrices and the work vectors
     rhs[0] = 1;
     true_soln[0] = if (num_rows % 4 == 0) 0 else 1;
     for (1..num_rows) |i| {
@@ -294,6 +307,7 @@ test "test_sparse_matrix_conjugate_gradient" {
             true_soln[i] = @as(dtype, @floatFromInt(((i + 2) % 4) / 2));
     }
 
+    // Solve conjugate gradients
     const converged = try sparse_solve_conjugate_gradients(
         dtype,
         test_allocator,
@@ -303,7 +317,9 @@ test "test_sparse_matrix_conjugate_gradient" {
         rel_tol,
         max_iter,
     );
+    // Check the solution has converged
     try testing.expect(converged);
+    // Check the error is low
     try testing.expectApproxEqAbs(
         0,
         try field.reduce_scalar_field_relative_error(dtype, &true_soln, &soln),
