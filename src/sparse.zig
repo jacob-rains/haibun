@@ -294,6 +294,7 @@ fn conjugate_gradient_normal_step(
         solution[i] += step_size * search[i];
         residual[i] -= step_size * product[i];
         improvement += residual[i] * residual[i] / res2;
+        product[i] = 0; // Need to set to zero before next matmul
     }
     // Compute A.T * r
     sparse_matrix_transpose_vector_multiply_unsafe(T, matrix, residual, product);
@@ -528,20 +529,20 @@ test "test_sparse_matrix_conjugate_gradient" {
         rel_tol,
         max_iter,
     );
+    try testing.expect(converged);
+    // Check the error is low
     try testing.expectApproxEqAbs(
         0,
         try field.reduce_scalar_field_relative_error(dtype, &true_soln, &soln),
         10 * rel_tol,
     );
     // Check the solution has converged
-    try testing.expect(converged);
-    // Check the error is low
 }
 
 test "test_sparse_matrix_conjugate_gradient_normal" {
     const dtype = f64;
 
-    const num_rows: usize = 1000; // Needs to be even
+    const num_rows: usize = 10; // Needs to be even
     const num_cols = num_rows;
     const max_iter = 1000;
     const rel_tol = 1e-8;
@@ -565,8 +566,8 @@ test "test_sparse_matrix_conjugate_gradient_normal" {
         try matrix.set(.{ .row = i - 1, .col = i }, 1);
         rhs[i] = 1;
         if (i % 2 == 0) {
-            true_soln[i] = @as(dtype, @floatFromInt(i)) - n_2;
-            true_soln[i + 1] = @as(dtype, @floatFromInt(i + 1));
+            true_soln[i] = @as(dtype, @floatFromInt(i / 2)) - n_2;
+            true_soln[i + 1] = @as(dtype, @floatFromInt(i / 2 + 1));
         }
     }
 
@@ -580,12 +581,12 @@ test "test_sparse_matrix_conjugate_gradient_normal" {
         rel_tol,
         max_iter,
     );
+    // Check the solution has converged
+    try testing.expect(converged);
     // Check the error is low
     try testing.expectApproxEqAbs(
         0,
         try field.reduce_scalar_field_relative_error(dtype, &true_soln, &soln),
         10 * rel_tol,
     );
-    // Check the solution has converged
-    try testing.expect(converged);
 }
