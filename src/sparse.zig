@@ -541,7 +541,7 @@ test "test_sparse_matrix_conjugate_gradient" {
 test "test_sparse_matrix_conjugate_gradient_normal" {
     const dtype = f64;
 
-    const num_rows: usize = 10; // Needs to be even
+    const num_rows: usize = 1000; // Needs to be even
     const num_cols = num_rows;
     const max_iter = 1000;
     const rel_tol = 1e-8;
