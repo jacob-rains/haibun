@@ -12,18 +12,22 @@ const VectorField = @import("field.zig").VectorField;
 
 pub const IoError = error{DimensionMismatch};
 
+fn polymesh(comptime T: type) type {
+    return struct {
+        points: [][]T,
+        faces: [][]usize,
+        owners: []usize,
+        neighbors: []usize,
+    };
+}
+
 pub fn read_json_mesh(
     mesh_filename: []const u8,
     allocator: Allocator,
     comptime T: type,
 ) !Mesh(T) {
     // Structure of JSON file
-    const JSONMesh = struct {
-        points: [][]T,
-        faces: [][]usize,
-        owners: []usize,
-        neighbors: []usize,
-    };
+    const JSONMesh = polymesh(T);
     // Arena for memory generated purely for this current function
     var arena = std.heap.ArenaAllocator.init(allocator);
     defer arena.deinit();
