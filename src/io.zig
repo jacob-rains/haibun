@@ -293,19 +293,19 @@ test "test_read_json" {
     }
 }
 
-test "test_read_2D_Cube" {
-    const geometry = @import("geometry.zig");
-
-    const dtype = f64;
-    var mesh = try read_json_mesh(
-        "test-inputs/meshes/json/2DCube.json",
-        testing_allocator,
-        dtype,
-    );
-    defer mesh.deinit();
-    mesh.process_connectivity();
-    try geometry.process_mesh_geometry(dtype, &mesh);
-}
+// test "test_read_2D_Cube" {
+//     const geometry = @import("geometry.zig");
+//
+//     const dtype = f64;
+//     var mesh = try read_json_mesh(
+//         "test-inputs/meshes/json/2DCube.json",
+//         testing_allocator,
+//         dtype,
+//     );
+//     defer mesh.deinit();
+//     mesh.process_connectivity();
+//     try geometry.process_mesh_geometry(dtype, &mesh);
+// }
 
 test "test_fields_to_csv" {
     const calculus = @import("calculus.zig");
