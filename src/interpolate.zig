@@ -7,6 +7,8 @@ const vector3 = @import("vector3.zig");
 const Vec3 = vector3.Vector3;
 const Mesh = @import("mesh.zig").Mesh;
 
+/// Interpolates scalar field values from the element centroids to the
+/// face centroids.  Uses phi_f = g_C * phi_C + (1 - g_C) * phi_F
 pub fn interpolate_scalar_field_to_interior_faces(
     comptime T: type,
     mesh: *Mesh(T),
@@ -42,9 +44,11 @@ pub fn interpolate_gradient_to_interior_faces(
         "grad_{s}",
         .{field_name},
     );
+    // Get face gradient field, initialize if it doesn't already exist
     var face_gradient_field =
         try mesh.init_face_vector_field(gradient_field_name);
 
+    // Get relevant data
     const face_interp_coeffs =
         try mesh.face_scalar_field_const("interpolation_coefficient");
     const elem_scalar_field = try mesh.elem_scalar_field(field_name);
@@ -58,12 +62,16 @@ pub fn interpolate_gradient_to_interior_faces(
         const interp_coeff = face_interp_coeffs[face.id];
         const owner_neighbor_dist = face_owner_neighbor_distances[face.id];
         const owner_neighbor_norm = vector3.norm(T, owner_neighbor_dist);
+        // Compute the gradient at the face using
+        // grad_phi_f = g_C * grad_phi_C + (1 - g_C) * grad_phi_F
         const avg_grad =
             elem_gradient_field[owner_id].scale(interp_coeff).add(
                 elem_gradient_field[neighbor_id].scale(1 - interp_coeff),
             );
         face_gradient_field[face.id] = avg_grad;
         if (apply_correction) {
+            // Apply correction to force element centroid values to have
+            // stronger influence on gradient
             const correction = owner_neighbor_dist.scale(
                 ((elem_scalar_field[neighbor_id] - elem_scalar_field[owner_id]) //
                     / owner_neighbor_norm - vector3.dot(
@@ -193,6 +201,7 @@ test "test_interpolate_gradient_to_interior_faces" {
             + coord.x * coord.x * coord.y * coord.y;
         }
     }.fun;
+    // Gradient of phi
     const grad_phi = struct {
         fn fun(coord: Vec3(dtype)) Vec3(dtype) {
             return .{
@@ -203,13 +212,16 @@ test "test_interpolate_gradient_to_interior_faces" {
         }
     }.fun;
 
+    // Map the gradient to the true face gradient array
     try field.map_vector_to_vector(
         dtype,
         grad_phi,
         face_centroids,
         face_grad_phi_true,
     );
+    // Map phi into the element array
     try field.map_vector_to_scalar(dtype, phi, elem_centroids, elem_phi);
+    // Map the gradient into the element gradient field
     try field.map_vector_to_vector(
         dtype,
         grad_phi,
@@ -218,6 +230,7 @@ test "test_interpolate_gradient_to_interior_faces" {
     );
 
     const apply_correction = true;
+    // Interpolate gradients to faces
     try interpolate_gradient_to_interior_faces(
         dtype,
         &mesh,
@@ -225,10 +238,13 @@ test "test_interpolate_gradient_to_interior_faces" {
         apply_correction,
     );
     const face_grad_phi = try mesh.face_vector_field("grad_phi");
+    // Map the true gradient to the boundary fields since we're only testing
+    // the interpolation function for the interior faces.
     for (mesh.boundary_faces.?) |face| {
         face_grad_phi[face.id] = grad_phi(face_centroids[face.id]);
     }
 
+    // Compute relative error between true and predicted values
     const relative_error = try field.reduce_vector_field_relative_error(
         dtype,
         face_grad_phi_true,
