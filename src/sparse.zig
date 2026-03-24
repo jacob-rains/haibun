@@ -278,8 +278,6 @@ fn conjugate_gradient_normal_step(
     search: []T,
     product: []T, // Needs to be zero, will return to zero after
 ) void {
-    // Compute A * p
-    sparse_matrix_vector_multiply_unsafe(T, matrix, search, product);
     var step_size: T = 0;
     var res2: T = 0;
     var improvement: T = 0;
@@ -288,7 +286,10 @@ fn conjugate_gradient_normal_step(
     for (0..residual.len) |i| {
         step_size += search[i] * search[i];
         res2 += residual[i] * residual[i];
+        product[i] = 0;
     }
+    // Compute A * p
+    sparse_matrix_vector_multiply_unsafe(T, matrix, search, product);
     step_size = res2 / step_size;
     for (0..solution.len) |i| {
         solution[i] += step_size * search[i];
@@ -300,7 +301,6 @@ fn conjugate_gradient_normal_step(
     sparse_matrix_transpose_vector_multiply_unsafe(T, matrix, residual, product);
     for (0..search.len) |i| {
         search[i] = product[i] + improvement * search[i];
-        product[i] = 0; // Reset to zero to save the zeroing loop for the caller
     }
 }
 
@@ -335,7 +335,6 @@ pub fn sparse_solve_conjugate_gradients_normal_unsafe(
     );
 
     // Initialize product_storage to zero
-    for (product_storage) |*item| item.* = 0;
     for (0..max_iterations) |_| {
         // Perform one step
         conjugate_gradient_normal_step(
