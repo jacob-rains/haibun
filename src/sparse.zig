@@ -504,6 +504,13 @@ test "test_sparse_matrix_conjugate_gradient" {
     var true_soln: [num_rows]dtype = undefined;
 
     // Populate the matrices and the work vectors
+    // We have A = [0 1 0 -- 0 0
+    //              1 0 1 -- 0 0
+    //              0 1 0 -- 0 0
+    //              | | | \  | |
+    //              0 0 0 -- 0 1
+    //              0 0 0 -- 1 0]
+    // and b is a vector of ones
     rhs[0] = 1;
     true_soln[0] = if (num_rows % 4 == 0) 0 else 1;
     for (1..num_rows) |i| {
@@ -555,6 +562,13 @@ test "test_sparse_matrix_conjugate_gradient_normal" {
     const n_2: dtype = @floatFromInt(num_rows / 2);
 
     // Populate the matrices and the work vectors
+    // We have A = [0  1 0 -- 0  0
+    //              -1 0 1 -- 0  0
+    //              0 -1 0 -- 0  0
+    //              |  | | \  |  |
+    //              0  0 0 -- 0  1
+    //              0  0 0 -- -1 0]
+    // and b is a vector of ones
     rhs[0] = 1;
     true_soln[0] = -n_2;
     true_soln[1] = 1;
