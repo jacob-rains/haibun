@@ -142,6 +142,16 @@ fn face_area_centroid(comptime T: type, mesh: Mesh(T), face: Face) !struct {
     };
 }
 
+fn face_interpolation_coefficient(
+    comptime T: type,
+    neighbor_distance: Vec3(T),
+    skewness_distance: Vec3(T),
+    owner_neighbor_distance: Vec3(T),
+) T {
+    return norm(T, neighbor_distance.add(skewness_distance)) //
+    / norm(T, owner_neighbor_distance);
+}
+
 fn non_orthogonal_correction_minimum(
     comptime T: type,
     face_area: Vec3(T),
@@ -175,16 +185,6 @@ fn skewness_distance_midpoint(
     neighbor_centroid: Vec3(T),
 ) Vec3(T) {
     return face_centroid.sub(owner_centroid.add(neighbor_centroid).scale(0.5));
-}
-
-fn face_interpolation_coefficient(
-    comptime T: type,
-    neighbor_distance: Vec3(T),
-    skewness_distance: Vec3(T),
-    owner_neighbor_distance: Vec3(T),
-) T {
-    return norm(T, neighbor_distance.add(skewness_distance)) //
-    / norm(T, owner_neighbor_distance);
 }
 
 fn skewness_distance_intersection(
