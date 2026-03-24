@@ -129,6 +129,43 @@ pub fn sparse_matrix_vector_multiply(
     }
 }
 
+/// Performs sparse matrix-vector multiplication without bounds checking
+/// and without initializing data in out_vector.  The result is added to
+/// out_vector, which is set to zero by the safe wrapper below
+pub fn sparse_matrix_transpose_vector_multiply_unsafe(
+    comptime T: type,
+    matrix: SparseMatrix(T),
+    in_vector: []const T,
+    out_vector: []T,
+) void {
+    var matrix_iterator = matrix.iterator();
+    while (matrix_iterator.next()) |key_value| {
+        out_vector[key_value.key_ptr.col] +=
+            key_value.value_ptr.* * in_vector[key_value.key_ptr.row];
+    }
+}
+
+/// Performs bounds checking and initializes out_vector to 0 before calling
+/// unsafe_sparse_matrix_vector_multiply()
+pub fn sparse_matrix_transpose_vector_multiply(
+    comptime T: type,
+    matrix: SparseMatrix(T),
+    in_vector: []const T,
+    out_vector: []T,
+) SparseArithmeticError!void {
+    if (matrix.cols != out_vector.len or matrix.rows != in_vector.len) {
+        return SparseArithmeticError.DimensionMismatch;
+    } else {
+        for (0..out_vector.len) |i| out_vector[i] = 0;
+        sparse_matrix_transpose_vector_multiply_unsafe(
+            T,
+            matrix,
+            in_vector,
+            out_vector,
+        );
+    }
+}
+
 /// Performs a single step of the conjugate gradient method.
 fn conjugate_gradient_step(
     comptime T: type,
@@ -158,6 +195,40 @@ fn conjugate_gradient_step(
     for (0..search.len) |i| {
         product[i] = 0; // Reset to zero to save the zeroing loop for the caller
         search[i] = residual[i] + improvement * search[i];
+    }
+}
+
+/// Performs a single step of the conjugate gradient normal method.
+fn conjugate_gradient_normal_step(
+    comptime T: type,
+    matrix: SparseMatrix(T),
+    solution: []T,
+    residual: []T,
+    search: []T,
+    product: []T, // Needs to be zero, will return to zero after
+) void {
+    // Compute A * p
+    sparse_matrix_vector_multiply_unsafe(T, matrix, search, product);
+    var step_size: T = 0;
+    var res2: T = 0;
+    var improvement: T = 0;
+
+    // Explicitly writing loops since I can do multiple operations per step
+    for (0..residual.len) |i| {
+        step_size += search[i] * search[i];
+        res2 += residual[i] * residual[i];
+    }
+    step_size = res2 / step_size;
+    for (0..solution.len) |i| {
+        solution[i] += step_size * search[i];
+        residual[i] -= step_size * product[i];
+        improvement += residual[i] * residual[i] / res2;
+    }
+    // Compute A.T * p
+    sparse_matrix_transpose_vector_multiply_unsafe(T, matrix, residual, product);
+    for (0..search.len) |i| {
+        search[i] = product[i] + improvement * search[i];
+        product[i] = 0; // Reset to zero to save the zeroing loop for the caller
     }
 }
 
