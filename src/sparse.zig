@@ -115,6 +115,7 @@ fn conjugate_gradient_step(
     var res2: T = 0;
     var improvement: T = 0;
 
+    // Explicitly writing loops since I can do multiple operations per step
     for (0..residual.len) |i| {
         step_size += search[i] * product[i];
         res2 += residual[i] * residual[i];
@@ -140,6 +141,7 @@ pub fn sparse_solve_conjugate_gradients_unsafe(
     rel_tol: T,
     max_iterations: usize,
 ) !bool {
+    // Initialize storage arrays
     const residual_storage = try allocator.alloc(T, right_hand_side.len);
     defer allocator.free(residual_storage);
     const search_storage = try allocator.alloc(T, right_hand_side.len);
@@ -147,11 +149,14 @@ pub fn sparse_solve_conjugate_gradients_unsafe(
     const product_storage = try allocator.alloc(T, right_hand_side.len);
     defer allocator.free(product_storage);
 
+    // Copy data for initialization
     @memcpy(search_storage, right_hand_side);
     @memcpy(residual_storage, right_hand_side);
 
+    // Initialize product_storage to zero
     for (product_storage) |*item| item.* = 0;
     for (0..max_iterations) |_| {
+        // Perform one step
         conjugate_gradient_step(
             T,
             matrix,
@@ -160,6 +165,7 @@ pub fn sparse_solve_conjugate_gradients_unsafe(
             search_storage,
             product_storage,
         );
+        // If converged, return true.  Else, continue
         if (field.reduce_scalar_field_norm(T, residual_storage) < //
             rel_tol * field.reduce_scalar_field_norm(T, solution))
             return true;
@@ -176,6 +182,7 @@ pub fn sparse_solve_conjugate_gradients(
     rel_tol: T,
     max_iterations: usize,
 ) !bool {
+    // Check dimensionality
     if (matrix.rows != matrix.cols or matrix.rows != right_hand_side.len)
         return SparseArithmeticError.DimensionMismatch
     else
