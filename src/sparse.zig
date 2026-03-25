@@ -126,7 +126,7 @@ pub fn sparse_matrix_vector_multiply(
     if (matrix.cols != in_vector.len or matrix.rows != out_vector.len) {
         return SparseArithmeticError.DimensionMismatch;
     } else {
-        for (0..out_vector.len) |i| out_vector[i] = 0;
+        @memset(out_vector, 0);
         sparse_matrix_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
     }
 }
@@ -159,7 +159,7 @@ pub fn sparse_matrix_transpose_vector_multiply(
     if (matrix.cols != out_vector.len or matrix.rows != in_vector.len) {
         return SparseArithmeticError.DimensionMismatch;
     } else {
-        for (0..out_vector.len) |i| out_vector[i] = 0;
+        @memset(out_vector, 0);
         sparse_matrix_transpose_vector_multiply_unsafe(
             T,
             matrix,
@@ -225,7 +225,7 @@ pub fn sparse_solve_conjugate_gradients_unsafe(
     @memcpy(residual_storage, right_hand_side);
 
     // Initialize product_storage to zero
-    for (product_storage) |*item| item.* = 0;
+    @memset(product_storage, 0);
     for (0..max_iterations) |_| {
         // Perform one step
         conjugate_gradient_step(
@@ -460,7 +460,7 @@ pub fn sparse_solve_biconjugate_gradient_stabilized_unsafe(
 
     // Initialize storage vectors
     // I'm really banking on the compiler optimizing this
-    for (product_storage) |*value| value.* = 0;
+    @memset(product_storage, 0);
     @memcpy(residual_storage, right_hand_side);
     @memcpy(res0_storage, residual_storage);
     @memcpy(search_storage, residual_storage);
@@ -645,12 +645,11 @@ test "test_sparse_matrix_conjugate_gradient" {
     //              0 0 0 -- 0 1
     //              0 0 0 -- 1 0]
     // and b is a vector of ones
-    rhs[0] = 1;
     true_soln[0] = if (num_rows % 4 == 0) 0 else 1;
+    @memset(&rhs, 1);
     for (1..num_rows) |i| {
         try matrix.set(.{ .row = i, .col = i - 1 }, 1);
         try matrix.set(.{ .row = i - 1, .col = i }, 1);
-        rhs[i] = 1;
         if (num_rows % 4 == 0)
             true_soln[i] = @as(dtype, @floatFromInt(((i + 1) % 4) / 2))
         else
@@ -703,13 +702,12 @@ test "test_sparse_matrix_conjugate_gradient_normal" {
     //              0  0 0 -- 0  1
     //              0  0 0 -- -1 0]
     // and b is a vector of ones
-    rhs[0] = 1;
     true_soln[0] = -n_2;
     true_soln[1] = 1;
+    @memset(&rhs, 1);
     for (1..num_rows) |i| {
         try matrix.set(.{ .row = i, .col = i - 1 }, -1);
         try matrix.set(.{ .row = i - 1, .col = i }, 1);
-        rhs[i] = 1;
         if (i % 2 == 0) {
             true_soln[i] = @as(dtype, @floatFromInt(i / 2)) - n_2;
             true_soln[i + 1] = @as(dtype, @floatFromInt(i / 2 + 1));
@@ -739,7 +737,7 @@ test "test_sparse_matrix_conjugate_gradient_normal" {
 test "test_sparse_matrix_biconjugate_gradient_stabilized" {
     const dtype = f64;
 
-    const num_rows: usize = 100; // Needs to be even
+    const num_rows: usize = 1000; // Needs to be even
     const num_cols = num_rows;
     const max_iter = 1000;
     const rel_tol = 1e-8;
@@ -750,29 +748,23 @@ test "test_sparse_matrix_biconjugate_gradient_stabilized" {
     // Work vectors
     var rhs: [num_rows]dtype = undefined;
     var soln: [num_rows]dtype = undefined;
-    var true_soln: [num_rows]dtype = undefined;
-
-    const n_2: dtype = @floatFromInt(num_rows / 2);
+    var product: [num_rows]dtype = undefined;
 
     // Populate the matrices and the work vectors
-    // We have A = [0  1 0 -- 0  0
-    //              -1 0 1 -- 0  0
-    //              0 -1 0 -- 0  0
+    // The case used in cgne is a degenerate case for BiCGStab
+    // Because A * s is orthogonal to s sometimes
+    // We have A = [2  1 0 -- 0  0
+    //              -1 2 1 -- 0  0
+    //              0 -1 2 -- 0  0
     //              |  | | \  |  |
-    //              0  0 0 -- 0  1
-    //              0  0 0 -- -1 0]
+    //              0  0 0 -- 2  1
+    //              0  0 0 -- -1 2]
     // and b is a vector of ones
-    rhs[0] = 1;
-    true_soln[0] = -n_2;
-    true_soln[1] = 1;
+    @memset(&rhs, 1);
     for (1..num_rows) |i| {
-        try matrix.set(.{ .row = i, .col = i - 1 }, -2);
+        try matrix.set(.{ .row = i, .col = i - 1 }, -1);
         try matrix.set(.{ .row = i - 1, .col = i }, 1);
-        rhs[i] = 1;
-        if (i % 2 == 0) {
-            true_soln[i] = @as(dtype, @floatFromInt(i / 2)) - n_2;
-            true_soln[i + 1] = @as(dtype, @floatFromInt(i / 2 + 1));
-        }
+        try matrix.set(.{ .row = i, .col = i }, 2);
     }
 
     // Solve conjugate gradients
@@ -785,15 +777,14 @@ test "test_sparse_matrix_biconjugate_gradient_stabilized" {
         rel_tol,
         max_iter,
     );
-    print("Converged: {}\n", .{converged});
-    print("True: {any}\n", .{true_soln});
-    print("Approx: {any}\n", .{soln});
+    // Multiply solution by matrix to see if it's close to rhs
+    try sparse_matrix_vector_multiply(dtype, matrix, &soln, &product);
     // Check the solution has converged
-    // try testing.expect(converged);
-    // // Check the error is low
-    // try testing.expectApproxEqAbs(
-    //     0,
-    //     try field.reduce_scalar_field_relative_error(dtype, &true_soln, &soln),
-    //     10 * rel_tol,
-    // );
+    try testing.expect(converged);
+    // Check the error is low
+    try testing.expectApproxEqAbs(
+        0,
+        try field.reduce_scalar_field_relative_error(dtype, &rhs, &product),
+        10 * rel_tol,
+    );
 }
