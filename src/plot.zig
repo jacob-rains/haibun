@@ -145,9 +145,9 @@ test "test_plot_nonorthogonal" {
     const dtype = f64;
 
     var mesh = try io.read_json_mesh(
-        "test-inputs/meshes/json/nonorthogonal.json",
-        test_allocator,
         dtype,
+        test_allocator,
+        "test-inputs/meshes/json/nonorthogonal.json",
     );
     defer mesh.deinit();
     mesh.process_connectivity();
@@ -165,9 +165,9 @@ test "test_plot_laplace_square" {
 
     const dtype = f64;
     var mesh = try io.read_json_mesh(
-        "test-inputs/meshes/json/laplace_square.json",
-        test_allocator,
         dtype,
+        test_allocator,
+        "test-inputs/meshes/json/laplace_square.json",
     );
     defer mesh.deinit();
     mesh.process_connectivity();
@@ -185,9 +185,9 @@ test "test_plot_elbow" {
 
     const dtype = f64;
     var mesh = try io.read_json_mesh(
-        "test-inputs/meshes/json/elbow.json",
-        test_allocator,
         dtype,
+        test_allocator,
+        "test-inputs/meshes/json/elbow.json",
     );
     defer mesh.deinit();
     mesh.process_connectivity();
@@ -205,9 +205,9 @@ test "test_plot_square_elbow" {
 
     const dtype = f64;
     var mesh = try io.read_json_mesh(
-        "test-inputs/meshes/json/square_elbow.json",
-        test_allocator,
         dtype,
+        test_allocator,
+        "test-inputs/meshes/json/square_elbow.json",
     );
     defer mesh.deinit();
     mesh.process_connectivity();

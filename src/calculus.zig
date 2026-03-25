@@ -59,9 +59,9 @@ test "test_green_gauss_gradient" {
 
     const dtype = f64;
     var mesh = try io.read_json_mesh(
-        "test-inputs/meshes/json/laplace_square.json",
-        test_allocator,
         dtype,
+        test_allocator,
+        "test-inputs/meshes/json/laplace_square.json",
     );
     defer mesh.deinit();
     mesh.process_connectivity();

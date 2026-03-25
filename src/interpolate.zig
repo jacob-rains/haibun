@@ -119,9 +119,9 @@ test "test_interpolate_scalar_field_to_interior_faces" {
     const dtype = f64;
     const tol = 1e-3;
     var mesh = try io.read_json_mesh(
-        "test-inputs/meshes/json/laplace_square.json",
-        test_allocator,
         dtype,
+        test_allocator,
+        "test-inputs/meshes/json/laplace_square.json",
     );
     defer mesh.deinit();
     mesh.process_connectivity();
@@ -176,9 +176,9 @@ test "test_interpolate_gradient_to_interior_faces" {
     const dtype = f64;
     const tol = 1e-3;
     var mesh = try io.read_json_mesh(
-        "test-inputs/meshes/json/laplace_square.json",
-        test_allocator,
         dtype,
+        test_allocator,
+        "test-inputs/meshes/json/laplace_square.json",
     );
     defer mesh.deinit();
     mesh.process_connectivity();

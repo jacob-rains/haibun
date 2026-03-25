@@ -102,9 +102,9 @@ fn polymesh_to_mesh(comptime T: type, allocator: Allocator, pmesh: polymesh(T)) 
 }
 
 pub fn read_json_mesh(
-    mesh_filename: []const u8,
-    allocator: Allocator,
     comptime T: type,
+    allocator: Allocator,
+    mesh_filename: []const u8,
 ) !Mesh(T) {
     // Structure of JSON file
     const JSONMesh = polymesh(T);
@@ -209,9 +209,9 @@ test "test_read_json" {
 
     const dtype = f64;
     var mesh = try read_json_mesh(
-        "test-inputs/meshes/json/nonorthogonal.json",
-        testing_allocator,
         dtype,
+        testing_allocator,
+        "test-inputs/meshes/json/nonorthogonal.json",
     );
     defer mesh.deinit();
 
@@ -326,9 +326,9 @@ test "test_fields_to_csv" {
 
     const dtype = f64;
     var mesh = try read_json_mesh(
-        "test-inputs/meshes/json/nonorthogonal.json",
-        testing_allocator,
         dtype,
+        testing_allocator,
+        "test-inputs/meshes/json/nonorthogonal.json",
     );
     defer mesh.deinit();
     mesh.process_connectivity();
