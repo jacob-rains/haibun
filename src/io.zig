@@ -21,6 +21,86 @@ fn polymesh(comptime T: type) type {
     };
 }
 
+fn polymesh_to_mesh(comptime T: type, allocator: Allocator, pmesh: polymesh(T)) !Mesh(T) {
+    var arena = std.heap.ArenaAllocator.init(allocator);
+    defer arena.deinit();
+    const arena_allocator = arena.allocator();
+    // Strip the extra data and get the desired struct
+    // Compute the number of elements from the owners vector
+    const num_elements: usize = std.mem.max(usize, pmesh.owners) + 1;
+    // Initialize temporary elements list
+    var elements = try arena_allocator.alloc(ArrayList(usize), num_elements);
+    // Initialize each element
+    for (elements) |*elem| {
+        elem.* = .empty;
+    }
+
+    // Initialize mesh
+    var mesh = try Mesh(T).init(allocator);
+    errdefer mesh.deinit();
+    try mesh.init_nodes(pmesh.points.len);
+    try mesh.init_faces(pmesh.faces.len);
+    try mesh.init_elements(num_elements);
+    try mesh.init_owners(pmesh.owners.len);
+    try mesh.init_neighbors(pmesh.neighbors.len);
+
+    // Assign nodes
+    for (0.., mesh.nodes.?) |i_node, *node| {
+        node.x = pmesh.points[i_node][0];
+        node.y = pmesh.points[i_node][1];
+        node.z = pmesh.points[i_node][2];
+    }
+    // Assign faces and populate temporary element array
+    for (0.., mesh.faces.?) |i_face, *face| {
+        // Initialize node list for current face
+        const nodes_i = try mesh.arena.?.allocator().alloc(
+            usize,
+            pmesh.faces[i_face].len,
+        );
+        // Copy json data to node list
+        @memcpy(nodes_i, pmesh.faces[i_face]);
+        // Copy data to mesh
+        face.* = .{
+            .id = i_face,
+            .nodes = nodes_i,
+        };
+
+        // Get owner of current face
+        const owner_i = pmesh.owners[i_face];
+        // Add current face to owner element's set of faces
+        try elements[owner_i].append(arena_allocator, i_face);
+        // If the current face is an internal face...
+        if (i_face < pmesh.neighbors.len) {
+            // Get neighbor of current face
+            const neighbor_i = pmesh.neighbors[i_face];
+            // Add current face to neighbor element's set of faces
+            try elements[neighbor_i].append(arena_allocator, i_face);
+        }
+    }
+    // Take temporary elements array and save them to the mesh
+    for (0.., mesh.elements.?) |i_elem, *elem| {
+        // Initialize face list for current element
+        const faces_i = try mesh.arena.?.allocator().alloc(
+            usize,
+            elements[i_elem].items.len,
+        );
+        // Copy json data to face list
+        @memcpy(faces_i, elements[i_elem].items);
+        // Copy data to mesh
+        elem.* = .{
+            .id = i_elem,
+            .faces = faces_i,
+        };
+    }
+
+    // Copy owner data to mesh
+    try mesh.set_owners(pmesh.owners);
+    // Copy neighbor data to mesh
+    try mesh.set_neighbors(pmesh.neighbors);
+
+    return mesh;
+}
+
 pub fn read_json_mesh(
     mesh_filename: []const u8,
     allocator: Allocator,
@@ -46,79 +126,7 @@ pub fn read_json_mesh(
         json_text,
         .{},
     );
-    // Strip the extra data and get the desired struct
-    // Compute the number of elements from the owners vector
-    const num_elements: usize = std.mem.max(usize, json_mesh.owners) + 1;
-    // Initialize temporary elements list
-    var elements = try arena_allocator.alloc(ArrayList(usize), num_elements);
-    // Initialize each element
-    for (elements) |*elem| {
-        elem.* = .empty;
-    }
-
-    // Initialize mesh
-    var mesh = try Mesh(T).init(allocator);
-    try mesh.init_nodes(json_mesh.points.len);
-    try mesh.init_faces(json_mesh.faces.len);
-    try mesh.init_elements(num_elements);
-    try mesh.init_owners(json_mesh.owners.len);
-    try mesh.init_neighbors(json_mesh.neighbors.len);
-
-    // Assign nodes
-    for (0.., mesh.nodes.?) |i_node, *node| {
-        node.x = json_mesh.points[i_node][0];
-        node.y = json_mesh.points[i_node][1];
-        node.z = json_mesh.points[i_node][2];
-    }
-    // Assign faces and populate temporary element array
-    for (0.., mesh.faces.?) |i_face, *face| {
-        // Initialize node list for current face
-        const nodes_i = try mesh.arena.?.allocator().alloc(
-            usize,
-            json_mesh.faces[i_face].len,
-        );
-        // Copy json data to node list
-        @memcpy(nodes_i, json_mesh.faces[i_face]);
-        // Copy data to mesh
-        face.* = .{
-            .id = i_face,
-            .nodes = nodes_i,
-        };
-
-        // Get owner of current face
-        const owner_i = json_mesh.owners[i_face];
-        // Add current face to owner element's set of faces
-        try elements[owner_i].append(arena_allocator, i_face);
-        // If the current face is an internal face...
-        if (i_face < json_mesh.neighbors.len) {
-            // Get neighbor of current face
-            const neighbor_i = json_mesh.neighbors[i_face];
-            // Add current face to neighbor element's set of faces
-            try elements[neighbor_i].append(arena_allocator, i_face);
-        }
-    }
-    // Take temporary elements array and save them to the mesh
-    for (0.., mesh.elements.?) |i_elem, *elem| {
-        // Initialize face list for current element
-        const faces_i = try mesh.arena.?.allocator().alloc(
-            usize,
-            elements[i_elem].items.len,
-        );
-        // Copy json data to face list
-        @memcpy(faces_i, elements[i_elem].items);
-        // Copy data to mesh
-        elem.* = .{
-            .id = i_elem,
-            .faces = faces_i,
-        };
-    }
-
-    // Copy owner data to mesh
-    try mesh.set_owners(json_mesh.owners);
-    // Copy neighbor data to mesh
-    try mesh.set_neighbors(json_mesh.neighbors);
-
-    return mesh;
+    return polymesh_to_mesh(T, allocator, json_mesh);
 }
 
 pub fn scalar_field_to_csv(
