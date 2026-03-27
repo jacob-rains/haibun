@@ -19,7 +19,8 @@ const Index = struct {
 const SparseArithmeticError = error{DimensionMismatch};
 const AccessError = error{OutOfBounds};
 
-pub fn SparseMatrix(comptime T: type) type {
+/// Sparse matrix using Dictionary of Keys storage type
+pub fn DOKMatrix(comptime T: type) type {
     return struct {
         components: AutoArrayHashMap(Index, T),
         rows: usize,
@@ -104,7 +105,7 @@ pub fn SparseMatrix(comptime T: type) type {
 /// out_vector, which is set to zero by the safe wrapper below
 pub fn sparse_matrix_vector_multiply_unsafe(
     comptime T: type,
-    matrix: SparseMatrix(T),
+    matrix: DOKMatrix(T),
     in_vector: []const T,
     out_vector: []T,
 ) void {
@@ -119,7 +120,7 @@ pub fn sparse_matrix_vector_multiply_unsafe(
 /// unsafe_sparse_matrix_vector_multiply()
 pub fn sparse_matrix_vector_multiply(
     comptime T: type,
-    matrix: SparseMatrix(T),
+    matrix: DOKMatrix(T),
     in_vector: []const T,
     out_vector: []T,
 ) SparseArithmeticError!void {
@@ -137,7 +138,7 @@ pub fn sparse_matrix_vector_multiply(
 /// safe wrapper
 pub fn sparse_matrix_transpose_vector_multiply_unsafe(
     comptime T: type,
-    matrix: SparseMatrix(T),
+    matrix: DOKMatrix(T),
     in_vector: []const T,
     out_vector: []T,
 ) void {
@@ -152,7 +153,7 @@ pub fn sparse_matrix_transpose_vector_multiply_unsafe(
 /// unsafe_sparse_matrix_transpose_vector_multiply()
 pub fn sparse_matrix_transpose_vector_multiply(
     comptime T: type,
-    matrix: SparseMatrix(T),
+    matrix: DOKMatrix(T),
     in_vector: []const T,
     out_vector: []T,
 ) SparseArithmeticError!void {
@@ -172,7 +173,7 @@ pub fn sparse_matrix_transpose_vector_multiply(
 /// Performs a single step of the conjugate gradient method.
 fn conjugate_gradient_step(
     comptime T: type,
-    matrix: SparseMatrix(T),
+    matrix: DOKMatrix(T),
     solution: []T,
     residual: []T,
     search: []T,
@@ -206,7 +207,7 @@ fn conjugate_gradient_step(
 pub fn sparse_solve_conjugate_gradients_unsafe(
     comptime T: type,
     allocator: Allocator,
-    matrix: SparseMatrix(T), // A matrix in Ax=b
+    matrix: DOKMatrix(T), // A matrix in Ax=b
     right_hand_side: []const T, // b vector in Ax=b
     solution: []T, // x vector in Ax=b.
     rel_tol: T, // Relative tolerance of iteration
@@ -250,7 +251,7 @@ pub fn sparse_solve_conjugate_gradients_unsafe(
 pub fn sparse_solve_conjugate_gradients(
     comptime T: type,
     allocator: Allocator,
-    matrix: SparseMatrix(T), // A matrix in Ax=b
+    matrix: DOKMatrix(T), // A matrix in Ax=b
     right_hand_side: []const T, // b vector in Ax=b
     solution: []T, // x vector in Ax=b.
     rel_tol: T, // Relative tolerance of iteration
@@ -274,7 +275,7 @@ pub fn sparse_solve_conjugate_gradients(
 /// Performs a single step of the conjugate gradient normal method.
 fn conjugate_gradient_normal_step(
     comptime T: type,
-    matrix: SparseMatrix(T),
+    matrix: DOKMatrix(T),
     solution: []T,
     residual: []T,
     search: []T,
@@ -311,7 +312,7 @@ fn conjugate_gradient_normal_step(
 pub fn sparse_solve_conjugate_gradients_normal_unsafe(
     comptime T: type,
     allocator: Allocator,
-    matrix: SparseMatrix(T), // A matrix in Ax=b
+    matrix: DOKMatrix(T), // A matrix in Ax=b
     right_hand_side: []const T, // b vector in Ax=b
     solution: []T, // x vector in Ax=b.
     rel_tol: T, // Relative tolerance of iteration
@@ -359,7 +360,7 @@ pub fn sparse_solve_conjugate_gradients_normal_unsafe(
 pub fn sparse_solve_conjugate_gradients_normal(
     comptime T: type,
     allocator: Allocator,
-    matrix: SparseMatrix(T), // A matrix in Ax=b
+    matrix: DOKMatrix(T), // A matrix in Ax=b
     right_hand_side: []const T, // b vector in Ax=b
     solution: []T, // x vector in Ax=b.
     rel_tol: T, // Relative tolerance of iteration
@@ -384,7 +385,7 @@ const DegenerateCase = error{ZeroOmega};
 /// Performs a single step of the BiCGStab algorithm
 fn biconjugate_gradient_stabilized_step(
     comptime T: type,
-    matrix: SparseMatrix(T),
+    matrix: DOKMatrix(T),
     solution: []T,
     residual: []T,
     res0: []const T,
@@ -436,7 +437,7 @@ fn biconjugate_gradient_stabilized_step(
 pub fn sparse_solve_biconjugate_gradient_stabilized_unsafe(
     comptime T: type,
     allocator: Allocator,
-    matrix: SparseMatrix(T), // A matrix in Ax=b
+    matrix: DOKMatrix(T), // A matrix in Ax=b
     right_hand_side: []const T, // b vector in Ax=b
     solution: []T, // x vector in Ax=b.
     rel_tol: T, // Relative tolerance of iteration
@@ -491,7 +492,7 @@ pub fn sparse_solve_biconjugate_gradient_stabilized_unsafe(
 pub fn sparse_solve_biconjugate_gradient_stabilized(
     comptime T: type,
     allocator: Allocator,
-    matrix: SparseMatrix(T), // A matrix in Ax=b
+    matrix: DOKMatrix(T), // A matrix in Ax=b
     right_hand_side: []const T, // b vector in Ax=b
     solution: []T, // x vector in Ax=b.
     rel_tol: T, // Relative tolerance of iteration
@@ -515,7 +516,7 @@ pub fn sparse_solve_biconjugate_gradient_stabilized(
 test "test_sparse_matrix_get_set" {
     const dtype = f64;
 
-    var matrix = SparseMatrix(dtype).init(test_allocator, 6, 5);
+    var matrix = DOKMatrix(dtype).init(test_allocator, 6, 5);
     defer matrix.deinit();
 
     // Test set()
@@ -556,7 +557,7 @@ test "test_sparse_matrix_get_set" {
 test "test_sparse_matrix_vector_multiply" {
     const dtype = f64;
 
-    var matrix = SparseMatrix(dtype).init(test_allocator, 6, 5);
+    var matrix = DOKMatrix(dtype).init(test_allocator, 6, 5);
     defer matrix.deinit();
 
     try matrix.set(.{ .row = 0, .col = 0 }, 1);
@@ -590,7 +591,7 @@ test "test_sparse_matrix_vector_multiply" {
 test "test_sparse_matrix_transpose_vector_multiply" {
     const dtype = f64;
 
-    var matrix = SparseMatrix(dtype).init(test_allocator, 6, 5);
+    var matrix = DOKMatrix(dtype).init(test_allocator, 6, 5);
     defer matrix.deinit();
 
     try matrix.set(.{ .row = 0, .col = 0 }, 1);
@@ -629,7 +630,7 @@ test "test_sparse_matrix_conjugate_gradient" {
     const max_iter = 1000;
     const rel_tol = 1e-8;
 
-    var matrix = SparseMatrix(dtype).init(test_allocator, num_rows, num_cols);
+    var matrix = DOKMatrix(dtype).init(test_allocator, num_rows, num_cols);
     defer matrix.deinit();
 
     // Work vectors
@@ -684,7 +685,7 @@ test "test_sparse_matrix_conjugate_gradient_normal" {
     const max_iter = 1000;
     const rel_tol = 1e-8;
 
-    var matrix = SparseMatrix(dtype).init(test_allocator, num_rows, num_cols);
+    var matrix = DOKMatrix(dtype).init(test_allocator, num_rows, num_cols);
     defer matrix.deinit();
 
     // Work vectors
@@ -742,7 +743,7 @@ test "test_sparse_matrix_biconjugate_gradient_stabilized" {
     const max_iter = 1000;
     const rel_tol = 1e-8;
 
-    var matrix = SparseMatrix(dtype).init(test_allocator, num_rows, num_cols);
+    var matrix = DOKMatrix(dtype).init(test_allocator, num_rows, num_cols);
     defer matrix.deinit();
 
     // Work vectors
