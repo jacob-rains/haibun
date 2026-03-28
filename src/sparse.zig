@@ -468,7 +468,7 @@ pub fn sparse_solve_biconjugate_gradient_stabilized_unsafe(
 
     for (0..max_iterations) |_| {
         // Perform one step
-        biconjugate_gradient_stabilized_step(
+        try biconjugate_gradient_stabilized_step(
             T,
             matrix,
             solution,
@@ -478,7 +478,7 @@ pub fn sparse_solve_biconjugate_gradient_stabilized_unsafe(
             product_storage,
             tmp_storage,
             tmp_product,
-        ) catch return false;
+        );
         // If converged, return true.  Else, continue
         if (field.reduce_scalar_field_norm(T, residual_storage) < //
             rel_tol * field.reduce_scalar_field_norm(T, solution))
@@ -502,7 +502,7 @@ pub fn sparse_solve_biconjugate_gradient_stabilized(
     if (matrix.rows != matrix.cols or matrix.rows != right_hand_side.len)
         return SparseArithmeticError.DimensionMismatch
     else
-        return sparse_solve_biconjugate_gradient_stabilized_unsafe(
+        return try sparse_solve_biconjugate_gradient_stabilized_unsafe(
             T,
             allocator,
             matrix,
