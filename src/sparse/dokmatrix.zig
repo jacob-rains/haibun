@@ -4,7 +4,7 @@ const testing = std.testing;
 const test_allocator = testing.allocator;
 const print = std.debug.print;
 
-const field = @import("../field.zig");
+const arithmetic = @import("arithmetic.zig");
 
 const Allocator = std.mem.Allocator;
 const AutoArrayHashMap = std.AutoArrayHashMap;
@@ -238,8 +238,8 @@ pub fn sparse_solve_conjugate_gradients_unsafe(
             product_storage,
         );
         // If converged, return true.  Else, continue
-        if (field.reduce_scalar_field_norm(T, residual_storage) < //
-            rel_tol * field.reduce_scalar_field_norm(T, solution))
+        if (arithmetic.reduce_array_norm(T, residual_storage) < //
+            rel_tol * arithmetic.reduce_array_norm(T, solution))
             return true;
     }
     return false;
@@ -348,8 +348,8 @@ pub fn sparse_solve_conjugate_gradients_normal_unsafe(
             product_storage,
         );
         // If converged, return true.  Else, continue
-        if (field.reduce_scalar_field_norm(T, residual_storage) < //
-            rel_tol * field.reduce_scalar_field_norm(T, solution))
+        if (arithmetic.reduce_array_norm(T, residual_storage) < //
+            rel_tol * arithmetic.reduce_array_norm(T, solution))
             return true;
     }
     return false;
@@ -480,8 +480,8 @@ pub fn sparse_solve_biconjugate_gradient_stabilized_unsafe(
             tmp_product,
         );
         // If converged, return true.  Else, continue
-        if (field.reduce_scalar_field_norm(T, residual_storage) < //
-            rel_tol * field.reduce_scalar_field_norm(T, solution))
+        if (arithmetic.reduce_array_norm(T, residual_storage) < //
+            rel_tol * arithmetic.reduce_array_norm(T, solution))
             return true;
     }
     return false;
@@ -671,7 +671,7 @@ test "test_sparse_matrix_conjugate_gradient" {
     // Check the error is low
     try testing.expectApproxEqAbs(
         0,
-        try field.reduce_scalar_field_relative_error(dtype, &true_soln, &soln),
+        try arithmetic.reduce_arrays_relative_error(dtype, &true_soln, &soln),
         10 * rel_tol,
     );
     // Check the solution has converged
@@ -730,7 +730,7 @@ test "test_sparse_matrix_conjugate_gradient_normal" {
     // Check the error is low
     try testing.expectApproxEqAbs(
         0,
-        try field.reduce_scalar_field_relative_error(dtype, &true_soln, &soln),
+        try arithmetic.reduce_arrays_relative_error(dtype, &true_soln, &soln),
         10 * rel_tol,
     );
 }
@@ -785,7 +785,7 @@ test "test_sparse_matrix_biconjugate_gradient_stabilized" {
     // Check the error is low
     try testing.expectApproxEqAbs(
         0,
-        try field.reduce_scalar_field_relative_error(dtype, &rhs, &product),
+        try arithmetic.reduce_arrays_relative_error(dtype, &rhs, &product),
         10 * rel_tol,
     );
 }
