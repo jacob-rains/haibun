@@ -4,7 +4,7 @@ const testing = std.testing;
 const test_allocator = testing.allocator;
 const print = std.debug.print;
 
-const field = @import("field.zig");
+const field = @import("../field.zig");
 
 const Allocator = std.mem.Allocator;
 const AutoArrayHashMap = std.AutoArrayHashMap;
