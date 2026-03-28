@@ -4,7 +4,7 @@ const AutoArrayHashMap = std.AutoArrayHashMap;
 
 pub const dok = @import("dokmatrix.zig");
 pub const DOKMatrix = dok.DOKMatrix;
-pub const DOKIndex = dok.Index;
+pub const DOKIndex = dok.DOKIndex;
 
 test {
     _ = dok;

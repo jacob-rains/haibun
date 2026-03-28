@@ -10,7 +10,7 @@ const AutoArrayHashMap = std.AutoArrayHashMap;
 
 const zero_tol = 1e-14;
 
-pub const Index = struct {
+pub const DOKIndex = struct {
     row: usize,
     col: usize,
 };
@@ -21,7 +21,7 @@ const AccessError = error{OutOfBounds};
 /// Sparse matrix using Dictionary of Keys storage type
 pub fn DOKMatrix(comptime T: type) type {
     return struct {
-        components: AutoArrayHashMap(Index, T),
+        components: AutoArrayHashMap(DOKIndex, T),
         rows: usize,
         cols: usize,
 
@@ -33,7 +33,7 @@ pub fn DOKMatrix(comptime T: type) type {
         /// stored inside
         pub fn init(allocator: Allocator, rows: usize, cols: usize) Self {
             return Self{
-                .components = AutoArrayHashMap(Index, T).init(allocator),
+                .components = AutoArrayHashMap(DOKIndex, T).init(allocator),
                 .rows = rows,
                 .cols = cols,
             };
@@ -47,14 +47,14 @@ pub fn DOKMatrix(comptime T: type) type {
         /// Getter function, doesn't check if index is inside matrix bounds.
         /// Returns value at index if it is stored in the matrix, otherwise
         /// the value at that index is 0
-        pub fn get_unsafe(self: Self, index: Index) T {
+        pub fn get_unsafe(self: Self, index: DOKIndex) T {
             return self.components.get(index) orelse 0;
         }
 
         /// Setter function, doesn't check if index is inside matrix bounds.
         /// Sets the value at the specified index to the specified value.
         /// Clobbers existing data.
-        pub fn set_unsafe(self: *Self, index: Index, value: T) !void {
+        pub fn set_unsafe(self: *Self, index: DOKIndex, value: T) !void {
             try self.components.put(index, value);
         }
 
@@ -62,7 +62,7 @@ pub fn DOKMatrix(comptime T: type) type {
         /// index is out of bounds, it returns an OutOfBounds error.
         /// Returns value at index if it is stored in the matrix, otherwise
         /// the value at that index is 0
-        pub fn get(self: Self, index: Index) AccessError!T {
+        pub fn get(self: Self, index: DOKIndex) AccessError!T {
             if (index.row < self.rows and index.col < self.cols)
                 return self.get_unsafe(index)
             else
@@ -73,7 +73,7 @@ pub fn DOKMatrix(comptime T: type) type {
         /// index is out of bounds, it returns an OutOfBounds error.
         /// Sets the value at the specified index to the specified value.
         /// Clobbers existing data.
-        pub fn set(self: *Self, index: Index, value: T) !void {
+        pub fn set(self: *Self, index: DOKIndex, value: T) !void {
             if (index.row < self.rows and index.col < self.cols)
                 try self.set_unsafe(index, value)
             else
@@ -87,7 +87,7 @@ pub fn DOKMatrix(comptime T: type) type {
         ///     value_ptr: *T,
         /// }
         /// which correspond to the inserted elements.
-        pub fn iterator(self: *const Self) AutoArrayHashMap(Index, T).Iterator {
+        pub fn iterator(self: *const Self) AutoArrayHashMap(DOKIndex, T).Iterator {
             return self.components.iterator();
         }
 
