@@ -1,5 +1,4 @@
 const std = @import("std");
-const random = std.crypto.random; // I picked this because it's easiest to use
 const testing = std.testing;
 const test_allocator = testing.allocator;
 const print = std.debug.print;
