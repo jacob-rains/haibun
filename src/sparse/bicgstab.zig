@@ -1,0 +1,186 @@
+const DegenerateCase = error{ZeroOmega};
+/// Performs a single step of the BiCGStab algorithm
+fn biconjugate_gradient_stabilized_step(
+    comptime T: type,
+    matrix: DOKMatrix(T),
+    solution: []T,
+    residual: []T,
+    res0: []const T,
+    search: []T,
+    product: []T, // Needs to be zero
+    tmp: []T,
+    tmp_product: []T,
+) DegenerateCase!void {
+    var step_size: T = 0;
+    var res2: T = 0;
+    var improvement: T = 0;
+    var omega_numerator: T = 0;
+    var omega_denominator: T = 0;
+
+    // Compute A * p
+    sparse_matrix_vector_multiply_unsafe(T, matrix, search, product);
+
+    // Explicitly writing loops since I can do multiple operations per step
+    for (0..residual.len) |i| {
+        step_size += product[i] * res0[i];
+        res2 += residual[i] * res0[i];
+    }
+    step_size = res2 / step_size;
+    for (0..residual.len) |i| {
+        tmp[i] = residual[i] - step_size * product[i];
+        tmp_product[i] = 0;
+    }
+    sparse_matrix_vector_multiply_unsafe(T, matrix, tmp, tmp_product);
+    for (0..tmp.len) |i| {
+        omega_numerator += tmp[i] * tmp_product[i];
+        omega_denominator += tmp_product[i] * tmp_product[i];
+    }
+    const omega = omega_numerator / omega_denominator;
+    if (@abs(omega) < zero_tol) return DegenerateCase.ZeroOmega;
+    for (0..solution.len) |i| {
+        solution[i] += step_size * search[i] + omega * tmp[i];
+        residual[i] = tmp[i] - omega * tmp_product[i];
+        improvement += residual[i] * res0[i] * step_size / (res2 * omega);
+    }
+    for (0..search.len) |i| {
+        search[i] =
+            residual[i] + improvement * (search[i] - omega * product[i]);
+        product[i] = 0; // Need to set to zero before ending function
+    }
+}
+
+/// Solve the linear system Ax=b for sparse A using BiCGStab.
+/// Assumes A is symmetric positive definite.  Does not do bounds checking.
+pub fn sparse_solve_biconjugate_gradient_stabilized_unsafe(
+    comptime T: type,
+    allocator: Allocator,
+    matrix: DOKMatrix(T), // A matrix in Ax=b
+    right_hand_side: []const T, // b vector in Ax=b
+    solution: []T, // x vector in Ax=b.
+    rel_tol: T, // Relative tolerance of iteration
+    max_iterations: usize, // Maximum number of iterations
+) !bool {
+    // Initialize storage arrays
+    const residual_storage = try allocator.alloc(T, right_hand_side.len);
+    defer allocator.free(residual_storage);
+    const res0_storage = try allocator.alloc(T, right_hand_side.len);
+    defer allocator.free(res0_storage);
+    const search_storage = try allocator.alloc(T, right_hand_side.len);
+    defer allocator.free(search_storage);
+    const tmp_storage = try allocator.alloc(T, right_hand_side.len);
+    defer allocator.free(tmp_storage);
+    const product_storage = try allocator.alloc(T, right_hand_side.len);
+    defer allocator.free(product_storage);
+    const tmp_product = try allocator.alloc(T, right_hand_side.len);
+    defer allocator.free(tmp_product);
+
+    // Copy data for initialization
+
+    // Initialize storage vectors
+    // I'm really banking on the compiler optimizing this
+    @memset(product_storage, 0);
+    @memcpy(residual_storage, right_hand_side);
+    @memcpy(res0_storage, residual_storage);
+    @memcpy(search_storage, residual_storage);
+
+    for (0..max_iterations) |_| {
+        // Perform one step
+        try biconjugate_gradient_stabilized_step(
+            T,
+            matrix,
+            solution,
+            residual_storage,
+            res0_storage,
+            search_storage,
+            product_storage,
+            tmp_storage,
+            tmp_product,
+        );
+        // If converged, return true.  Else, continue
+        if (arithmetic.reduce_array_norm(T, residual_storage) < //
+            rel_tol * arithmetic.reduce_array_norm(T, solution))
+            return true;
+    }
+    return false;
+}
+
+/// Solve the linear system Ax=b for sparse A using BiCGStab.
+/// Checks dimensions are appropriate before calling the unsafe version
+pub fn sparse_solve_biconjugate_gradient_stabilized(
+    comptime T: type,
+    allocator: Allocator,
+    matrix: DOKMatrix(T), // A matrix in Ax=b
+    right_hand_side: []const T, // b vector in Ax=b
+    solution: []T, // x vector in Ax=b.
+    rel_tol: T, // Relative tolerance of iteration
+    max_iterations: usize, // Maximum number of iterations
+) !bool {
+    // Check dimensionality
+    if (matrix.rows != matrix.cols or matrix.rows != right_hand_side.len)
+        return SparseArithmeticError.DimensionMismatch
+    else
+        return try sparse_solve_biconjugate_gradient_stabilized_unsafe(
+            T,
+            allocator,
+            matrix,
+            right_hand_side,
+            solution,
+            rel_tol,
+            max_iterations,
+        );
+}
+
+test "test_sparse_matrix_biconjugate_gradient_stabilized" {
+    const dtype = f64;
+
+    const num_rows: usize = 1000; // Needs to be even
+    const num_cols = num_rows;
+    const max_iter = 1000;
+    const rel_tol = 1e-8;
+
+    var matrix = DOKMatrix(dtype).init(test_allocator, num_rows, num_cols);
+    defer matrix.deinit();
+
+    // Work vectors
+    var rhs: [num_rows]dtype = undefined;
+    var soln: [num_rows]dtype = undefined;
+    var product: [num_rows]dtype = undefined;
+
+    // Populate the matrices and the work vectors
+    // The case used in cgne is a degenerate case for BiCGStab
+    // Because A * s is orthogonal to s sometimes
+    // We have A = [2  1 0 -- 0  0
+    //              -1 2 1 -- 0  0
+    //              0 -1 2 -- 0  0
+    //              |  | | \  |  |
+    //              0  0 0 -- 2  1
+    //              0  0 0 -- -1 2]
+    // and b is a vector of ones
+    @memset(&rhs, 1);
+    for (1..num_rows) |i| {
+        try matrix.set(.{ .row = i, .col = i - 1 }, -1);
+        try matrix.set(.{ .row = i - 1, .col = i }, 1);
+        try matrix.set(.{ .row = i, .col = i }, 2);
+    }
+
+    // Solve conjugate gradients
+    const converged = try sparse_solve_biconjugate_gradient_stabilized(
+        dtype,
+        test_allocator,
+        matrix,
+        &rhs,
+        &soln,
+        rel_tol,
+        max_iter,
+    );
+    // Multiply solution by matrix to see if it's close to rhs
+    try sparse_matrix_vector_multiply(dtype, matrix, &soln, &product);
+    // Check the solution has converged
+    try testing.expect(converged);
+    // Check the error is low
+    try testing.expectApproxEqAbs(
+        0,
+        try arithmetic.reduce_arrays_relative_error(dtype, &rhs, &product),
+        10 * rel_tol,
+    );
+}

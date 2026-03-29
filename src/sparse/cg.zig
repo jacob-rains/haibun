@@ -1,0 +1,161 @@
+const std = @import("std");
+const Allocator = std.mem.Allocator;
+
+const DOKMatrix = @import("matrix/root.zig").DOKMatrix;
+
+/// Performs a single step of the conjugate gradient method.
+fn conjugate_gradient_step(
+    comptime T: type,
+    matrix: DOKMatrix(T),
+    solution: []T,
+    residual: []T,
+    search: []T,
+    product: []T, // Needs to be zero, will return to zero after
+) void {
+    // Compute A * p
+    sparse_matrix_vector_multiply_unsafe(T, matrix, search, product);
+    var step_size: T = 0;
+    var res2: T = 0;
+    var improvement: T = 0;
+
+    // Explicitly writing loops since I can do multiple operations per step
+    for (0..residual.len) |i| {
+        step_size += search[i] * product[i];
+        res2 += residual[i] * residual[i];
+    }
+    step_size = res2 / step_size;
+    for (0..solution.len) |i| {
+        solution[i] += step_size * search[i];
+        residual[i] -= step_size * product[i];
+        improvement += residual[i] * residual[i] / res2;
+    }
+    for (0..search.len) |i| {
+        product[i] = 0; // Reset to zero to save the zeroing loop for the caller
+        search[i] = residual[i] + improvement * search[i];
+    }
+}
+
+/// Solve the linear system Ax=b for sparse A using conjugate gradient descent.
+/// Assumes A is symmetric positive definite.  Does not do bounds checking.
+pub fn sparse_solve_conjugate_gradients_unsafe(
+    comptime T: type,
+    allocator: Allocator,
+    matrix: DOKMatrix(T), // A matrix in Ax=b
+    right_hand_side: []const T, // b vector in Ax=b
+    solution: []T, // x vector in Ax=b.
+    rel_tol: T, // Relative tolerance of iteration
+    max_iterations: usize, // Maximum number of iterations
+) !bool {
+    // Initialize storage arrays
+    const residual_storage = try allocator.alloc(T, right_hand_side.len);
+    defer allocator.free(residual_storage);
+    const search_storage = try allocator.alloc(T, right_hand_side.len);
+    defer allocator.free(search_storage);
+    const product_storage = try allocator.alloc(T, right_hand_side.len);
+    defer allocator.free(product_storage);
+
+    // Copy data for initialization
+    @memcpy(search_storage, right_hand_side);
+    @memcpy(residual_storage, right_hand_side);
+
+    // Initialize product_storage to zero
+    @memset(product_storage, 0);
+    for (0..max_iterations) |_| {
+        // Perform one step
+        conjugate_gradient_step(
+            T,
+            matrix,
+            solution,
+            residual_storage,
+            search_storage,
+            product_storage,
+        );
+        // If converged, return true.  Else, continue
+        if (arithmetic.reduce_array_norm(T, residual_storage) < //
+            rel_tol * arithmetic.reduce_array_norm(T, solution))
+            return true;
+    }
+    return false;
+}
+
+/// Solve the linear system Ax=b for sparse A using conjugate gradient descent.
+/// Assumes A is symmetric positive definite.
+/// Checks dimensions are appropriate before calling the unsafe version
+pub fn sparse_solve_conjugate_gradients(
+    comptime T: type,
+    allocator: Allocator,
+    matrix: DOKMatrix(T), // A matrix in Ax=b
+    right_hand_side: []const T, // b vector in Ax=b
+    solution: []T, // x vector in Ax=b.
+    rel_tol: T, // Relative tolerance of iteration
+    max_iterations: usize, // Maximum number of iterations
+) !bool {
+    // Check dimensionality
+    if (matrix.rows != matrix.cols or matrix.rows != right_hand_side.len)
+        return SparseArithmeticError.DimensionMismatch
+    else
+        return sparse_solve_conjugate_gradients_unsafe(
+            T,
+            allocator,
+            matrix,
+            right_hand_side,
+            solution,
+            rel_tol,
+            max_iterations,
+        );
+}
+
+test "test_sparse_matrix_conjugate_gradient" {
+    const dtype = f64;
+
+    const num_rows: usize = 1000; // Needs to be even
+    const num_cols = num_rows;
+    const max_iter = 1000;
+    const rel_tol = 1e-8;
+
+    var matrix = DOKMatrix(dtype).init(test_allocator, num_rows, num_cols);
+    defer matrix.deinit();
+
+    // Work vectors
+    var rhs: [num_rows]dtype = undefined;
+    var soln: [num_rows]dtype = undefined;
+    var true_soln: [num_rows]dtype = undefined;
+
+    // Populate the matrices and the work vectors
+    // We have A = [0 1 0 -- 0 0
+    //              1 0 1 -- 0 0
+    //              0 1 0 -- 0 0
+    //              | | | \  | |
+    //              0 0 0 -- 0 1
+    //              0 0 0 -- 1 0]
+    // and b is a vector of ones
+    true_soln[0] = if (num_rows % 4 == 0) 0 else 1;
+    @memset(&rhs, 1);
+    for (1..num_rows) |i| {
+        try matrix.set(.{ .row = i, .col = i - 1 }, 1);
+        try matrix.set(.{ .row = i - 1, .col = i }, 1);
+        if (num_rows % 4 == 0)
+            true_soln[i] = @as(dtype, @floatFromInt(((i + 1) % 4) / 2))
+        else
+            true_soln[i] = @as(dtype, @floatFromInt(((i + 2) % 4) / 2));
+    }
+
+    // Solve conjugate gradients
+    const converged = try sparse_solve_conjugate_gradients(
+        dtype,
+        test_allocator,
+        matrix,
+        &rhs,
+        &soln,
+        rel_tol,
+        max_iter,
+    );
+    try testing.expect(converged);
+    // Check the error is low
+    try testing.expectApproxEqAbs(
+        0,
+        try arithmetic.reduce_arrays_relative_error(dtype, &true_soln, &soln),
+        10 * rel_tol,
+    );
+    // Check the solution has converged
+}
