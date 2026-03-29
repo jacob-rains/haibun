@@ -11,7 +11,6 @@ pub const DOKIndex = struct {
     col: usize,
 };
 
-const SparseArithmeticError = error{DimensionMismatch};
 const AccessError = error{OutOfBounds};
 
 /// Sparse matrix using Dictionary of Keys storage type
@@ -93,4 +92,45 @@ pub fn DOKMatrix(comptime T: type) type {
             return self.components.count();
         }
     };
+}
+
+test "test_sparse_matrix_get_set" {
+    const dtype = f64;
+
+    var matrix = DOKMatrix(dtype).init(test_allocator, 6, 5);
+    defer matrix.deinit();
+
+    // Test set()
+    try matrix.set(.{ .row = 0, .col = 0 }, 1);
+    try matrix.set(.{ .row = 1, .col = 1 }, 2);
+    try matrix.set(.{ .row = 2, .col = 2 }, -1);
+    try matrix.set(.{ .row = 3, .col = 3 }, 3);
+    try matrix.set(.{ .row = 4, .col = 4 }, 72);
+    // Intentionally double-setting value
+    try matrix.set(.{ .row = 4, .col = 4 }, 3);
+    try matrix.set(.{ .row = 4, .col = 3 }, 9);
+    try matrix.set(.{ .row = 5, .col = 4 }, -2);
+
+    // Test getting and setting both succeeded
+    try testing.expectEqual(-2, try matrix.get(.{ .row = 5, .col = 4 }));
+    // Check nonzeros() function works
+    try testing.expectEqual(7, matrix.nonzeros());
+
+    // Check that access errors are thrown for get and set
+    try testing.expectError(
+        AccessError.OutOfBounds,
+        matrix.get(.{ .row = 6, .col = 3 }),
+    );
+    try testing.expectError(
+        AccessError.OutOfBounds,
+        matrix.get(.{ .row = 2, .col = 6 }),
+    );
+    try testing.expectError(
+        AccessError.OutOfBounds,
+        matrix.set(.{ .row = 6, .col = 3 }, -3.0),
+    );
+    try testing.expectError(
+        AccessError.OutOfBounds,
+        matrix.set(.{ .row = 2, .col = 6 }, -3.0),
+    );
 }
