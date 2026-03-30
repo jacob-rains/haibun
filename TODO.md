@@ -5,7 +5,7 @@
 - [x] Map a function over scalar/vector fields and assign
 - [x] Revisit using an ArenaAllocator for Mesh memory
 
-## Operator Discretization
+## Implicit Operator Discretization
 - [ ] Discretize Gradient
 - [ ] Discretize Laplacian
 - [ ] Discretize Convection
