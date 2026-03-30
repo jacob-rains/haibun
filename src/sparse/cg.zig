@@ -10,7 +10,7 @@ const Allocator = std.mem.Allocator;
 const ArithmeticError = matrix.arithmetic.ArithmeticError;
 
 /// Performs a single step of the conjugate gradient method.
-fn conjugate_gradient_step(
+fn cg_step(
     comptime T: type,
     sparse_matrix: anytype,
     solution: []T,
@@ -49,7 +49,7 @@ fn conjugate_gradient_step(
 
 /// Solve the linear system Ax=b for sparse A using conjugate gradient descent.
 /// Assumes A is symmetric positive definite.  Does not do bounds checking.
-pub fn sparse_solve_conjugate_gradients_unsafe(
+pub fn sparse_solve_cg_unsafe(
     comptime T: type,
     allocator: Allocator,
     sparse_matrix: anytype, // A matrix in Ax=b
@@ -74,7 +74,7 @@ pub fn sparse_solve_conjugate_gradients_unsafe(
     @memset(product_storage, 0);
     for (0..max_iterations) |_| {
         // Perform one step
-        conjugate_gradient_step(
+        cg_step(
             T,
             sparse_matrix,
             solution,
@@ -93,7 +93,7 @@ pub fn sparse_solve_conjugate_gradients_unsafe(
 /// Solve the linear system Ax=b for sparse A using conjugate gradient descent.
 /// Assumes A is symmetric positive definite.
 /// Checks dimensions are appropriate before calling the unsafe version
-pub fn sparse_solve_conjugate_gradients(
+pub fn sparse_solve_cg(
     comptime T: type,
     allocator: Allocator,
     sparse_matrix: anytype, // A matrix in Ax=b
@@ -106,7 +106,7 @@ pub fn sparse_solve_conjugate_gradients(
     if (sparse_matrix.rows != sparse_matrix.cols or sparse_matrix.rows != right_hand_side.len)
         return ArithmeticError.DimensionMismatch
     else
-        return sparse_solve_conjugate_gradients_unsafe(
+        return sparse_solve_cg_unsafe(
             T,
             allocator,
             sparse_matrix,
@@ -117,7 +117,7 @@ pub fn sparse_solve_conjugate_gradients(
         );
 }
 
-test "test_sparse_matrix_conjugate_gradient" {
+test "test_sparse_matrix_cg" {
     const DOKMatrix = matrix.DOKMatrix;
     const dtype = f64;
 
@@ -154,7 +154,7 @@ test "test_sparse_matrix_conjugate_gradient" {
     }
 
     // Solve conjugate gradients
-    const converged = try sparse_solve_conjugate_gradients(
+    const converged = try sparse_solve_cg(
         dtype,
         test_allocator,
         sparse_matrix,

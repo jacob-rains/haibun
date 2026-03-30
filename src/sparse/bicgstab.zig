@@ -12,7 +12,7 @@ const DegenerateCase = error{ZeroOmega};
 
 const zero_tol = 1e-14;
 /// Performs a single step of the BiCGStab algorithm
-fn biconjugate_gradient_stabilized_step(
+fn bicgstab_step(
     comptime T: type,
     sparse_matrix: anytype,
     solution: []T,
@@ -75,7 +75,7 @@ fn biconjugate_gradient_stabilized_step(
 
 /// Solve the linear system Ax=b for sparse A using BiCGStab.
 /// Assumes A is symmetric positive definite.  Does not do bounds checking.
-pub fn sparse_solve_biconjugate_gradient_stabilized_unsafe(
+pub fn sparse_solve_bicgstab_unsafe(
     comptime T: type,
     allocator: Allocator,
     sparse_matrix: anytype, // A matrix in Ax=b
@@ -109,7 +109,7 @@ pub fn sparse_solve_biconjugate_gradient_stabilized_unsafe(
 
     for (0..max_iterations) |_| {
         // Perform one step
-        try biconjugate_gradient_stabilized_step(
+        try bicgstab_step(
             T,
             sparse_matrix,
             solution,
@@ -130,7 +130,7 @@ pub fn sparse_solve_biconjugate_gradient_stabilized_unsafe(
 
 /// Solve the linear system Ax=b for sparse A using BiCGStab.
 /// Checks dimensions are appropriate before calling the unsafe version
-pub fn sparse_solve_biconjugate_gradient_stabilized(
+pub fn sparse_solve_bicgstab_stabilized(
     comptime T: type,
     allocator: Allocator,
     sparse_matrix: anytype, // A matrix in Ax=b
@@ -143,7 +143,7 @@ pub fn sparse_solve_biconjugate_gradient_stabilized(
     if (sparse_matrix.rows != sparse_matrix.cols or sparse_matrix.rows != right_hand_side.len)
         return ArithmeticError.DimensionMismatch
     else
-        return try sparse_solve_biconjugate_gradient_stabilized_unsafe(
+        return try sparse_solve_bicgstab_unsafe(
             T,
             allocator,
             sparse_matrix,
@@ -154,7 +154,7 @@ pub fn sparse_solve_biconjugate_gradient_stabilized(
         );
 }
 
-test "test_sparse_matrix_biconjugate_gradient_stabilized" {
+test "test_sparse_matrix_bicgstab" {
     const DOKMatrix = matrix.dok.DOKMatrix;
 
     const dtype = f64;
@@ -191,7 +191,7 @@ test "test_sparse_matrix_biconjugate_gradient_stabilized" {
     }
 
     // Solve conjugate gradients
-    const converged = try sparse_solve_biconjugate_gradient_stabilized(
+    const converged = try sparse_solve_bicgstab_stabilized(
         dtype,
         test_allocator,
         sparse_matrix,
