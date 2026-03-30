@@ -37,13 +37,12 @@ pub fn reduce_arrays_relative_error(
 
 pub fn sparse_matrix_vector_multiply(
     comptime T: type,
-    comptime MatrixType: type,
     comptime transpose: bool,
-    matrix: MatrixType,
+    matrix: anytype,
     in_vector: []const T,
     out_vector: []T,
 ) !void {
-    switch (MatrixType) {
+    switch (@TypeOf(matrix)) {
         dok.DOKMatrix(T) => try dok.arithmetic.sparse_matrix_vector_multiply(
             T,
             transpose,
