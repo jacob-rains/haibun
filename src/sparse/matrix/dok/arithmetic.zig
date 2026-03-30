@@ -24,14 +24,14 @@ pub fn sparse_matrix_vector_multiply(
             return ArithmeticError.DimensionMismatch;
         } else {
             @memset(out_vector, 0);
-            _sparse_matrix_transpose_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
+            dok_matrix_transpose_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
         }
     } else {
         if (matrix.cols != in_vector.len or matrix.rows != out_vector.len) {
             return ArithmeticError.DimensionMismatch;
         } else {
             @memset(out_vector, 0);
-            _sparse_matrix_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
+            dok_matrix_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
         }
     }
 }
@@ -46,16 +46,16 @@ pub fn sparse_matrix_vector_multiply_unsafe(
     out_vector: []T,
 ) void {
     if (comptime transpose) {
-        _sparse_matrix_transpose_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
+        dok_matrix_transpose_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
     } else {
-        _sparse_matrix_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
+        dok_matrix_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
     }
 }
 
 /// Performs sparse matrix-vector multiplication without bounds checking
 /// and without initializing data in out_vector.  The result is added to
 /// out_vector, which is set to zero by the safe wrapper below
-fn _sparse_matrix_vector_multiply_unsafe(
+fn dok_matrix_vector_multiply_unsafe(
     comptime T: type,
     matrix: DOKMatrix(T),
     in_vector: []const T,
@@ -72,7 +72,7 @@ fn _sparse_matrix_vector_multiply_unsafe(
 /// without bounds checking and without initializing data in out_vector.
 /// The result is added to out_vector, which is set to zero by the
 /// safe wrapper
-fn _sparse_matrix_transpose_vector_multiply_unsafe(
+fn dok_matrix_transpose_vector_multiply_unsafe(
     comptime T: type,
     matrix: DOKMatrix(T),
     in_vector: []const T,
