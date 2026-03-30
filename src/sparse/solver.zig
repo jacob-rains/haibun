@@ -1,6 +1,6 @@
-const bicgstab = @import("bicgstab.zig");
-const cg = @import("cg.zig");
-const cgne = @import("cgne.zig");
+pub const bicgstab = @import("bicgstab.zig");
+pub const cg = @import("cg.zig");
+pub const cgne = @import("cgne.zig");
 
 test {
     _ = bicgstab;
