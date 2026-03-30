@@ -1,6 +1,7 @@
 pub const calculus = @import("calculus.zig");
 pub const field = @import("field.zig");
 pub const geometry = @import("geometry.zig");
+pub const implicit = @import("implicit.zig");
 pub const interpolate = @import("interpolate.zig");
 pub const io = @import("io.zig");
 pub const mesh = @import("mesh.zig");
@@ -13,6 +14,7 @@ test {
     _ = calculus;
     _ = field;
     _ = geometry;
+    _ = implicit;
     _ = interpolate;
     _ = io;
     _ = mesh;
