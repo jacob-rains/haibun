@@ -84,24 +84,19 @@ pub fn sparse_solve_bicgstab_unsafe(
     rel_tol: T, // Relative tolerance of iteration
     max_iterations: usize, // Maximum number of iterations
 ) !bool {
+    var arena = std.heap.ArenaAllocator.init(allocator);
+    defer arena.deinit();
     // Initialize storage arrays
-    const residual_storage = try allocator.alloc(T, right_hand_side.len);
-    defer allocator.free(residual_storage);
-    const res0_storage = try allocator.alloc(T, right_hand_side.len);
-    defer allocator.free(res0_storage);
-    const search_storage = try allocator.alloc(T, right_hand_side.len);
-    defer allocator.free(search_storage);
-    const tmp_storage = try allocator.alloc(T, right_hand_side.len);
-    defer allocator.free(tmp_storage);
-    const product_storage = try allocator.alloc(T, right_hand_side.len);
-    defer allocator.free(product_storage);
-    const tmp_product = try allocator.alloc(T, right_hand_side.len);
-    defer allocator.free(tmp_product);
+    const residual_storage = try arena.allocator().alloc(T, right_hand_side.len);
+    const res0_storage = try arena.allocator().alloc(T, right_hand_side.len);
+    const search_storage = try arena.allocator().alloc(T, right_hand_side.len);
+    const tmp_storage = try arena.allocator().alloc(T, right_hand_side.len);
+    const product_storage = try arena.allocator().alloc(T, right_hand_side.len);
+    const tmp_product = try arena.allocator().alloc(T, right_hand_side.len);
 
     // Copy data for initialization
 
     // Initialize storage vectors
-    // I'm really banking on the compiler optimizing this
     @memset(product_storage, 0);
     @memcpy(residual_storage, right_hand_side);
     @memcpy(res0_storage, residual_storage);

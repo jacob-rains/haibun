@@ -58,13 +58,12 @@ pub fn sparse_solve_cg_unsafe(
     rel_tol: T, // Relative tolerance of iteration
     max_iterations: usize, // Maximum number of iterations
 ) !bool {
+    var arena = std.heap.ArenaAllocator.init(allocator);
+    defer arena.deinit();
     // Initialize storage arrays
-    const residual_storage = try allocator.alloc(T, right_hand_side.len);
-    defer allocator.free(residual_storage);
-    const search_storage = try allocator.alloc(T, right_hand_side.len);
-    defer allocator.free(search_storage);
-    const product_storage = try allocator.alloc(T, right_hand_side.len);
-    defer allocator.free(product_storage);
+    const residual_storage = try arena.allocator().alloc(T, right_hand_side.len);
+    const search_storage = try arena.allocator().alloc(T, right_hand_side.len);
+    const product_storage = try arena.allocator().alloc(T, right_hand_side.len);
 
     // Copy data for initialization
     @memcpy(search_storage, right_hand_side);
