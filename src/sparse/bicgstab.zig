@@ -1,8 +1,20 @@
+const std = @import("std");
+const testing = std.testing;
+const test_allocator = testing.allocator;
+
+const matrix = @import("matrix/root.zig");
+const arithmetic = matrix.arithmetic;
+
+const Allocator = std.mem.Allocator;
+
+const ArithmeticError = matrix.arithmetic.ArithmeticError;
 const DegenerateCase = error{ZeroOmega};
+
+const zero_tol = 1e-14;
 /// Performs a single step of the BiCGStab algorithm
 fn biconjugate_gradient_stabilized_step(
     comptime T: type,
-    matrix: DOKMatrix(T),
+    sparse_matrix: anytype,
     solution: []T,
     residual: []T,
     res0: []const T,
@@ -18,7 +30,13 @@ fn biconjugate_gradient_stabilized_step(
     var omega_denominator: T = 0;
 
     // Compute A * p
-    sparse_matrix_vector_multiply_unsafe(T, matrix, search, product);
+    arithmetic.sparse_matrix_vector_multiply_unsafe(
+        T,
+        false,
+        sparse_matrix,
+        search,
+        product,
+    );
 
     // Explicitly writing loops since I can do multiple operations per step
     for (0..residual.len) |i| {
@@ -30,7 +48,13 @@ fn biconjugate_gradient_stabilized_step(
         tmp[i] = residual[i] - step_size * product[i];
         tmp_product[i] = 0;
     }
-    sparse_matrix_vector_multiply_unsafe(T, matrix, tmp, tmp_product);
+    arithmetic.sparse_matrix_vector_multiply_unsafe(
+        T,
+        false,
+        sparse_matrix,
+        tmp,
+        tmp_product,
+    );
     for (0..tmp.len) |i| {
         omega_numerator += tmp[i] * tmp_product[i];
         omega_denominator += tmp_product[i] * tmp_product[i];
@@ -54,7 +78,7 @@ fn biconjugate_gradient_stabilized_step(
 pub fn sparse_solve_biconjugate_gradient_stabilized_unsafe(
     comptime T: type,
     allocator: Allocator,
-    matrix: DOKMatrix(T), // A matrix in Ax=b
+    sparse_matrix: anytype, // A matrix in Ax=b
     right_hand_side: []const T, // b vector in Ax=b
     solution: []T, // x vector in Ax=b.
     rel_tol: T, // Relative tolerance of iteration
@@ -87,7 +111,7 @@ pub fn sparse_solve_biconjugate_gradient_stabilized_unsafe(
         // Perform one step
         try biconjugate_gradient_stabilized_step(
             T,
-            matrix,
+            sparse_matrix,
             solution,
             residual_storage,
             res0_storage,
@@ -109,20 +133,20 @@ pub fn sparse_solve_biconjugate_gradient_stabilized_unsafe(
 pub fn sparse_solve_biconjugate_gradient_stabilized(
     comptime T: type,
     allocator: Allocator,
-    matrix: DOKMatrix(T), // A matrix in Ax=b
+    sparse_matrix: anytype, // A matrix in Ax=b
     right_hand_side: []const T, // b vector in Ax=b
     solution: []T, // x vector in Ax=b.
     rel_tol: T, // Relative tolerance of iteration
     max_iterations: usize, // Maximum number of iterations
 ) !bool {
     // Check dimensionality
-    if (matrix.rows != matrix.cols or matrix.rows != right_hand_side.len)
-        return SparseArithmeticError.DimensionMismatch
+    if (sparse_matrix.rows != sparse_matrix.cols or sparse_matrix.rows != right_hand_side.len)
+        return ArithmeticError.DimensionMismatch
     else
         return try sparse_solve_biconjugate_gradient_stabilized_unsafe(
             T,
             allocator,
-            matrix,
+            sparse_matrix,
             right_hand_side,
             solution,
             rel_tol,
@@ -131,6 +155,8 @@ pub fn sparse_solve_biconjugate_gradient_stabilized(
 }
 
 test "test_sparse_matrix_biconjugate_gradient_stabilized" {
+    const DOKMatrix = matrix.dok.DOKMatrix;
+
     const dtype = f64;
 
     const num_rows: usize = 1000; // Needs to be even
@@ -138,8 +164,9 @@ test "test_sparse_matrix_biconjugate_gradient_stabilized" {
     const max_iter = 1000;
     const rel_tol = 1e-8;
 
-    var matrix = DOKMatrix(dtype).init(test_allocator, num_rows, num_cols);
-    defer matrix.deinit();
+    var sparse_matrix =
+        DOKMatrix(dtype).init(test_allocator, num_rows, num_cols);
+    defer sparse_matrix.deinit();
 
     // Work vectors
     var rhs: [num_rows]dtype = undefined;
@@ -158,23 +185,23 @@ test "test_sparse_matrix_biconjugate_gradient_stabilized" {
     // and b is a vector of ones
     @memset(&rhs, 1);
     for (1..num_rows) |i| {
-        try matrix.set(.{ .row = i, .col = i - 1 }, -1);
-        try matrix.set(.{ .row = i - 1, .col = i }, 1);
-        try matrix.set(.{ .row = i, .col = i }, 2);
+        try sparse_matrix.set(.{ .row = i, .col = i - 1 }, -1);
+        try sparse_matrix.set(.{ .row = i - 1, .col = i }, 1);
+        try sparse_matrix.set(.{ .row = i, .col = i }, 2);
     }
 
     // Solve conjugate gradients
     const converged = try sparse_solve_biconjugate_gradient_stabilized(
         dtype,
         test_allocator,
-        matrix,
+        sparse_matrix,
         &rhs,
         &soln,
         rel_tol,
         max_iter,
     );
     // Multiply solution by matrix to see if it's close to rhs
-    try sparse_matrix_vector_multiply(dtype, matrix, &soln, &product);
+    try arithmetic.sparse_matrix_vector_multiply(dtype, false, sparse_matrix, &soln, &product);
     // Check the solution has converged
     try testing.expect(converged);
     // Check the error is low

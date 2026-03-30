@@ -6,5 +6,7 @@ pub const convert = @import("convert.zig");
 pub const DOKMatrix = dok.DOKMatrix;
 
 test {
+    _ = arithmetic;
+    _ = convert;
     _ = dok;
 }

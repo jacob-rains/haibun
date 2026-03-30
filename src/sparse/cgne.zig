@@ -1,7 +1,18 @@
+const std = @import("std");
+const testing = std.testing;
+const test_allocator = testing.allocator;
+
+const matrix = @import("matrix/root.zig");
+const arithmetic = matrix.arithmetic;
+
+const Allocator = std.mem.Allocator;
+
+const ArithmeticError = matrix.arithmetic.ArithmeticError;
+
 /// Performs a single step of the conjugate gradient normal method.
 fn conjugate_gradient_normal_step(
     comptime T: type,
-    matrix: DOKMatrix(T),
+    sparse_matrix: anytype,
     solution: []T,
     residual: []T,
     search: []T,
@@ -18,7 +29,13 @@ fn conjugate_gradient_normal_step(
         product[i] = 0;
     }
     // Compute A * p
-    sparse_matrix_vector_multiply_unsafe(T, matrix, search, product);
+    arithmetic.sparse_matrix_vector_multiply_unsafe(
+        T,
+        false,
+        sparse_matrix,
+        search,
+        product,
+    );
     step_size = res2 / step_size;
     for (0..solution.len) |i| {
         solution[i] += step_size * search[i];
@@ -27,7 +44,13 @@ fn conjugate_gradient_normal_step(
         product[i] = 0; // Need to set to zero before next matmul
     }
     // Compute A.T * r
-    sparse_matrix_transpose_vector_multiply_unsafe(T, matrix, residual, product);
+    arithmetic.sparse_matrix_vector_multiply_unsafe(
+        T,
+        true,
+        sparse_matrix,
+        residual,
+        product,
+    );
     for (0..search.len) |i| {
         search[i] = product[i] + improvement * search[i];
     }
@@ -38,7 +61,7 @@ fn conjugate_gradient_normal_step(
 pub fn sparse_solve_conjugate_gradients_normal_unsafe(
     comptime T: type,
     allocator: Allocator,
-    matrix: DOKMatrix(T), // A matrix in Ax=b
+    sparse_matrix: anytype, // A matrix in Ax=b
     right_hand_side: []const T, // b vector in Ax=b
     solution: []T, // x vector in Ax=b.
     rel_tol: T, // Relative tolerance of iteration
@@ -56,9 +79,10 @@ pub fn sparse_solve_conjugate_gradients_normal_unsafe(
     @memcpy(residual_storage, right_hand_side);
 
     // Initialize search storage from residual and matrix transpose
-    sparse_matrix_transpose_vector_multiply_unsafe(
+    arithmetic.sparse_matrix_vector_multiply_unsafe(
         T,
-        matrix,
+        true,
+        sparse_matrix,
         residual_storage,
         search_storage,
     );
@@ -67,7 +91,7 @@ pub fn sparse_solve_conjugate_gradients_normal_unsafe(
         // Perform one step
         conjugate_gradient_normal_step(
             T,
-            matrix,
+            sparse_matrix,
             solution,
             residual_storage,
             search_storage,
@@ -86,20 +110,20 @@ pub fn sparse_solve_conjugate_gradients_normal_unsafe(
 pub fn sparse_solve_conjugate_gradients_normal(
     comptime T: type,
     allocator: Allocator,
-    matrix: DOKMatrix(T), // A matrix in Ax=b
+    sparse_matrix: anytype, // A matrix in Ax=b
     right_hand_side: []const T, // b vector in Ax=b
     solution: []T, // x vector in Ax=b.
     rel_tol: T, // Relative tolerance of iteration
     max_iterations: usize, // Maximum number of iterations
 ) !bool {
     // Check dimensionality
-    if (matrix.rows != matrix.cols or matrix.rows != right_hand_side.len)
-        return SparseArithmeticError.DimensionMismatch
+    if (sparse_matrix.rows != sparse_matrix.cols or sparse_matrix.rows != right_hand_side.len)
+        return ArithmeticError.DimensionMismatch
     else
         return sparse_solve_conjugate_gradients_normal_unsafe(
             T,
             allocator,
-            matrix,
+            sparse_matrix,
             right_hand_side,
             solution,
             rel_tol,
@@ -108,6 +132,7 @@ pub fn sparse_solve_conjugate_gradients_normal(
 }
 
 test "test_sparse_matrix_conjugate_gradient_normal" {
+    const DOKMatrix = matrix.DOKMatrix;
     const dtype = f64;
 
     const num_rows: usize = 1000; // Needs to be even
@@ -115,8 +140,8 @@ test "test_sparse_matrix_conjugate_gradient_normal" {
     const max_iter = 1000;
     const rel_tol = 1e-8;
 
-    var matrix = DOKMatrix(dtype).init(test_allocator, num_rows, num_cols);
-    defer matrix.deinit();
+    var sparse_matrix = DOKMatrix(dtype).init(test_allocator, num_rows, num_cols);
+    defer sparse_matrix.deinit();
 
     // Work vectors
     var rhs: [num_rows]dtype = undefined;
@@ -137,8 +162,8 @@ test "test_sparse_matrix_conjugate_gradient_normal" {
     true_soln[1] = 1;
     @memset(&rhs, 1);
     for (1..num_rows) |i| {
-        try matrix.set(.{ .row = i, .col = i - 1 }, -1);
-        try matrix.set(.{ .row = i - 1, .col = i }, 1);
+        try sparse_matrix.set(.{ .row = i, .col = i - 1 }, -1);
+        try sparse_matrix.set(.{ .row = i - 1, .col = i }, 1);
         if (i % 2 == 0) {
             true_soln[i] = @as(dtype, @floatFromInt(i / 2)) - n_2;
             true_soln[i + 1] = @as(dtype, @floatFromInt(i / 2 + 1));
@@ -149,7 +174,7 @@ test "test_sparse_matrix_conjugate_gradient_normal" {
     const converged = try sparse_solve_conjugate_gradients_normal(
         dtype,
         test_allocator,
-        matrix,
+        sparse_matrix,
         &rhs,
         &soln,
         rel_tol,
