@@ -2,7 +2,7 @@ const std = @import("std");
 const testing = std.testing;
 const test_allocator = testing.allocator;
 
-const dok = @import("dok/root.zig");
+const dok = @import("dokmatrix.zig");
 
 pub const ArithmeticError = error{DimensionMismatch};
 
@@ -14,7 +14,7 @@ pub fn sparse_matrix_vector_multiply(
     out_vector: []T,
 ) !void {
     switch (comptime @TypeOf(matrix)) {
-        dok.DOKMatrix(T) => try dok.arithmetic.sparse_matrix_vector_multiply(
+        dok.DOKMatrix(T) => try dok.sparse_matrix_vector_multiply(
             T,
             transpose,
             matrix,
@@ -35,7 +35,7 @@ pub fn sparse_matrix_vector_multiply_unsafe(
     out_vector: []T,
 ) void {
     switch (comptime @TypeOf(matrix)) {
-        dok.DOKMatrix(T) => dok.arithmetic.sparse_matrix_vector_multiply_unsafe(
+        dok.DOKMatrix(T) => dok.sparse_matrix_vector_multiply_unsafe(
             T,
             transpose,
             matrix,

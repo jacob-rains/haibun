@@ -1,4 +1,4 @@
-pub const dok = @import("dok/root.zig");
+pub const dok = @import("dokmatrix.zig");
 
 pub const arithmetic = @import("arithmetic.zig");
 pub const convert = @import("convert.zig");
