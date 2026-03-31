@@ -91,7 +91,7 @@ pub fn sparse_matrix_vector_multiply(
     }
 }
 
-/// Performs bounds checking and initializes out_vector to 0 before calling
+/// Performs bounds checking before calling
 /// unsafe_sparse_matrix_vector_multiply()
 pub fn sparse_matrix_vector_multiply_unsafe(
     comptime T: type,
@@ -108,19 +108,21 @@ pub fn sparse_matrix_vector_multiply_unsafe(
 }
 
 /// Performs sparse matrix-vector multiplication without bounds checking
-/// and without initializing data in out_vector.  The result is added to
-/// out_vector, which is set to zero by the safe wrapper below
+/// and without initializing data in out_vector.  The result is stored in
+/// out_vector, which is set to zero by the safe wrapper
 fn csr_matrix_vector_multiply_unsafe(
     comptime T: type,
     matrix: CSRMatrix(T),
     in_vector: []const T,
     out_vector: []T,
 ) void {
-    _ = in_vector;
-    _ = out_vector;
     for (0..matrix.rows) |row_i| {
-        _ = row_i;
-        //
+        var row_total: T = 0;
+        for (matrix.row_ptrs[row_i]..matrix.row_ptrs[row_i + 1]) |col_j| {
+            row_total +=
+                matrix.data[col_j] * in_vector[matrix.col_indices[col_j]];
+        }
+        out_vector[row_i] = row_total;
     }
 }
 
@@ -134,10 +136,11 @@ fn csr_matrix_transpose_vector_multiply_unsafe(
     in_vector: []const T,
     out_vector: []T,
 ) void {
-    var matrix_iterator = matrix.iterator();
-    while (matrix_iterator.next()) |key_value| {
-        out_vector[key_value.key_ptr.col] +=
-            key_value.value_ptr.* * in_vector[key_value.key_ptr.row];
+    for (0..matrix.rows) |row_i| {
+        for (matrix.row_ptrs[row_i]..matrix.row_ptrs[row_i + 1]) |col_j| {
+            out_vector[matrix.col_indices[col_j]] +=
+                matrix.data[col_j] * in_vector[row_i];
+        }
     }
 }
 
@@ -156,7 +159,7 @@ test "test_sparse_matrix_vector_multiply" {
     const row_ptrs = [_]usize{ 0, 1, 2, 3, 4, 6, 7 };
 
     var matrix = try CSRMatrix(dtype).init(test_allocator, 6, 5, data.len);
-    defer matrix.deinit();
+    defer matrix.deinit(test_allocator);
 
     matrix.set_data(&data);
     matrix.set_col_indices(&col_indices);
@@ -191,7 +194,7 @@ test "test_sparse_matrix_transpose_vector_multiply" {
     const row_ptrs = [_]usize{ 0, 1, 2, 3, 4, 6, 7 };
 
     var matrix = try CSRMatrix(dtype).init(test_allocator, 6, 5, data.len);
-    defer matrix.deinit();
+    defer matrix.deinit(test_allocator);
 
     matrix.set_data(&data);
     matrix.set_col_indices(&col_indices);
