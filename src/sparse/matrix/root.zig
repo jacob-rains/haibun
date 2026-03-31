@@ -5,6 +5,7 @@ pub const arithmetic = @import("arithmetic.zig");
 pub const convert = @import("convert.zig");
 
 pub const DOKMatrix = dok.DOKMatrix;
+pub const CSRMatrix = csr.CSRMatrix;
 
 test {
     _ = arithmetic;

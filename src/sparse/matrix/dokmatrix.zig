@@ -173,6 +173,13 @@ fn dok_matrix_transpose_vector_multiply_unsafe(
 test "test_sparse_matrix_get_set" {
     const dtype = f64;
 
+    // [1          ]
+    // [  2        ]
+    // [    -1     ]
+    // [       3   ]
+    // [       9  3]
+    // [         -2]
+
     var matrix = DOKMatrix(dtype).init(test_allocator, 6, 5);
     defer matrix.deinit();
 
@@ -217,6 +224,13 @@ test "test_sparse_matrix_vector_multiply" {
     var matrix = DOKMatrix(dtype).init(test_allocator, 6, 5);
     defer matrix.deinit();
 
+    // [1          ]
+    // [  2        ]
+    // [    -1     ]
+    // [       3   ]
+    // [       9  3]
+    // [         -2]
+
     try matrix.set(.{ .row = 0, .col = 0 }, 1);
     try matrix.set(.{ .row = 1, .col = 1 }, 2);
     try matrix.set(.{ .row = 2, .col = 2 }, -1);
@@ -250,6 +264,13 @@ test "test_sparse_matrix_transpose_vector_multiply" {
 
     var matrix = DOKMatrix(dtype).init(test_allocator, 6, 5);
     defer matrix.deinit();
+
+    // [1          ]
+    // [  2        ]
+    // [    -1     ]
+    // [       3   ]
+    // [       9  3]
+    // [         -2]
 
     try matrix.set(.{ .row = 0, .col = 0 }, 1);
     try matrix.set(.{ .row = 1, .col = 1 }, 2);

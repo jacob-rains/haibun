@@ -189,6 +189,13 @@ test "test_sparse_matrix_vector_multiply" {
 test "test_sparse_matrix_transpose_vector_multiply" {
     const dtype = f64;
 
+    // [1          ]
+    // [  2        ]
+    // [    -1     ]
+    // [       3   ]
+    // [       9  3]
+    // [         -2]
+
     const data = [_]dtype{ 1, 2, -1, 3, 9, 3, -2 };
     const col_indices = [_]usize{ 0, 1, 2, 3, 3, 4, 4 };
     const row_ptrs = [_]usize{ 0, 1, 2, 3, 4, 6, 7 };
