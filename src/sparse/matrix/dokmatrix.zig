@@ -264,6 +264,10 @@ test "test_sparse_matrix_eql" {
     try matrix_2.set(.{ .row = 5, .col = 4 }, -2);
 
     try testing.expect(matrix_1.eql(matrix_2));
+
+    try matrix_2.set(.{ .row = 4, .col = 3 }, 10);
+
+    try testing.expect(!matrix_1.eql(matrix_2));
 }
 
 test "test_sparse_matrix_vector_multiply" {
