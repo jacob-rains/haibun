@@ -115,19 +115,19 @@ test "test_csr_to_dok" {
 test "test_dok_to_csr" {
     const dtype = f64;
 
-    // [1   |        ]
+    // [1   |  3     ]
     // [  2 |        ]
-    // [    |        ] // Intentional blank line
+    // [----+--------] // Intentional blank line
     // [    | -1     ]
     // [    |    3   ]
     // [    |    9  3]
-    // [    |        ] // Intentional blank bottom lines
-    // [    |        ]
+    // [----+--------] // Intentional blank bottom lines
+    // [----+--------]
     //      ^ Intentional blank column
 
-    const csr_data = [_]dtype{ 1, 2, -1, 3, 9, 3 };
-    const csr_col_indices = [_]usize{ 0, 1, 3, 4, 4, 5 };
-    const csr_row_ptrs = [_]usize{ 0, 1, 2, 2, 3, 4, 6, 6, 6 };
+    const csr_data = [_]dtype{ 1, 3, 2, -1, 3, 9, 3 };
+    const csr_col_indices = [_]usize{ 0, 3, 1, 3, 4, 4, 5 };
+    const csr_row_ptrs = [_]usize{ 0, 2, 3, 3, 4, 5, 7, 7, 7 };
 
     var csr_matrix =
         try CSRMatrix(dtype).init(test_allocator, 8, 6, csr_data.len);
@@ -144,6 +144,7 @@ test "test_dok_to_csr" {
     try dok_matrix.set(.{ .row = 5, .col = 5 }, 3);
     try dok_matrix.set(.{ .row = 0, .col = 0 }, 1);
     try dok_matrix.set(.{ .row = 5, .col = 4 }, 9);
+    try dok_matrix.set(.{ .row = 0, .col = 3 }, 3);
     try dok_matrix.set(.{ .row = 4, .col = 4 }, 3);
     try dok_matrix.set(.{ .row = 1, .col = 1 }, 2);
 
