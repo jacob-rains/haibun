@@ -109,9 +109,12 @@ pub fn DOKMatrix(comptime T: type) type {
             return self.components.count();
         }
 
-        // pub fn sort(self: *Self) void {
-        //     //
-        // }
+        pub fn sort(self: *Self) void {
+            if (!self.sorted) {
+                // TODO: Implement rest
+                self.sorted = true;
+            }
+        }
         // /// Sorts the entries and then rebuilds the index.
         // /// `sort_ctx` must have this method:
         // /// `fn lessThan(ctx: @TypeOf(ctx), a_index: usize, b_index: usize) bool`
