@@ -86,7 +86,10 @@ pub fn DOKMatrix(comptime T: type) type {
         ///     value_ptr: *T,
         /// }
         /// which correspond to the inserted elements.
-        pub fn iterator(self: *const Self) AutoArrayHashMap(DOKIndex, T).Iterator {
+        pub fn iterator(self: *const Self) AutoArrayHashMap(
+            DOKIndex,
+            T,
+        ).Iterator {
             return self.components.iterator();
         }
 
@@ -111,7 +114,20 @@ pub fn DOKMatrix(comptime T: type) type {
 
         pub fn sort(self: *Self) void {
             if (!self.sorted) {
-                // TODO: Implement rest
+                self.components.sort(
+                    struct {
+                        fn lessThan(
+                            _: @This(),
+                            a_index: usize,
+                            b_index: usize,
+                        ) bool {
+                            const a_data = self.components.keys()[a_index];
+                            const b_data = self.components.keys()[b_index];
+                            return a_data.row * self.cols + a_data.col < //
+                                b_data.row * self.cols + b_data.col;
+                        }
+                    },
+                );
                 self.sorted = true;
             }
         }
@@ -139,7 +155,12 @@ pub fn sparse_matrix_vector_multiply(
             return ArithmeticError.DimensionMismatch;
         } else {
             @memset(out_vector, 0);
-            dok_matrix_transpose_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
+            dok_matrix_transpose_vector_multiply_unsafe(
+                T,
+                matrix,
+                in_vector,
+                out_vector,
+            );
         }
     } else {
         if (matrix.cols != in_vector.len or matrix.rows != out_vector.len) {
@@ -161,7 +182,12 @@ pub fn sparse_matrix_vector_multiply_unsafe(
     out_vector: []T,
 ) void {
     if (comptime transpose) {
-        dok_matrix_transpose_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
+        dok_matrix_transpose_vector_multiply_unsafe(
+            T,
+            matrix,
+            in_vector,
+            out_vector,
+        );
     } else {
         dok_matrix_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
     }
@@ -245,6 +271,49 @@ test "test_sparse_matrix_get_set" {
     try testing.expectError(
         AccessError.OutOfBounds,
         matrix.set(.{ .row = 2, .col = 6 }, -3.0),
+    );
+}
+
+test "test_sparse_matrix_sort" {
+    const dtype = f64;
+
+    // [1          ]
+    // [  2        ]
+    // [    -1     ]
+    // [       3   ]
+    // [       9  3]
+    // [         -2]
+
+    var matrix = DOKMatrix(dtype).init(test_allocator, 6, 5);
+    defer matrix.deinit();
+
+    // Test set()
+    try matrix.set(.{ .row = 5, .col = 4 }, -2);
+    try matrix.set(.{ .row = 0, .col = 0 }, 1);
+    try matrix.set(.{ .row = 2, .col = 2 }, -1);
+    try matrix.set(.{ .row = 4, .col = 4 }, 3);
+    try matrix.set(.{ .row = 3, .col = 3 }, 3);
+    try matrix.set(.{ .row = 4, .col = 3 }, 9);
+    try matrix.set(.{ .row = 1, .col = 1 }, 2);
+
+    try testing.expect(!matrix.sorted);
+    try testing.expect(
+        std.mem.eql(
+            dtype,
+            matrix.components.values(),
+            &[_]dtype{ -2, 1, -1, 3, 3, 9, 2 },
+        ),
+    );
+
+    matrix.sort();
+    try testing.expect(matrix.sorted);
+
+    try testing.expect(
+        std.mem.eql(
+            dtype,
+            matrix.components.values(),
+            &[_]dtype{ 1, 2, -1, 3, 9, 3, -2 },
+        ),
     );
 }
 
