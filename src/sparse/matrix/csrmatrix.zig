@@ -62,6 +62,12 @@ pub fn CSRMatrix(comptime T: type) type {
         pub fn nonzeros(self: Self) usize {
             return self.data.len;
         }
+
+        pub fn eql(self: Self, other: CSRMatrix(T)) bool {
+            return std.mem.eql(T, self.data, other.data) //
+            and std.mem.eql(usize, self.col_indices, other.col_indices) //
+            and std.mem.eql(usize, self.row_ptrs, other.row_ptrs);
+        }
     };
 }
 
@@ -142,6 +148,36 @@ fn csr_matrix_transpose_vector_multiply_unsafe(
                 matrix.data[col_j] * in_vector[row_i];
         }
     }
+}
+
+test "test_csr_matrix_eql" {
+    const dtype = f64;
+
+    // [1          ]
+    // [  2        ]
+    // [    -1     ]
+    // [       3   ]
+    // [       9  3]
+    // [         -2]
+
+    const data = [_]dtype{ 1, 2, -1, 3, 9, 3, -2 };
+    const col_indices = [_]usize{ 0, 1, 2, 3, 3, 4, 4 };
+    const row_ptrs = [_]usize{ 0, 1, 2, 3, 4, 6, 7 };
+
+    var matrix_1 = try CSRMatrix(dtype).init(test_allocator, 6, 5, data.len);
+    defer matrix_1.deinit(test_allocator);
+    var matrix_2 = try CSRMatrix(dtype).init(test_allocator, 6, 5, data.len);
+    defer matrix_2.deinit(test_allocator);
+
+    matrix_1.set_data(&data);
+    matrix_1.set_col_indices(&col_indices);
+    matrix_1.set_row_ptrs(&row_ptrs);
+
+    matrix_2.set_data(&data);
+    matrix_2.set_col_indices(&col_indices);
+    matrix_2.set_row_ptrs(&row_ptrs);
+
+    try testing.expect(matrix_1.eql(matrix_2));
 }
 
 test "test_sparse_matrix_vector_multiply" {
