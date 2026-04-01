@@ -86,7 +86,8 @@ test "test_csr_to_dok" {
     const csr_col_indices = [_]usize{ 0, 1, 2, 3, 3, 4, 4 };
     const csr_row_ptrs = [_]usize{ 0, 1, 2, 3, 4, 6, 7 };
 
-    var csr_matrix = try CSRMatrix(dtype).init(test_allocator, 6, 5, csr_data.len);
+    var csr_matrix =
+        try CSRMatrix(dtype).init(test_allocator, 6, 5, csr_data.len);
     defer csr_matrix.deinit(test_allocator);
 
     csr_matrix.set_data(&csr_data);
@@ -128,7 +129,8 @@ test "test_dok_to_csr" {
     const csr_col_indices = [_]usize{ 0, 1, 3, 4, 4, 5 };
     const csr_row_ptrs = [_]usize{ 0, 1, 2, 2, 3, 4, 6, 6, 6 };
 
-    var csr_matrix = try CSRMatrix(dtype).init(test_allocator, 8, 6, csr_data.len);
+    var csr_matrix =
+        try CSRMatrix(dtype).init(test_allocator, 8, 6, csr_data.len);
     defer csr_matrix.deinit(test_allocator);
 
     csr_matrix.set_data(&csr_data);

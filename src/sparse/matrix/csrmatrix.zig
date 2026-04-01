@@ -86,7 +86,12 @@ pub fn sparse_matrix_vector_multiply(
             return ArithmeticError.DimensionMismatch;
         } else {
             @memset(out_vector, 0);
-            csr_matrix_transpose_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
+            csr_matrix_transpose_vector_multiply_unsafe(
+                T,
+                matrix,
+                in_vector,
+                out_vector,
+            );
         }
     } else {
         if (matrix.cols != in_vector.len or matrix.rows != out_vector.len) {
@@ -108,7 +113,12 @@ pub fn sparse_matrix_vector_multiply_unsafe(
     out_vector: []T,
 ) void {
     if (comptime transpose) {
-        csr_matrix_transpose_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
+        csr_matrix_transpose_vector_multiply_unsafe(
+            T,
+            matrix,
+            in_vector,
+            out_vector,
+        );
     } else {
         csr_matrix_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
     }

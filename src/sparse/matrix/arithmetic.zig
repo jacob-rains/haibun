@@ -57,9 +57,8 @@ pub fn sparse_matrix_vector_multiply_unsafe(
             in_vector,
             out_vector,
         ),
-        else => @compileError(
-            "sparse_matrix_vector_multiply_unsafe not implemented for this matrix type",
-        ),
+        else => @compileError("sparse_matrix_vector_multiply_unsafe" //
+        ++ " not implemented for this matrix type"),
     }
 }
 

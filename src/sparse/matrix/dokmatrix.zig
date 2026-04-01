@@ -136,13 +136,6 @@ pub fn DOKMatrix(comptime T: type) type {
                 self.sorted = true;
             }
         }
-        // /// Sorts the entries and then rebuilds the index.
-        // /// `sort_ctx` must have this method:
-        // /// `fn lessThan(ctx: @TypeOf(ctx), a_index: usize, b_index: usize) bool`
-        // pub fn sort(self: *Self, sort_ctx: anytype) void {
-        //     return self.unmanaged.sortContext(sort_ctx, self.ctx);
-        // }
-
     };
 }
 

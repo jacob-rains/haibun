@@ -135,7 +135,8 @@ pub fn sparse_solve_bicgstab_stabilized(
     max_iterations: usize, // Maximum number of iterations
 ) !bool {
     // Check dimensionality
-    if (sparse_matrix.rows != sparse_matrix.cols or sparse_matrix.rows != right_hand_side.len)
+    if (sparse_matrix.rows != sparse_matrix.cols or //
+        sparse_matrix.rows != right_hand_side.len)
         return ArithmeticError.DimensionMismatch
     else
         return try sparse_solve_bicgstab_unsafe(
@@ -196,7 +197,13 @@ test "test_sparse_matrix_bicgstab" {
         max_iter,
     );
     // Multiply solution by matrix to see if it's close to rhs
-    try arithmetic.sparse_matrix_vector_multiply(dtype, false, sparse_matrix, &soln, &product);
+    try arithmetic.sparse_matrix_vector_multiply(
+        dtype,
+        false,
+        sparse_matrix,
+        &soln,
+        &product,
+    );
     // Check the solution has converged
     try testing.expect(converged);
     // Check the error is low
@@ -261,7 +268,13 @@ test "test_csr_matrix_bicgstab" {
         max_iter,
     );
     // Multiply solution by CSR matrix to see if it's close to rhs
-    try arithmetic.sparse_matrix_vector_multiply(dtype, false, sparse_matrix, &soln, &product);
+    try arithmetic.sparse_matrix_vector_multiply(
+        dtype,
+        false,
+        sparse_matrix,
+        &soln,
+        &product,
+    );
     // Check the solution has converged
     try testing.expect(converged);
     // Check the error is low
@@ -271,7 +284,13 @@ test "test_csr_matrix_bicgstab" {
         10 * rel_tol,
     );
     // Multiply solution by DOK matrix to see if it's close to rhs
-    try arithmetic.sparse_matrix_vector_multiply(dtype, false, dok_matrix, &soln, &product);
+    try arithmetic.sparse_matrix_vector_multiply(
+        dtype,
+        false,
+        dok_matrix,
+        &soln,
+        &product,
+    );
     // Check the error is low
     try testing.expectApproxEqAbs(
         0,

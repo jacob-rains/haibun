@@ -116,7 +116,8 @@ pub fn sparse_solve_cgne(
     max_iterations: usize, // Maximum number of iterations
 ) !bool {
     // Check dimensionality
-    if (sparse_matrix.rows != sparse_matrix.cols or sparse_matrix.rows != right_hand_side.len)
+    if (sparse_matrix.rows != sparse_matrix.cols or //
+        sparse_matrix.rows != right_hand_side.len)
         return ArithmeticError.DimensionMismatch
     else
         return sparse_solve_cgne_unsafe(

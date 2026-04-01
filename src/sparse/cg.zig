@@ -102,7 +102,8 @@ pub fn sparse_solve_cg(
     max_iterations: usize, // Maximum number of iterations
 ) !bool {
     // Check dimensionality
-    if (sparse_matrix.rows != sparse_matrix.cols or sparse_matrix.rows != right_hand_side.len)
+    if (sparse_matrix.rows != sparse_matrix.cols or //
+        sparse_matrix.rows != right_hand_side.len)
         return ArithmeticError.DimensionMismatch
     else
         return sparse_solve_cg_unsafe(
@@ -125,7 +126,11 @@ test "test_sparse_matrix_cg" {
     const max_iter = 1000;
     const rel_tol = 1e-8;
 
-    var sparse_matrix = DOKMatrix(dtype).init(test_allocator, num_rows, num_cols);
+    var sparse_matrix = DOKMatrix(dtype).init(
+        test_allocator,
+        num_rows,
+        num_cols,
+    );
     defer sparse_matrix.deinit();
 
     // Work vectors
