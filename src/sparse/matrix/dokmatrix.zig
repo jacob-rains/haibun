@@ -53,6 +53,7 @@ pub fn DOKMatrix(comptime T: type) type {
         /// Sets the value at the specified index to the specified value.
         /// Clobbers existing data.
         pub fn set_unsafe(self: *Self, index: DOKIndex, value: T) !void {
+            self.sorted = false;
             try self.components.put(index, value);
         }
 
