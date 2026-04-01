@@ -87,6 +87,19 @@ pub fn DOKMatrix(comptime T: type) type {
             return self.components.iterator();
         }
 
+        pub fn eql(self: *const Self, other: DOKMatrix(T)) bool {
+            if (self.nonzeros() != other.nonzeros() //
+            or self.rows != other.rows or self.cols != other.cols)
+                return false;
+
+            var matrix_iterator = self.iterator();
+            while (matrix_iterator.next()) |key_val| {
+                if (key_val.value_ptr.* != other.get_unsafe(key_val.key_ptr.*))
+                    return false;
+            }
+            return true;
+        }
+
         /// Returns the number of nonzero elements in the matrix.  This is
         /// easily computable by counting the number of elements in the hashmap
         pub fn nonzeros(self: Self) usize {
@@ -216,6 +229,41 @@ test "test_sparse_matrix_get_set" {
         AccessError.OutOfBounds,
         matrix.set(.{ .row = 2, .col = 6 }, -3.0),
     );
+}
+
+test "test_sparse_matrix_eql" {
+    const dtype = f64;
+
+    // [1          ]
+    // [  2        ]
+    // [    -1     ]
+    // [       3   ]
+    // [       9  3]
+    // [         -2]
+
+    var matrix_1 = DOKMatrix(dtype).init(test_allocator, 6, 5);
+    defer matrix_1.deinit();
+    var matrix_2 = DOKMatrix(dtype).init(test_allocator, 6, 5);
+    defer matrix_2.deinit();
+
+    // Test set()
+    try matrix_1.set(.{ .row = 0, .col = 0 }, 1);
+    try matrix_1.set(.{ .row = 1, .col = 1 }, 2);
+    try matrix_1.set(.{ .row = 2, .col = 2 }, -1);
+    try matrix_1.set(.{ .row = 3, .col = 3 }, 3);
+    try matrix_1.set(.{ .row = 4, .col = 4 }, 3);
+    try matrix_1.set(.{ .row = 4, .col = 3 }, 9);
+    try matrix_1.set(.{ .row = 5, .col = 4 }, -2);
+
+    try matrix_2.set(.{ .row = 0, .col = 0 }, 1);
+    try matrix_2.set(.{ .row = 1, .col = 1 }, 2);
+    try matrix_2.set(.{ .row = 2, .col = 2 }, -1);
+    try matrix_2.set(.{ .row = 3, .col = 3 }, 3);
+    try matrix_2.set(.{ .row = 4, .col = 4 }, 3);
+    try matrix_2.set(.{ .row = 4, .col = 3 }, 9);
+    try matrix_2.set(.{ .row = 5, .col = 4 }, -2);
+
+    try testing.expect(matrix_1.eql(matrix_2));
 }
 
 test "test_sparse_matrix_vector_multiply" {
