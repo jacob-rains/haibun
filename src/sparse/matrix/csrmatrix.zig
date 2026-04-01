@@ -19,7 +19,7 @@ pub fn CSRMatrix(comptime T: type) type {
 
         const Self = @This();
 
-        /// Initialize matrix.  Provive allocator, which will be passed to the
+        /// Initialize matrix.  Provide allocator, which will be passed to the
         /// self-managed AutoArrayHashMap.  Specify dimensions of matrix with
         /// rows and cols, which is used to regulate the indices allowed to be
         /// stored inside
