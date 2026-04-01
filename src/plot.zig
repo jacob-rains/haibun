@@ -131,10 +131,8 @@ test "test_plot_triangles" {
     try mesh.set_neighbors(&[_]usize{1});
     mesh.process_connectivity();
 
-    var file: std.fs.File = try std.fs.cwd().createFile(
-        "test-outputs/triangles.gp",
-        .{},
-    );
+    var file: std.fs.File =
+        try std.fs.cwd().createFile("test-outputs/triangles.gp", .{});
     defer file.close();
     try plot_mesh(dtype, &file, mesh);
 }
@@ -152,10 +150,8 @@ test "test_plot_nonorthogonal" {
     defer mesh.deinit();
     mesh.process_connectivity();
 
-    var file: std.fs.File = try std.fs.cwd().createFile(
-        "test-outputs/nonorthogonal.gp",
-        .{},
-    );
+    var file: std.fs.File =
+        try std.fs.cwd().createFile("test-outputs/nonorthogonal.gp", .{});
     defer file.close();
     try plot_mesh(dtype, &file, mesh);
 }
@@ -172,10 +168,8 @@ test "test_plot_laplace_square" {
     defer mesh.deinit();
     mesh.process_connectivity();
 
-    var file: std.fs.File = try std.fs.cwd().createFile(
-        "test-outputs/laplace_square.gp",
-        .{},
-    );
+    var file: std.fs.File =
+        try std.fs.cwd().createFile("test-outputs/laplace_square.gp", .{});
     defer file.close();
     try plot_mesh(dtype, &file, mesh);
 }
@@ -192,10 +186,8 @@ test "test_plot_elbow" {
     defer mesh.deinit();
     mesh.process_connectivity();
 
-    var file: std.fs.File = try std.fs.cwd().createFile(
-        "test-outputs/elbow.gp",
-        .{},
-    );
+    var file: std.fs.File =
+        try std.fs.cwd().createFile("test-outputs/elbow.gp", .{});
     defer file.close();
     try plot_mesh(dtype, &file, mesh);
 }
@@ -212,10 +204,8 @@ test "test_plot_square_elbow" {
     defer mesh.deinit();
     mesh.process_connectivity();
 
-    var file: std.fs.File = try std.fs.cwd().createFile(
-        "test-outputs/square_elbow.gp",
-        .{},
-    );
+    var file: std.fs.File =
+        try std.fs.cwd().createFile("test-outputs/square_elbow.gp", .{});
     defer file.close();
     try plot_mesh(dtype, &file, mesh);
 }
