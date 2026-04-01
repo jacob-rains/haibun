@@ -44,6 +44,7 @@ pub fn interpolate_gradient_to_interior_faces(
         "grad_{s}",
         .{field_name},
     );
+    defer mesh.arena.?.allocator().free(gradient_field_name);
     // Get face gradient field, initialize if it doesn't already exist
     var face_gradient_field =
         try mesh.init_face_vector_field(gradient_field_name);
