@@ -114,20 +114,25 @@ pub fn DOKMatrix(comptime T: type) type {
 
         pub fn sort(self: *Self) void {
             if (!self.sorted) {
-                self.components.sort(
-                    struct {
-                        fn lessThan(
-                            _: @This(),
-                            a_index: usize,
-                            b_index: usize,
-                        ) bool {
-                            const a_data = self.components.keys()[a_index];
-                            const b_data = self.components.keys()[b_index];
-                            return a_data.row * self.cols + a_data.col < //
-                                b_data.row * self.cols + b_data.col;
-                        }
-                    },
-                );
+                const SortContext = struct {
+                    keys: []DOKIndex,
+                    cols: usize,
+
+                    pub fn lessThan(
+                        ctx: @This(),
+                        a_index: usize,
+                        b_index: usize,
+                    ) bool {
+                        const a_data = ctx.keys[a_index];
+                        const b_data = ctx.keys[b_index];
+                        return a_data.row * ctx.cols + a_data.col < //
+                            b_data.row * ctx.cols + b_data.col;
+                    }
+                };
+                self.components.sort(SortContext{
+                    .keys = self.components.keys(),
+                    .cols = self.cols,
+                });
                 self.sorted = true;
             }
         }
