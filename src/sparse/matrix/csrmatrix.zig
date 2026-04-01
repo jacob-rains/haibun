@@ -64,10 +64,10 @@ pub fn CSRMatrix(comptime T: type) type {
         }
 
         pub fn eql(self: Self, other: CSRMatrix(T)) bool {
-            return self.rows == other.rows and self.cols == other.cols //
-            and std.mem.eql(T, self.data, other.data) //
-            and std.mem.eql(usize, self.col_indices, other.col_indices) //
-            and std.mem.eql(usize, self.row_ptrs, other.row_ptrs);
+            return self.rows == other.rows and self.cols == other.cols and //
+                std.mem.eql(T, self.data, other.data) and //
+                std.mem.eql(usize, self.col_indices, other.col_indices) and //
+                std.mem.eql(usize, self.row_ptrs, other.row_ptrs);
         }
     };
 }
