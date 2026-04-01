@@ -206,3 +206,76 @@ test "test_sparse_matrix_bicgstab" {
         10 * rel_tol,
     );
 }
+
+test "test_csr_matrix_bicgstab" {
+    const DOKMatrix = matrix.dok.DOKMatrix;
+
+    const dtype = f64;
+
+    const num_rows: usize = 1000; // Needs to be even
+    const num_cols = num_rows;
+    const max_iter = 1000;
+    const rel_tol = 1e-8;
+
+    var dok_matrix =
+        DOKMatrix(dtype).init(test_allocator, num_rows, num_cols);
+    defer dok_matrix.deinit();
+
+    // Work vectors
+    var rhs: [num_rows]dtype = undefined;
+    var soln: [num_rows]dtype = undefined;
+    var product: [num_rows]dtype = undefined;
+
+    // Populate the matrices and the work vectors
+    // The case used in cgne is a degenerate case for BiCGStab
+    // Because A * s is orthogonal to s sometimes
+    // We have A = [2  1 0 -- 0  0
+    //              -1 2 1 -- 0  0
+    //              0 -1 2 -- 0  0
+    //              |  | | \  |  |
+    //              0  0 0 -- 2  1
+    //              0  0 0 -- -1 2]
+    // and b is a vector of ones
+    @memset(&rhs, 1);
+    for (1..num_rows) |i| {
+        try dok_matrix.set(.{ .row = i, .col = i - 1 }, -1);
+        try dok_matrix.set(.{ .row = i - 1, .col = i }, 1);
+        try dok_matrix.set(.{ .row = i, .col = i }, 2);
+    }
+
+    var sparse_matrix = try matrix.convert.dok_to_csr(
+        dtype,
+        test_allocator,
+        &dok_matrix,
+    );
+    defer sparse_matrix.deinit(test_allocator);
+
+    // Solve conjugate gradients
+    const converged = try sparse_solve_bicgstab_stabilized(
+        dtype,
+        test_allocator,
+        sparse_matrix,
+        &rhs,
+        &soln,
+        rel_tol,
+        max_iter,
+    );
+    // Multiply solution by CSR matrix to see if it's close to rhs
+    try arithmetic.sparse_matrix_vector_multiply(dtype, false, sparse_matrix, &soln, &product);
+    // Check the solution has converged
+    try testing.expect(converged);
+    // Check the error is low
+    try testing.expectApproxEqAbs(
+        0,
+        try arithmetic.reduce_arrays_relative_error(dtype, &rhs, &product),
+        10 * rel_tol,
+    );
+    // Multiply solution by DOK matrix to see if it's close to rhs
+    try arithmetic.sparse_matrix_vector_multiply(dtype, false, dok_matrix, &soln, &product);
+    // Check the error is low
+    try testing.expectApproxEqAbs(
+        0,
+        try arithmetic.reduce_arrays_relative_error(dtype, &rhs, &product),
+        10 * rel_tol,
+    );
+}
