@@ -20,6 +20,7 @@ pub fn DOKMatrix(comptime T: type) type {
         components: AutoArrayHashMap(DOKIndex, T),
         rows: usize,
         cols: usize,
+        sorted: bool,
 
         const Self = @This();
 
@@ -32,6 +33,7 @@ pub fn DOKMatrix(comptime T: type) type {
                 .components = AutoArrayHashMap(DOKIndex, T).init(allocator),
                 .rows = rows,
                 .cols = cols,
+                .sorted = false,
             };
         }
 
