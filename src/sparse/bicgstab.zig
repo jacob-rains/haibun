@@ -125,7 +125,7 @@ pub fn sparse_solve_bicgstab_unsafe(
 
 /// Solve the linear system Ax=b for sparse A using BiCGStab.
 /// Checks dimensions are appropriate before calling the unsafe version
-pub fn sparse_solve_bicgstab_stabilized(
+pub fn sparse_solve_bicgstab(
     comptime T: type,
     allocator: Allocator,
     sparse_matrix: anytype, // A matrix in Ax=b
@@ -187,7 +187,7 @@ test "test_sparse_matrix_bicgstab" {
     }
 
     // Solve conjugate gradients
-    const converged = try sparse_solve_bicgstab_stabilized(
+    const converged = try sparse_solve_bicgstab(
         dtype,
         test_allocator,
         sparse_matrix,
@@ -258,7 +258,7 @@ test "test_csr_matrix_bicgstab" {
     defer sparse_matrix.deinit(test_allocator);
 
     // Solve conjugate gradients
-    const converged = try sparse_solve_bicgstab_stabilized(
+    const converged = try sparse_solve_bicgstab(
         dtype,
         test_allocator,
         sparse_matrix,
