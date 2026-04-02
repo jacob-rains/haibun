@@ -13,7 +13,9 @@ pub fn build(build_obj: *std.Build) void {
     // Standard optimization options allow the person running `zig build` to select
     // between Debug, ReleaseSafe, ReleaseFast, and ReleaseSmall. Here we do not
     // set a preferred release mode, allowing the user to decide how to optimize.
-    const optimize = build_obj.standardOptimizeOption(.{});
+    const optimize = build_obj.standardOptimizeOption(.{
+        .preferred_optimize_mode = .Debug,
+    });
 
     // This creates a "module", which represents a collection of source files alongside
     // some compilation options, such as optimization mode and linked system libraries.
@@ -48,7 +50,7 @@ pub fn build(build_obj: *std.Build) void {
     // This creates a `std.Build.Step.Compile`, which is the build step responsible
     // for actually invoking the compiler.
     const lib = build_obj.addLibrary(.{
-        .linkage = .static,
+        .linkage = .dynamic,
         .name = "ZFVM",
         .root_module = lib_mod,
     });
