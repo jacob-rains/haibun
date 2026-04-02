@@ -72,13 +72,13 @@ pub fn plot_mesh(comptime T: type, file: *std.fs.File, mesh: Mesh(T)) !void {
         extents.upper_bound.x,
     }));
     try file.writeAll("noreverse nowriteback\n");
-    try file.writeAll("set yrange ");
+    try file.writeAll("set yrange");
     try file.writeAll(try std.fmt.bufPrint(&fmt_buf, " [ {} : {} ] ", .{
         extents.lower_bound.y,
         extents.upper_bound.y,
     }));
     try file.writeAll("noreverse nowriteback\n");
-    try file.writeAll("set zrange ");
+    try file.writeAll("set zrange");
     try file.writeAll(try std.fmt.bufPrint(&fmt_buf, " [ {} : {} ] ", .{
         extents.lower_bound.z,
         extents.upper_bound.z,
