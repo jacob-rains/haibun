@@ -33,8 +33,21 @@ pub fn JacobiPreconditioner(comptime T: type) type {
 ///         d_{ii} = a_{ii}
 ///     end for
 ///     for i = 1,..., N do
-///         for j = i + 1,...,N and if a_{ij}\neq 0 and a_{ji} \neq 0
+///         for j = i+1,...,N and if a_{ij}\neq 0 and a_{ji} \neq 0
 ///             d_{jj} = d_{jj} - a_{ji}a_{ij} / d_{ii}
+///         end for
+///     end for
+///
+/// TODO: Check if this implementation is correct
+/// To apply preconditioner to vector we have:
+///     for i = 1,...,N do
+///         for j = 1,...,i-1 do
+///             t_i = (r_i - l_{ij}t_j) / d_{ii}
+///         end for
+///     end for
+///     for i = N,...,1 do
+///         for j = i+1,...,N do
+///             phi'_i = t_i - u_{ij}t_j / d_{ii}
 ///         end for
 ///     end for
 pub fn DILUPreconditioner(comptime T: type) type {
