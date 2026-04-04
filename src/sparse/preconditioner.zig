@@ -28,6 +28,15 @@ pub fn JacobiPreconditioner(comptime T: type) type {
     };
 }
 
+/// To solve for D we have the pseudocode:
+///     for i = 1,..., N do
+///         d_{ii} = a_{ii}
+///     end for
+///     for i = 1,..., N do
+///         for j = i + 1,...,N and if a_{ij}\neq 0 and a_{ji} \neq 0
+///             d_{jj} = d_{jj} - a_{ji}a_{ij} / d_{ii}
+///         end for
+///     end for
 pub fn DILUPreconditioner(comptime T: type) type {
     return struct {
         diagonal: []T,
