@@ -4,6 +4,10 @@ const test_allocator = testing.allocator;
 
 const Allocator = std.mem.Allocator;
 
+const matrix = @import("matrix/root.zig");
+
+const CSRMatrix = matrix.CSRMatrix;
+
 pub fn JacobiPreconditioner(comptime T: type) type {
     return struct {
         diagonal: []T,
@@ -19,6 +23,10 @@ pub fn JacobiPreconditioner(comptime T: type) type {
         pub fn deinit(self: *Self, allocator: Allocator) void {
             allocator.free(self.diagonal);
         }
+
+        // pub fn compute_from(self: *Self, sparse_matrix: CSRMatrix(T)) void {
+        //
+        // }
 
         pub fn apply_inverse(self: Self, vector: []const T, out: []T) void {
             for (0.., self.diagonal) |i, val| {
@@ -78,6 +86,12 @@ pub fn Preconditioner(comptime T: type) type {
         dilu: DILUPreconditioner(T),
 
         const Self = @This();
+
+        pub fn compute_from(self: *Self, sparse_matrix: CSRMatrix(T)) void {
+            switch (self.*) {
+                inline else => |precon| precon.compute_from(sparse_matrix),
+            }
+        }
 
         pub fn apply_inverse(self: Self, vector: []const T, out: []T) void {
             switch (self) {
