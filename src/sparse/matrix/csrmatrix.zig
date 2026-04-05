@@ -19,10 +19,7 @@ pub fn CSRMatrix(comptime T: type) type {
 
         const Self = @This();
 
-        /// Initialize matrix.  Provide allocator, which will be passed to the
-        /// self-managed AutoArrayHashMap.  Specify dimensions of matrix with
-        /// rows and cols, which is used to regulate the indices allowed to be
-        /// stored inside
+        /// Initialize matrix.  Provide allocator which will initialize arrays.
         pub fn init(
             allocator: Allocator,
             rows: usize,
@@ -43,6 +40,39 @@ pub fn CSRMatrix(comptime T: type) type {
             allocator.free(self.data);
             allocator.free(self.col_indices);
             allocator.free(self.row_ptrs);
+        }
+
+        pub fn get_unsafe(self: Self, row: usize, col: usize) T {
+            var left_ptr: usize = self.row_ptrs[row];
+            var right_ptr: usize = self.row_ptrs[row + 1] - 1;
+            if (left_ptr == right_ptr + 1) return 0;
+
+            var guess_ptr: usize = (left_ptr + right_ptr) >> 1;
+
+            if (self.col_indices[left_ptr] == col) return self.data[left_ptr];
+            if (self.col_indices[right_ptr] == col) return self.data[right_ptr];
+            if (self.col_indices[guess_ptr] == col) return self.data[guess_ptr];
+
+            // binary search for column index matching given column
+            while (guess_ptr != left_ptr) {
+                const guess_col = self.col_indices[guess_ptr];
+                if (guess_col == col)
+                    return self.data[guess_ptr];
+                if (guess_col > col) {
+                    right_ptr = guess_ptr;
+                } else {
+                    left_ptr = guess_ptr;
+                }
+                guess_ptr = (right_ptr + left_ptr) >> 1;
+            }
+            return 0;
+        }
+
+        pub fn get(self: Self, row: usize, col: usize) AccessError!T {
+            if (row < self.rows and col < self.cols)
+                return self.get_unsafe(row, col)
+            else
+                return AccessError.OutOfBounds;
         }
 
         pub fn set_data(self: *Self, data: []const T) void {
@@ -159,6 +189,96 @@ fn csr_matrix_transpose_vector_multiply_unsafe(
                 matrix.data[col_j] * in_vector[row_i];
         }
     }
+}
+
+test "test_csr_matrix_get" {
+    const dtype = f64;
+
+    // [1   |  3     ]
+    // [  2 |        ]
+    // [----+--------] // Intentional blank line
+    // [    | -1     ]
+    // [    |    3   ]
+    // [    |    9  3]
+    // [----+--------] // Intentional blank bottom lines
+    // [----+--------]
+    //      ^ Intentional blank column
+
+    const csr_data = [_]dtype{ 1, 3, 2, -1, 3, 9, 3 };
+    const csr_col_indices = [_]usize{ 0, 3, 1, 3, 4, 4, 5 };
+    const csr_row_ptrs = [_]usize{ 0, 2, 3, 3, 4, 5, 7, 7, 7 };
+
+    var csr_matrix =
+        try CSRMatrix(dtype).init(test_allocator, 8, 6, csr_data.len);
+    defer csr_matrix.deinit(test_allocator);
+
+    csr_matrix.set_data(&csr_data);
+    csr_matrix.set_col_indices(&csr_col_indices);
+    csr_matrix.set_row_ptrs(&csr_row_ptrs);
+
+    // Row 0
+    try testing.expectEqual(1, csr_matrix.get(0, 0));
+    try testing.expectEqual(0, csr_matrix.get(0, 1));
+    try testing.expectEqual(0, csr_matrix.get(0, 2));
+    try testing.expectEqual(3, csr_matrix.get(0, 3));
+    try testing.expectEqual(0, csr_matrix.get(0, 4));
+    try testing.expectEqual(0, csr_matrix.get(0, 5));
+
+    // Row 1
+    try testing.expectEqual(0, csr_matrix.get(1, 0));
+    try testing.expectEqual(2, csr_matrix.get(1, 1));
+    try testing.expectEqual(0, csr_matrix.get(1, 2));
+    try testing.expectEqual(0, csr_matrix.get(1, 3));
+    try testing.expectEqual(0, csr_matrix.get(1, 4));
+    try testing.expectEqual(0, csr_matrix.get(1, 5));
+
+    // Row 2
+    try testing.expectEqual(0, csr_matrix.get(2, 0));
+    try testing.expectEqual(0, csr_matrix.get(2, 1));
+    try testing.expectEqual(0, csr_matrix.get(2, 2));
+    try testing.expectEqual(0, csr_matrix.get(2, 3));
+    try testing.expectEqual(0, csr_matrix.get(2, 4));
+    try testing.expectEqual(0, csr_matrix.get(2, 5));
+
+    // Row 3
+    try testing.expectEqual(0, csr_matrix.get(3, 0));
+    try testing.expectEqual(0, csr_matrix.get(3, 1));
+    try testing.expectEqual(0, csr_matrix.get(3, 2));
+    try testing.expectEqual(-1, csr_matrix.get(3, 3));
+    try testing.expectEqual(0, csr_matrix.get(3, 4));
+    try testing.expectEqual(0, csr_matrix.get(3, 5));
+
+    // Row 4
+    try testing.expectEqual(0, csr_matrix.get(4, 0));
+    try testing.expectEqual(0, csr_matrix.get(4, 1));
+    try testing.expectEqual(0, csr_matrix.get(4, 2));
+    try testing.expectEqual(0, csr_matrix.get(4, 3));
+    try testing.expectEqual(3, csr_matrix.get(4, 4));
+    try testing.expectEqual(0, csr_matrix.get(4, 5));
+
+    // Row 5
+    try testing.expectEqual(0, csr_matrix.get(5, 0));
+    try testing.expectEqual(0, csr_matrix.get(5, 1));
+    try testing.expectEqual(0, csr_matrix.get(5, 2));
+    try testing.expectEqual(0, csr_matrix.get(5, 3));
+    try testing.expectEqual(9, csr_matrix.get(5, 4));
+    try testing.expectEqual(3, csr_matrix.get(5, 5));
+
+    // Row 6
+    try testing.expectEqual(0, csr_matrix.get(6, 0));
+    try testing.expectEqual(0, csr_matrix.get(6, 1));
+    try testing.expectEqual(0, csr_matrix.get(6, 2));
+    try testing.expectEqual(0, csr_matrix.get(6, 3));
+    try testing.expectEqual(0, csr_matrix.get(6, 4));
+    try testing.expectEqual(0, csr_matrix.get(6, 5));
+
+    // Row 7
+    try testing.expectEqual(0, csr_matrix.get(7, 0));
+    try testing.expectEqual(0, csr_matrix.get(7, 1));
+    try testing.expectEqual(0, csr_matrix.get(7, 2));
+    try testing.expectEqual(0, csr_matrix.get(7, 3));
+    try testing.expectEqual(0, csr_matrix.get(7, 4));
+    try testing.expectEqual(0, csr_matrix.get(7, 5));
 }
 
 test "test_csr_matrix_eql" {
