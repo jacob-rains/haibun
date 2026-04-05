@@ -24,9 +24,11 @@ pub fn JacobiPreconditioner(comptime T: type) type {
             allocator.free(self.diagonal);
         }
 
-        // pub fn compute_from(self: *Self, sparse_matrix: CSRMatrix(T)) void {
-        //
-        // }
+        pub fn compute_from(self: *Self, sparse_matrix: CSRMatrix(T)) void {
+            for (0..self.diagonal.len) |i| {
+                self.diagonal[i] = sparse_matrix.get(i, i);
+            }
+        }
 
         pub fn apply_inverse(self: Self, vector: []const T, out: []T) void {
             for (0.., self.diagonal) |i, val| {
