@@ -89,7 +89,7 @@ pub fn Preconditioner(comptime T: type) type {
 
         pub fn compute_from(self: *Self, sparse_matrix: CSRMatrix(T)) void {
             switch (self.*) {
-                inline else => |precon| precon.compute_from(sparse_matrix),
+                inline else => |*precon| precon.compute_from(sparse_matrix),
             }
         }
 
