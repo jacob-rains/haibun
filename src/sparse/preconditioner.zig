@@ -40,16 +40,14 @@ pub fn JacobiPreconditioner(comptime T: type) type {
 ///
 /// TODO: Check if this implementation is correct
 /// To apply preconditioner to vector we have:
-///     for i = 1,...,N do
-///         for j = 1,...,i-1 do
-///             t_i = (r_i - l_{ij}t_j) / d_{ii}
-///         end for
-///     end for
-///     for i = N,...,1 do
-///         for j = i+1,...,N do
-///             phi'_i = t_i - u_{ij}t_j / d_{ii}
-///         end for
-///     end for
+/// phi_approx = x.copy();
+/// for i in range(N):
+///     for j in range(i):
+///         phi_approx[i] -= L[i, j] * phi_approx[j]
+///     phi_approx[i] /= D[i, i]
+/// for i in range(N - 1, -1, -1):
+///     for j in range(N - 1, i, -1):
+///         phi_approx[i] -= U[i, j] * phi_approx[j] / D[i, i]
 pub fn DILUPreconditioner(comptime T: type) type {
     return struct {
         diagonal: []T,
