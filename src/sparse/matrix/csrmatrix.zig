@@ -99,6 +99,34 @@ pub fn CSRMatrix(comptime T: type) type {
                 std.mem.eql(usize, self.col_indices, other.col_indices) and //
                 std.mem.eql(usize, self.row_ptrs, other.row_ptrs);
         }
+
+        pub fn matvec(
+            self: Self,
+            comptime transpose: bool,
+            in_vector: []const T,
+            out_vector: []T,
+        ) ArithmeticError!void {
+            if (comptime transpose) {
+                if (self.rows != in_vector.len or self.cols != out_vector.len) {
+                    return ArithmeticError.DimensionMismatch;
+                } else {
+                    @memset(out_vector, 0);
+                    csr_matrix_transpose_vector_multiply_unsafe(
+                        T,
+                        self,
+                        in_vector,
+                        out_vector,
+                    );
+                }
+            } else {
+                if (self.cols != in_vector.len or self.rows != out_vector.len) {
+                    return ArithmeticError.DimensionMismatch;
+                } else {
+                    @memset(out_vector, 0);
+                    csr_matrix_vector_multiply_unsafe(T, self, in_vector, out_vector);
+                }
+            }
+        }
     };
 }
 
@@ -130,27 +158,6 @@ pub fn sparse_matrix_vector_multiply(
             @memset(out_vector, 0);
             csr_matrix_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
         }
-    }
-}
-
-/// Performs bounds checking before calling
-/// unsafe_sparse_matrix_vector_multiply()
-pub fn sparse_matrix_vector_multiply_unsafe(
-    comptime T: type,
-    comptime transpose: bool,
-    matrix: CSRMatrix(T),
-    in_vector: []const T,
-    out_vector: []T,
-) void {
-    if (comptime transpose) {
-        csr_matrix_transpose_vector_multiply_unsafe(
-            T,
-            matrix,
-            in_vector,
-            out_vector,
-        );
-    } else {
-        csr_matrix_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
     }
 }
 
@@ -335,7 +342,7 @@ test "test_sparse_matrix_vector_multiply" {
     const x = [_]dtype{ 1, -1, 5, -2, 3 };
     var y: [6]dtype = undefined;
     const y_true = [_]dtype{ 1, -2, -5, -6, -9, -6 };
-    try sparse_matrix_vector_multiply(dtype, false, matrix, &x, &y);
+    try matrix.matvec(false, &x, &y);
 
     // Check the result is correct
     try testing.expect(std.mem.eql(dtype, &y, &y_true));
@@ -345,11 +352,11 @@ test "test_sparse_matrix_vector_multiply" {
     var y_too_small: [2]dtype = undefined;
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        sparse_matrix_vector_multiply(dtype, false, matrix, &x_too_big, &y),
+        matrix.matvec(false, &x_too_big, &y),
     );
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        sparse_matrix_vector_multiply(dtype, false, matrix, &x, &y_too_small),
+        matrix.matvec(false, &x, &y_too_small),
     );
 }
 
@@ -377,7 +384,7 @@ test "test_sparse_matrix_transpose_vector_multiply" {
     const x = [_]dtype{ 1, -1, 5, -2, 3, 4 };
     var y: [5]dtype = undefined;
     const y_true = [_]dtype{ 1, -2, -5, 21, 1 };
-    try sparse_matrix_vector_multiply(dtype, true, matrix, &x, &y);
+    try matrix.matvec(true, &x, &y);
 
     // Check the result is correct
     try testing.expect(std.mem.eql(dtype, &y, &y_true));
@@ -387,10 +394,10 @@ test "test_sparse_matrix_transpose_vector_multiply" {
     var y_too_big: [7]dtype = undefined;
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        sparse_matrix_vector_multiply(dtype, true, matrix, &x_too_small, &y),
+        matrix.matvec(true, &x_too_small, &y),
     );
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        sparse_matrix_vector_multiply(dtype, true, matrix, &x, &y_too_big),
+        matrix.matvec(true, &x, &y_too_big),
     );
 }
