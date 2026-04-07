@@ -79,6 +79,14 @@ pub fn DOKMatrix(comptime T: type) type {
                 return AccessError.OutOfBounds;
         }
 
+        pub fn nrows(self: Self) usize {
+            return self.rows;
+        }
+
+        pub fn ncols(self: Self) usize {
+            return self.cols;
+        }
+
         /// Returns an iterator over the key-value pairs in the matrix.
         /// The output of the .next() function is a structure with fields:
         /// .{

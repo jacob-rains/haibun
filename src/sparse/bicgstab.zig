@@ -124,8 +124,8 @@ pub fn sparse_solve_bicgstab(
     max_iterations: usize, // Maximum number of iterations
 ) !bool {
     // Check dimensionality
-    if (sparse_matrix.rows() != sparse_matrix.cols() or //
-        sparse_matrix.rows() != right_hand_side.len)
+    if (sparse_matrix.nrows() != sparse_matrix.ncols() or //
+        sparse_matrix.nrows() != right_hand_side.len)
         return ArithmeticError.DimensionMismatch
     else
         return try sparse_solve_bicgstab_unsafe(

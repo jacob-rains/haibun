@@ -35,15 +35,15 @@ pub fn SparseMatrix(comptime T: type) type {
             }
         }
 
-        pub fn rows(self: Self) usize {
+        pub fn nrows(self: Self) usize {
             switch (self) {
-                inline else => |matrix| return matrix.rows,
+                inline else => |matrix| return matrix.nrows(),
             }
         }
 
-        pub fn cols(self: Self) usize {
+        pub fn ncols(self: Self) usize {
             switch (self) {
-                inline else => |matrix| return matrix.cols,
+                inline else => |matrix| return matrix.ncols(),
             }
         }
     };

@@ -19,8 +19,8 @@ pub fn csr_to_dok(
 ) !DOKMatrix(T) {
     if (csrmatrix.nonzeros() == 0) return InvalidInput.EmptyMatrix;
     var dokmatrix =
-        DOKMatrix(T).init(allocator, csrmatrix.rows, csrmatrix.cols);
-    for (0..csrmatrix.rows) |row_i| {
+        DOKMatrix(T).init(allocator, csrmatrix.nrows(), csrmatrix.ncols());
+    for (0..csrmatrix.nrows()) |row_i| {
         for (csrmatrix.row_ptrs[row_i]..csrmatrix.row_ptrs[row_i + 1]) |ptr_j| {
             try dokmatrix.set_unsafe(
                 .{ .row = row_i, .col = csrmatrix.col_indices[ptr_j] },

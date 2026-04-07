@@ -87,6 +87,14 @@ pub fn CSRMatrix(comptime T: type) type {
             @memcpy(self.row_ptrs, row_ptrs);
         }
 
+        pub fn nrows(self: Self) usize {
+            return self.rows;
+        }
+
+        pub fn ncols(self: Self) usize {
+            return self.cols;
+        }
+
         /// Returns the number of nonzero elements in the matrix.  This is
         /// easily computable by counting the number of elements in data
         pub fn nonzeros(self: Self) usize {
