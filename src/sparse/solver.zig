@@ -33,7 +33,7 @@ pub fn sparse_solve(
     opts: SparseSolverOptions(T),
 ) !bool {
     return switch (opts.solver) {
-        .CG => try cg.sparse_solve_cg_unsafe(
+        .CG => try cg.sparse_solve_cg(
             T,
             allocator,
             sparse_matrix,
@@ -42,7 +42,7 @@ pub fn sparse_solve(
             opts.relative_tolerance,
             opts.max_iterations,
         ),
-        .CGN => try cgne.sparse_solve_cgne_unsafe(
+        .CGN => try cgne.sparse_solve_cgne(
             T,
             allocator,
             sparse_matrix,
@@ -51,7 +51,7 @@ pub fn sparse_solve(
             opts.relative_tolerance,
             opts.max_iterations,
         ),
-        .BiCGStab => try bicgstab.sparse_solve_bicgstab_unsafe(
+        .BiCGStab => try bicgstab.sparse_solve_bicgstab(
             T,
             allocator,
             sparse_matrix,
