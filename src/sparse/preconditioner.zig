@@ -8,6 +8,41 @@ const matrix = @import("matrix/root.zig");
 
 const CSRMatrix = matrix.CSRMatrix;
 
+pub fn Preconditioner(comptime T: type) type {
+    return union(enum) {
+        none: NoPreconditioner(T),
+        jacobi: JacobiPreconditioner(T),
+        dilu: DILUPreconditioner(T),
+
+        const Self = @This();
+
+        pub fn apply_inverse(self: Self, vector: []const T, out: []T) void {
+            switch (self) {
+                inline else => |precon| precon.apply_inverse(vector, out),
+            }
+        }
+
+        pub fn deinit(self: *Self, allocator: Allocator) void {
+            switch (self.*) {
+                inline else => |*precon| precon.deinit(allocator),
+            }
+        }
+    };
+}
+
+pub fn NoPreconditioner(comptime T: type) type {
+    return struct {
+        const Self = @This();
+        pub fn init(_: Allocator, _: CSRMatrix(T)) !Self {
+            return Self{};
+        }
+        pub fn apply_inverse(_: Self, vector: []const T, out: []T) void {
+            @memcpy(out, vector);
+        }
+        pub fn deinit(_: *const Self, _: Allocator) void {}
+    };
+}
+
 pub fn JacobiPreconditioner(comptime T: type) type {
     return struct {
         inverse_diagonal: []T,
@@ -94,41 +129,6 @@ pub fn DILUPreconditioner(comptime T: type) type {
     };
 }
 
-pub fn NoPreconditioner(comptime T: type) type {
-    return struct {
-        const Self = @This();
-        pub fn init(_: Allocator, _: CSRMatrix(T)) !Self {
-            return Self{};
-        }
-        pub fn apply_inverse(_: Self, vector: []const T, out: []T) void {
-            @memcpy(out, vector);
-        }
-        pub fn deinit(_: *const Self, _: Allocator) void {}
-    };
-}
-
-pub fn Preconditioner(comptime T: type) type {
-    return union(enum) {
-        none: NoPreconditioner(T),
-        jacobi: JacobiPreconditioner(T),
-        dilu: DILUPreconditioner(T),
-
-        const Self = @This();
-
-        pub fn apply_inverse(self: Self, vector: []const T, out: []T) void {
-            switch (self) {
-                inline else => |precon| precon.apply_inverse(vector, out),
-            }
-        }
-
-        pub fn deinit(self: *Self, allocator: Allocator) void {
-            switch (self.*) {
-                inline else => |*precon| precon.deinit(allocator),
-            }
-        }
-    };
-}
-
 test "test_no_preconditioner" {
     const dtype = f64;
 
@@ -165,6 +165,7 @@ test "test_no_preconditioner" {
     precon.apply_inverse(&vector, &out);
 
     try testing.expect(std.mem.eql(dtype, &vector, &out));
+    try testing.expectEqual(0, @sizeOf(NoPreconditioner(dtype)));
 }
 
 test "test_jacobi_preconditioner" {
