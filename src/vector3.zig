@@ -119,44 +119,29 @@ pub fn Vector3(comptime T: type) type {
 
 /// Zero vector
 pub fn zero(comptime T: type) Vector3(T) {
-    return Vector3(T){
-        .x = 0,
-        .y = 0,
-        .z = 0,
-    };
+    return Vector3(T){ .x = 0, .y = 0, .z = 0 };
 }
 
 /// First standard basis vector
 pub fn I(comptime T: type) Vector3(T) {
-    return Vector3(T){
-        .x = 1,
-        .y = 0,
-        .z = 0,
-    };
+    return Vector3(T){ .x = 1, .y = 0, .z = 0 };
 }
 
 /// Second standard basis vector
 pub fn J(comptime T: type) Vector3(T) {
-    return Vector3(T){
-        .x = 0,
-        .y = 1,
-        .z = 0,
-    };
+    return Vector3(T){ .x = 0, .y = 1, .z = 0 };
 }
 
 /// Third standard basis vector
 pub fn K(comptime T: type) Vector3(T) {
-    return Vector3(T){
-        .x = 0,
-        .y = 0,
-        .z = 1,
-    };
+    return Vector3(T){ .x = 0, .y = 0, .z = 1 };
 }
 
 /// Dot product between two vectors
 pub fn dot(comptime T: type, vector_1: Vector3(T), vector_2: Vector3(T)) T {
-    return vector_1.x * vector_2.x + vector_1.y * vector_2.y //
-    + vector_1.z * vector_2.z;
+    return vector_1.x * vector_2.x + //
+        vector_1.y * vector_2.y + //
+        vector_1.z * vector_2.z;
 }
 
 /// Cross product between two vectors
