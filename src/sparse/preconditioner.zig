@@ -103,7 +103,7 @@ pub fn NoPreconditioner(comptime T: type) type {
         pub fn apply_inverse(_: Self, vector: []const T, out: []T) void {
             @memcpy(out, vector);
         }
-        pub fn deinit(_: *Self, _: Allocator) void {}
+        pub fn deinit(_: *const Self, _: Allocator) void {}
     };
 }
 
