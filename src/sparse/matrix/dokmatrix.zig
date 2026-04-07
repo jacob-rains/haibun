@@ -168,7 +168,12 @@ pub fn DOKMatrix(comptime T: type) type {
                     return ArithmeticError.DimensionMismatch;
                 } else {
                     @memset(out_vector, 0);
-                    dok_matrix_vector_multiply_unsafe(T, self, in_vector, out_vector);
+                    dok_matrix_vector_multiply_unsafe(
+                        T,
+                        self,
+                        in_vector,
+                        out_vector,
+                    );
                 }
             }
         }

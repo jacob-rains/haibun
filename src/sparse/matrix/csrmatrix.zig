@@ -131,7 +131,12 @@ pub fn CSRMatrix(comptime T: type) type {
                     return ArithmeticError.DimensionMismatch;
                 } else {
                     @memset(out_vector, 0);
-                    csr_matrix_vector_multiply_unsafe(T, self, in_vector, out_vector);
+                    csr_matrix_vector_multiply_unsafe(
+                        T,
+                        self,
+                        in_vector,
+                        out_vector,
+                    );
                 }
             }
         }
