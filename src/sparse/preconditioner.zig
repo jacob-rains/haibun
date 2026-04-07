@@ -98,31 +98,29 @@ pub fn JacobiPreconditioner(comptime T: type) type {
 ///         phi_approx[i] -= U[i, j] * phi_approx[j] / D[i, i]
 pub fn DILUPreconditioner(comptime T: type) type {
     return struct {
-        inverse_diagonal: []T,
+        diagonal: []T,
 
         const Self = @This();
 
         pub fn init(allocator: Allocator, sparse_matrix: CSRMatrix(T)) !Self {
-            var self = Self{ .inverse_diagonal = try allocator.alloc(
+            var self = Self{ .diagonal = try allocator.alloc(
                 T,
                 @min(sparse_matrix.nrows(), sparse_matrix.ncols()),
             ) };
-            errdefer allocator.free(self.inverse_diagonal);
+            errdefer allocator.free(self.diagonal);
 
-            for (0..self.inverse_diagonal.len) |i| {
-                const val = try sparse_matrix.get(i, i);
-                self.inverse_diagonal[i] = 1.0;
-                if (val != 0) self.inverse_diagonal[i] /= val;
+            for (0..self.diagonal.len) |i| {
+                self.diagonal[i] = try sparse_matrix.get(i, i);
             }
             return self;
         }
 
         pub fn deinit(self: *Self, allocator: Allocator) void {
-            allocator.free(self.inverse_diagonal);
+            allocator.free(self.diagonal);
         }
 
         pub fn apply_inverse(self: Self, vector: []const T, out: []T) void {
-            for (0.., self.inverse_diagonal) |i, val| {
+            for (0.., self.diagonal) |i, val| {
                 out[i] = val * vector[i];
             }
         }
@@ -238,11 +236,11 @@ test "test_dilu_preconditioner" {
     };
     defer precon.deinit(test_allocator);
 
-    const csr_inverse_diagonal = [_]dtype{ 1, 0.5, 1, -1, 1.0 / 3.0, 1.0 / 3.0 };
+    const csr_diagonal = [_]dtype{ 1, 2, 0, -1, 3, 3 };
 
     try testing.expect(std.mem.eql(
         dtype,
-        precon.dilu.inverse_diagonal,
-        &csr_inverse_diagonal,
+        precon.dilu.diagonal,
+        &csr_diagonal,
     ));
 }

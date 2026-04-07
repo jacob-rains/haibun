@@ -143,9 +143,8 @@ pub fn CSRMatrix(comptime T: type) type {
     };
 }
 
-/// Performs sparse matrix-vector multiplication without bounds checking
-/// and without initializing data in out_vector.  The result is stored in
-/// out_vector, which is set to zero by the safe wrapper
+/// Performs sparse matrix-vector multiplication without bounds checking.
+/// The result is stored in out_vector.
 fn csr_matrix_vector_multiply_unsafe(
     comptime T: type,
     matrix: CSRMatrix(T),
@@ -153,12 +152,11 @@ fn csr_matrix_vector_multiply_unsafe(
     out_vector: []T,
 ) void {
     for (0..matrix.rows) |row_i| {
-        var row_total: T = 0;
+        out_vector[row_i] = 0;
         for (matrix.row_ptrs[row_i]..matrix.row_ptrs[row_i + 1]) |col_j| {
-            row_total +=
+            out_vector[row_i] +=
                 matrix.data[col_j] * in_vector[matrix.col_indices[col_j]];
         }
-        out_vector[row_i] = row_total;
     }
 }
 
