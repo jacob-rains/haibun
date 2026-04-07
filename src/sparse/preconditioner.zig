@@ -10,29 +10,29 @@ const CSRMatrix = matrix.CSRMatrix;
 
 pub fn JacobiPreconditioner(comptime T: type) type {
     return struct {
-        diagonal: []T,
+        inverse_diagonal: []T,
 
         const Self = @This();
 
         pub fn init(allocator: Allocator, size: usize) !Self {
-            return Self{
-                .diagonal = try allocator.alloc(T, size),
-            };
+            return Self{ .inverse_diagonal = try allocator.alloc(T, size) };
         }
 
         pub fn deinit(self: *Self, allocator: Allocator) void {
-            allocator.free(self.diagonal);
+            allocator.free(self.inverse_diagonal);
         }
 
         pub fn compute_from(self: *Self, sparse_matrix: CSRMatrix(T)) void {
-            for (0..self.diagonal.len) |i| {
-                self.diagonal[i] = sparse_matrix.get(i, i);
+            for (0..self.inverse_diagonal.len) |i| {
+                const val = sparse_matrix.get(i, i);
+                self.inverse_diagonal[i] = 1.0;
+                if (val != 0) self.inverse_diagonal[i] /= val;
             }
         }
 
         pub fn apply_inverse(self: Self, vector: []const T, out: []T) void {
-            for (0.., self.diagonal) |i, val| {
-                if (val != 0) out[i] = vector[i] / val else out[i] = vector[i];
+            for (0.., self.inverse_diagonal) |i, val| {
+                out[i] = val * vector[i];
             }
         }
     };
@@ -60,23 +60,29 @@ pub fn JacobiPreconditioner(comptime T: type) type {
 ///         phi_approx[i] -= U[i, j] * phi_approx[j] / D[i, i]
 pub fn DILUPreconditioner(comptime T: type) type {
     return struct {
-        diagonal: []T,
+        inverse_diagonal: []T,
 
         const Self = @This();
 
         pub fn init(allocator: Allocator, size: usize) !Self {
-            return Self{
-                .diagonal = try allocator.alloc(T, size),
-            };
+            return Self{ .inverse_diagonal = try allocator.alloc(T, size) };
         }
 
         pub fn deinit(self: *Self, allocator: Allocator) void {
-            allocator.free(self.diagonal);
+            allocator.free(self.inverse_diagonal);
+        }
+
+        pub fn compute_from(self: *Self, sparse_matrix: CSRMatrix(T)) void {
+            for (0..self.inverse_diagonal.len) |i| {
+                const val = sparse_matrix.get(i, i);
+                self.inverse_diagonal[i] = 1.0;
+                if (val != 0) self.inverse_diagonal[i] /= val;
+            }
         }
 
         pub fn apply_inverse(self: Self, vector: []const T, out: []T) void {
-            for (0.., self.diagonal) |i, val| {
-                if (val != 0) out[i] = vector[i] / val else out[i] = vector[i];
+            for (0.., self.inverse_diagonal) |i, val| {
+                out[i] = val * vector[i];
             }
         }
     };
