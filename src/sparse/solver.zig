@@ -8,6 +8,7 @@ pub const cg = @import("cg.zig");
 pub const cgne = @import("cgne.zig");
 
 const matrix = @import("matrix/root.zig");
+const SparseMatrix = matrix.SparseMatrix;
 
 pub const SparseSolver = union(enum) {
     CG,
@@ -26,7 +27,7 @@ pub fn SparseSolverOptions(comptime T: type) type {
 pub fn sparse_solve(
     comptime T: type,
     allocator: Allocator,
-    sparse_matrix: anytype,
+    sparse_matrix: SparseMatrix(T),
     right_hand_side: []const T,
     solution: []T,
     opts: SparseSolverOptions(T),
@@ -105,9 +106,10 @@ test "test_sparse_solve" {
     );
     defer csr_matrix.deinit(test_allocator);
 
+    const sparse_matrix = SparseMatrix(dtype){ .csr = csr_matrix };
     // Solve conjugate gradients
     const converged =
-        try sparse_solve(dtype, test_allocator, csr_matrix, &rhs, &soln, .{
+        try sparse_solve(dtype, test_allocator, sparse_matrix, &rhs, &soln, .{
             .max_iterations = max_iter,
             .relative_tolerance = rel_tol,
             .solver = .BiCGStab,
@@ -115,13 +117,7 @@ test "test_sparse_solve" {
     // Check the solution has converged
     try testing.expect(converged);
     // Multiply solution by CSR matrix to see if it's close to rhs
-    try matrix.arithmetic.sparse_matrix_vector_multiply(
-        dtype,
-        false,
-        csr_matrix,
-        &soln,
-        &product,
-    );
+    try csr_matrix.matvec(false, &soln, &product);
     // Check the error is low
     try testing.expectApproxEqAbs(
         0,

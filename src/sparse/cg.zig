@@ -9,23 +9,20 @@ const Allocator = std.mem.Allocator;
 
 const ArithmeticError = matrix.arithmetic.ArithmeticError;
 
+const SparseMatrix = matrix.SparseMatrix;
+
 /// Performs a single step of the conjugate gradient method.
 fn cg_step(
     comptime T: type,
-    sparse_matrix: anytype,
+    sparse_matrix: SparseMatrix(T),
     solution: []T,
     residual: []T,
     search: []T,
     product: []T, // Needs to be zero, will return to zero after
-) void {
+) !void {
     // Compute A * p
-    arithmetic.sparse_matrix_vector_multiply_unsafe(
-        T,
-        false,
-        sparse_matrix,
-        search,
-        product,
-    );
+    try sparse_matrix.matvec(false, search, product);
+
     var step_size: T = 0;
     var res2: T = 0;
     var improvement: T = 0;
@@ -52,7 +49,7 @@ fn cg_step(
 pub fn sparse_solve_cg_unsafe(
     comptime T: type,
     allocator: Allocator,
-    sparse_matrix: anytype, // A matrix in Ax=b
+    sparse_matrix: SparseMatrix(T), // A matrix in Ax=b
     right_hand_side: []const T, // b vector in Ax=b
     solution: []T, // x vector in Ax=b.
     rel_tol: T, // Relative tolerance of iteration
@@ -73,7 +70,7 @@ pub fn sparse_solve_cg_unsafe(
     @memset(product_storage, 0);
     for (0..max_iterations) |_| {
         // Perform one step
-        cg_step(
+        try cg_step(
             T,
             sparse_matrix,
             solution,
@@ -95,15 +92,15 @@ pub fn sparse_solve_cg_unsafe(
 pub fn sparse_solve_cg(
     comptime T: type,
     allocator: Allocator,
-    sparse_matrix: anytype, // A matrix in Ax=b
+    sparse_matrix: SparseMatrix(T), // A matrix in Ax=b
     right_hand_side: []const T, // b vector in Ax=b
     solution: []T, // x vector in Ax=b.
     rel_tol: T, // Relative tolerance of iteration
     max_iterations: usize, // Maximum number of iterations
 ) !bool {
     // Check dimensionality
-    if (sparse_matrix.rows != sparse_matrix.cols or //
-        sparse_matrix.rows != right_hand_side.len)
+    if (sparse_matrix.rows() != sparse_matrix.cols() or //
+        sparse_matrix.rows() != right_hand_side.len)
         return ArithmeticError.DimensionMismatch
     else
         return sparse_solve_cg_unsafe(
@@ -126,12 +123,12 @@ test "test_sparse_matrix_cg" {
     const max_iter = 1000;
     const rel_tol = 1e-8;
 
-    var sparse_matrix = DOKMatrix(dtype).init(
+    var dok_matrix = DOKMatrix(dtype).init(
         test_allocator,
         num_rows,
         num_cols,
     );
-    defer sparse_matrix.deinit();
+    defer dok_matrix.deinit();
 
     // Work vectors
     var rhs: [num_rows]dtype = undefined;
@@ -149,14 +146,15 @@ test "test_sparse_matrix_cg" {
     true_soln[0] = if (num_rows % 4 == 0) 0 else 1;
     @memset(&rhs, 1);
     for (1..num_rows) |i| {
-        try sparse_matrix.set(.{ .row = i, .col = i - 1 }, 1);
-        try sparse_matrix.set(.{ .row = i - 1, .col = i }, 1);
+        try dok_matrix.set(.{ .row = i, .col = i - 1 }, 1);
+        try dok_matrix.set(.{ .row = i - 1, .col = i }, 1);
         if (num_rows % 4 == 0)
             true_soln[i] = @as(dtype, @floatFromInt(((i + 1) % 4) / 2))
         else
             true_soln[i] = @as(dtype, @floatFromInt(((i + 2) % 4) / 2));
     }
 
+    const sparse_matrix = SparseMatrix(dtype){ .dok = dok_matrix };
     // Solve conjugate gradients
     const converged = try sparse_solve_cg(
         dtype,

@@ -9,12 +9,13 @@ const Allocator = std.mem.Allocator;
 
 const ArithmeticError = matrix.arithmetic.ArithmeticError;
 const DegenerateCase = error{ZeroOmega};
+const SparseMatrix = matrix.SparseMatrix;
 
 const zero_tol = 1e-14;
 /// Performs a single step of the BiCGStab algorithm
 fn bicgstab_step(
     comptime T: type,
-    sparse_matrix: anytype,
+    sparse_matrix: SparseMatrix(T),
     solution: []T,
     residual: []T,
     res0: []const T,
@@ -22,7 +23,7 @@ fn bicgstab_step(
     product: []T, // Needs to be zero
     tmp: []T,
     tmp_product: []T,
-) DegenerateCase!void {
+) !void {
     var step_size: T = 0;
     var res2: T = 0;
     var improvement: T = 0;
@@ -30,13 +31,7 @@ fn bicgstab_step(
     var omega_denominator: T = 0;
 
     // Compute A * p
-    arithmetic.sparse_matrix_vector_multiply_unsafe(
-        T,
-        false,
-        sparse_matrix,
-        search,
-        product,
-    );
+    try sparse_matrix.matvec(false, search, product);
 
     // Explicitly writing loops since I can do multiple operations per step
     for (0..residual.len) |i| {
@@ -48,13 +43,7 @@ fn bicgstab_step(
         tmp[i] = residual[i] - step_size * product[i];
         tmp_product[i] = 0;
     }
-    arithmetic.sparse_matrix_vector_multiply_unsafe(
-        T,
-        false,
-        sparse_matrix,
-        tmp,
-        tmp_product,
-    );
+    try sparse_matrix.matvec(false, tmp, tmp_product);
     for (0..tmp.len) |i| {
         omega_numerator += tmp[i] * tmp_product[i];
         omega_denominator += tmp_product[i] * tmp_product[i];
@@ -78,7 +67,7 @@ fn bicgstab_step(
 pub fn sparse_solve_bicgstab_unsafe(
     comptime T: type,
     allocator: Allocator,
-    sparse_matrix: anytype, // A matrix in Ax=b
+    sparse_matrix: SparseMatrix(T), // A matrix in Ax=b
     right_hand_side: []const T, // b vector in Ax=b
     solution: []T, // x vector in Ax=b.
     rel_tol: T, // Relative tolerance of iteration
@@ -128,15 +117,15 @@ pub fn sparse_solve_bicgstab_unsafe(
 pub fn sparse_solve_bicgstab(
     comptime T: type,
     allocator: Allocator,
-    sparse_matrix: anytype, // A matrix in Ax=b
+    sparse_matrix: SparseMatrix(T), // A matrix in Ax=b
     right_hand_side: []const T, // b vector in Ax=b
     solution: []T, // x vector in Ax=b.
     rel_tol: T, // Relative tolerance of iteration
     max_iterations: usize, // Maximum number of iterations
 ) !bool {
     // Check dimensionality
-    if (sparse_matrix.rows != sparse_matrix.cols or //
-        sparse_matrix.rows != right_hand_side.len)
+    if (sparse_matrix.rows() != sparse_matrix.cols() or //
+        sparse_matrix.rows() != right_hand_side.len)
         return ArithmeticError.DimensionMismatch
     else
         return try sparse_solve_bicgstab_unsafe(
@@ -160,9 +149,9 @@ test "test_sparse_matrix_bicgstab" {
     const max_iter = 1000;
     const rel_tol = 1e-8;
 
-    var sparse_matrix =
+    var dok_matrix =
         DOKMatrix(dtype).init(test_allocator, num_rows, num_cols);
-    defer sparse_matrix.deinit();
+    defer dok_matrix.deinit();
 
     // Work vectors
     var rhs: [num_rows]dtype = undefined;
@@ -181,11 +170,12 @@ test "test_sparse_matrix_bicgstab" {
     // and b is a vector of ones
     @memset(&rhs, 1);
     for (1..num_rows) |i| {
-        try sparse_matrix.set(.{ .row = i, .col = i - 1 }, -1);
-        try sparse_matrix.set(.{ .row = i - 1, .col = i }, 1);
-        try sparse_matrix.set(.{ .row = i, .col = i }, 2);
+        try dok_matrix.set(.{ .row = i, .col = i - 1 }, -1);
+        try dok_matrix.set(.{ .row = i - 1, .col = i }, 1);
+        try dok_matrix.set(.{ .row = i, .col = i }, 2);
     }
 
+    const sparse_matrix = SparseMatrix(dtype){ .dok = dok_matrix };
     // Solve conjugate gradients
     const converged = try sparse_solve_bicgstab(
         dtype,
@@ -197,13 +187,7 @@ test "test_sparse_matrix_bicgstab" {
         max_iter,
     );
     // Multiply solution by matrix to see if it's close to rhs
-    try arithmetic.sparse_matrix_vector_multiply(
-        dtype,
-        false,
-        sparse_matrix,
-        &soln,
-        &product,
-    );
+    try sparse_matrix.matvec(false, &soln, &product);
     // Check the solution has converged
     try testing.expect(converged);
     // Check the error is low
@@ -250,13 +234,14 @@ test "test_csr_matrix_bicgstab" {
         try dok_matrix.set(.{ .row = i, .col = i }, 2);
     }
 
-    var sparse_matrix = try matrix.convert.dok_to_csr(
+    var csr_matrix = try matrix.convert.dok_to_csr(
         dtype,
         test_allocator,
         &dok_matrix,
     );
-    defer sparse_matrix.deinit(test_allocator);
+    defer csr_matrix.deinit(test_allocator);
 
+    const sparse_matrix = SparseMatrix(dtype){ .csr = csr_matrix };
     // Solve conjugate gradients
     const converged = try sparse_solve_bicgstab(
         dtype,
@@ -268,13 +253,7 @@ test "test_csr_matrix_bicgstab" {
         max_iter,
     );
     // Multiply solution by CSR matrix to see if it's close to rhs
-    try arithmetic.sparse_matrix_vector_multiply(
-        dtype,
-        false,
-        sparse_matrix,
-        &soln,
-        &product,
-    );
+    try sparse_matrix.matvec(false, &soln, &product);
     // Check the solution has converged
     try testing.expect(converged);
     // Check the error is low
@@ -284,13 +263,7 @@ test "test_csr_matrix_bicgstab" {
         10 * rel_tol,
     );
     // Multiply solution by DOK matrix to see if it's close to rhs
-    try arithmetic.sparse_matrix_vector_multiply(
-        dtype,
-        false,
-        dok_matrix,
-        &soln,
-        &product,
-    );
+    try dok_matrix.matvec(false, &soln, &product);
     // Check the error is low
     try testing.expectApproxEqAbs(
         0,

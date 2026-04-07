@@ -9,15 +9,17 @@ const Allocator = std.mem.Allocator;
 
 const ArithmeticError = matrix.arithmetic.ArithmeticError;
 
+const SparseMatrix = matrix.SparseMatrix;
+
 /// Performs a single step of the conjugate gradient normal method.
 fn cgne_step(
     comptime T: type,
-    sparse_matrix: anytype,
+    sparse_matrix: SparseMatrix(T),
     solution: []T,
     residual: []T,
     search: []T,
     product: []T, // Needs to be zero, will return to zero after
-) void {
+) !void {
     var step_size: T = 0;
     var res2: T = 0;
     var improvement: T = 0;
@@ -29,13 +31,8 @@ fn cgne_step(
         product[i] = 0;
     }
     // Compute A * p
-    arithmetic.sparse_matrix_vector_multiply_unsafe(
-        T,
-        false,
-        sparse_matrix,
-        search,
-        product,
-    );
+    try sparse_matrix.matvec(false, search, product);
+
     step_size = res2 / step_size;
     for (0..solution.len) |i| {
         solution[i] += step_size * search[i];
@@ -44,13 +41,8 @@ fn cgne_step(
         product[i] = 0; // Need to set to zero before next matmul
     }
     // Compute A.T * r
-    arithmetic.sparse_matrix_vector_multiply_unsafe(
-        T,
-        true,
-        sparse_matrix,
-        residual,
-        product,
-    );
+    try sparse_matrix.matvec(true, residual, product);
+
     for (0..search.len) |i| {
         search[i] = product[i] + improvement * search[i];
     }
@@ -61,7 +53,7 @@ fn cgne_step(
 pub fn sparse_solve_cgne_unsafe(
     comptime T: type,
     allocator: Allocator,
-    sparse_matrix: anytype, // A matrix in Ax=b
+    sparse_matrix: SparseMatrix(T), // A matrix in Ax=b
     right_hand_side: []const T, // b vector in Ax=b
     solution: []T, // x vector in Ax=b.
     rel_tol: T, // Relative tolerance of iteration
@@ -78,17 +70,11 @@ pub fn sparse_solve_cgne_unsafe(
     @memcpy(residual_storage, right_hand_side);
 
     // Initialize search storage from residual and matrix transpose
-    arithmetic.sparse_matrix_vector_multiply_unsafe(
-        T,
-        true,
-        sparse_matrix,
-        residual_storage,
-        search_storage,
-    );
+    try sparse_matrix.matvec(true, residual_storage, search_storage);
 
     for (0..max_iterations) |_| {
         // Perform one step
-        cgne_step(
+        try cgne_step(
             T,
             sparse_matrix,
             solution,
@@ -109,18 +95,18 @@ pub fn sparse_solve_cgne_unsafe(
 pub fn sparse_solve_cgne(
     comptime T: type,
     allocator: Allocator,
-    sparse_matrix: anytype, // A matrix in Ax=b
+    sparse_matrix: SparseMatrix(T), // A matrix in Ax=b
     right_hand_side: []const T, // b vector in Ax=b
     solution: []T, // x vector in Ax=b.
     rel_tol: T, // Relative tolerance of iteration
     max_iterations: usize, // Maximum number of iterations
 ) !bool {
     // Check dimensionality
-    if (sparse_matrix.rows != sparse_matrix.cols or //
-        sparse_matrix.rows != right_hand_side.len)
+    if (sparse_matrix.rows() != sparse_matrix.cols() or //
+        sparse_matrix.rows() != right_hand_side.len)
         return ArithmeticError.DimensionMismatch
     else
-        return sparse_solve_cgne_unsafe(
+        return try sparse_solve_cgne_unsafe(
             T,
             allocator,
             sparse_matrix,
@@ -140,8 +126,8 @@ test "test_sparse_matrix_cgne" {
     const max_iter = 1000;
     const rel_tol = 1e-8;
 
-    var sparse_matrix = DOKMatrix(dtype).init(test_allocator, num_rows, num_cols);
-    defer sparse_matrix.deinit();
+    var dok_matrix = DOKMatrix(dtype).init(test_allocator, num_rows, num_cols);
+    defer dok_matrix.deinit();
 
     // Work vectors
     var rhs: [num_rows]dtype = undefined;
@@ -162,14 +148,15 @@ test "test_sparse_matrix_cgne" {
     true_soln[1] = 1;
     @memset(&rhs, 1);
     for (1..num_rows) |i| {
-        try sparse_matrix.set(.{ .row = i, .col = i - 1 }, -1);
-        try sparse_matrix.set(.{ .row = i - 1, .col = i }, 1);
+        try dok_matrix.set(.{ .row = i, .col = i - 1 }, -1);
+        try dok_matrix.set(.{ .row = i - 1, .col = i }, 1);
         if (i % 2 == 0) {
             true_soln[i] = @as(dtype, @floatFromInt(i / 2)) - n_2;
             true_soln[i + 1] = @as(dtype, @floatFromInt(i / 2 + 1));
         }
     }
 
+    const sparse_matrix = SparseMatrix(dtype){ .dok = dok_matrix };
     // Solve conjugate gradients
     const converged = try sparse_solve_cgne(
         dtype,
