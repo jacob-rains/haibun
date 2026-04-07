@@ -94,8 +94,22 @@ pub fn DILUPreconditioner(comptime T: type) type {
     };
 }
 
+pub fn NoPreconditioner(comptime T: type) type {
+    return struct {
+        const Self = @This();
+        pub fn init(_: Allocator, _: CSRMatrix(T)) !Self {
+            return Self{};
+        }
+        pub fn apply_inverse(_: Self, vector: []const T, out: []T) void {
+            @memcpy(out, vector);
+        }
+        pub fn deinit(_: *Self, _: Allocator) void {}
+    };
+}
+
 pub fn Preconditioner(comptime T: type) type {
     return union(enum) {
+        none: NoPreconditioner(T),
         jacobi: JacobiPreconditioner(T),
         dilu: DILUPreconditioner(T),
 
@@ -113,6 +127,44 @@ pub fn Preconditioner(comptime T: type) type {
             }
         }
     };
+}
+
+test "test_no_preconditioner" {
+    const dtype = f64;
+
+    // [1   |  3     ]
+    // [  2 |        ]
+    // [----+--------] // Intentional blank line
+    // [    | -1     ]
+    // [    |    3   ]
+    // [    |    9  3]
+    // [----+--------] // Intentional blank bottom lines
+    // [----+--------]
+    //      ^ Intentional blank column
+
+    const csr_data = [_]dtype{ 1, 3, 2, -1, 3, 9, 3 };
+    const csr_col_indices = [_]usize{ 0, 3, 1, 3, 4, 4, 5 };
+    const csr_row_ptrs = [_]usize{ 0, 2, 3, 3, 4, 5, 7, 7, 7 };
+
+    var csr_matrix =
+        try CSRMatrix(dtype).init(test_allocator, 8, 6, csr_data.len);
+    defer csr_matrix.deinit(test_allocator);
+
+    csr_matrix.set_data(&csr_data);
+    csr_matrix.set_col_indices(&csr_col_indices);
+    csr_matrix.set_row_ptrs(&csr_row_ptrs);
+
+    var precon = Preconditioner(dtype){
+        .none = try .init(test_allocator, csr_matrix),
+    };
+    defer precon.deinit(test_allocator);
+
+    const vector = [_]dtype{ 1, 2, 3, 4, 5, 6 };
+    var out: [vector.len]dtype = undefined;
+
+    precon.apply_inverse(&vector, &out);
+
+    try testing.expect(std.mem.eql(dtype, &vector, &out));
 }
 
 test "test_jacobi_preconditioner" {
