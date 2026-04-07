@@ -10,16 +10,18 @@ pub fn build(build_obj: *std.Build) void {
     // for restricting supported target set are available.
     const target = build_obj.standardTargetOptions(.{});
 
-    // Standard optimization options allow the person running `zig build` to select
-    // between Debug, ReleaseSafe, ReleaseFast, and ReleaseSmall. Here we do not
-    // set a preferred release mode, allowing the user to decide how to optimize.
+    // Standard optimization options allow the person running `zig build` to
+    // select between Debug, ReleaseSafe, ReleaseFast, and ReleaseSmall.
+    // Here we do not set a preferred release mode, allowing the user to
+    // decide how to optimize.
     const optimize = build_obj.standardOptimizeOption(.{
         .preferred_optimize_mode = .Debug,
     });
 
-    // This creates a "module", which represents a collection of source files alongside
-    // some compilation options, such as optimization mode and linked system libraries.
-    // Every executable or library we compile will be based on one or more modules.
+    // This creates a "module", which represents a collection of source files
+    // alongside some compilation options, such as optimization mode and
+    // linked system libraries. Every executable or library we compile
+    // will be based on one or more modules.
     const lib_mod = build_obj.createModule(.{
         // `root_source_file` is the Zig "entry point" of the module. If a module
         // only contains e.g. external object files, you can make this `null`.
@@ -41,14 +43,15 @@ pub fn build(build_obj: *std.Build) void {
         .optimize = optimize,
     });
 
-    // Modules can depend on one another using the `std.Build.Module.addImport` function.
-    // This is what allows Zig source code to use `@import("foo")` where 'foo' is not a
-    // file path. In this case, we set up `exe_mod` to import `lib_mod`.
+    // Modules can depend on one another using the `std.Build.Module.addImport`
+    // function. This is what allows Zig source code to use `@import("foo")`
+    // where 'foo' is not a file path. In this case, we set up `exe_mod` to
+    // import `lib_mod`.
     exe_mod.addImport("ZFVM", lib_mod);
 
     // Now, we will create a static library based on the module we created above.
-    // This creates a `std.Build.Step.Compile`, which is the build step responsible
-    // for actually invoking the compiler.
+    // This creates a `std.Build.Step.Compile`, which is the build step
+    // responsible for actually invoking the compiler.
     const lib = build_obj.addLibrary(.{
         .linkage = .dynamic,
         .name = "ZFVM",
@@ -60,8 +63,8 @@ pub fn build(build_obj: *std.Build) void {
     // running `zig build`).
     build_obj.installArtifact(lib);
 
-    // This creates another `std.Build.Step.Compile`, but this one builds an executable
-    // rather than a static library.
+    // This creates another `std.Build.Step.Compile`, but this one builds an
+    // executable rather than a static library.
     const exe = build_obj.addExecutable(.{
         .name = "ZFVM",
         .root_module = exe_mod,
@@ -77,10 +80,11 @@ pub fn build(build_obj: *std.Build) void {
     // such a dependency.
     const run_cmd = build_obj.addRunArtifact(exe);
 
-    // By making the run step depend on the install step, it will be run from the
-    // installation directory rather than directly from within the cache directory.
-    // This is not necessary, however, if the application depends on other installed
-    // files, this ensures they will be present and in the expected location.
+    // By making the run step depend on the install step, it will be run from
+    // the installation directory rather than directly from within the cache
+    // directory. This is not necessary, however, if the application depends on
+    // other installed files, this ensures they will be present and in the
+    // expected location.
     run_cmd.step.dependOn(build_obj.getInstallStep());
 
     // This allows the user to pass arguments to the application in the build
@@ -89,9 +93,10 @@ pub fn build(build_obj: *std.Build) void {
         run_cmd.addArgs(args);
     }
 
-    // This creates a build step. It will be visible in the `zig build --help` menu,
-    // and can be selected like this: `zig build run`
-    // This will evaluate the `run` step rather than the default, which is "install".
+    // This creates a build step. It will be visible in the `zig build --help`
+    // menu, and can be selected like this: `zig build run`
+    // This will evaluate the `run` step rather than the default,
+    // which is "install".
     const run_step = build_obj.step("run", "Run the app");
     run_step.dependOn(&run_cmd.step);
 

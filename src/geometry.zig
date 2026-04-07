@@ -574,7 +574,10 @@ test "test_element_process_geometry" {
     var mesh = try Mesh(dtype).init(test_allocator);
     defer mesh.deinit();
     try mesh.set_nodes(
-        &[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7, n_8, n_9, n_10, n_11 },
+        &[_]Vec3(dtype){
+            n_0, n_1, n_2, n_3, n_4,  n_5, //
+            n_6, n_7, n_8, n_9, n_10, n_11,
+        },
     );
     try mesh.set_faces(
         &[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8, f_9, f_10 },

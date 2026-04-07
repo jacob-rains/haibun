@@ -64,7 +64,10 @@ pub fn Set(comptime T: type) type {
             while (it.next()) |key_value| : (i += 1) {
                 std.debug.print(
                     "\t{}{s}\n",
-                    .{ key_value.key_ptr.*, if (i < self.size() - 1) "," else "" },
+                    .{
+                        key_value.key_ptr.*,
+                        if (i < self.size() - 1) "," else "",
+                    },
                 );
             }
             std.debug.print("}}", .{});

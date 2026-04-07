@@ -21,7 +21,11 @@ fn polymesh(comptime T: type) type {
     };
 }
 
-fn polymesh_to_mesh(comptime T: type, allocator: Allocator, pmesh: polymesh(T)) !Mesh(T) {
+fn polymesh_to_mesh(
+    comptime T: type,
+    allocator: Allocator,
+    pmesh: polymesh(T),
+) !Mesh(T) {
     var arena = std.heap.ArenaAllocator.init(allocator);
     defer arena.deinit();
     const arena_allocator = arena.allocator();
@@ -260,7 +264,10 @@ test "test_read_json" {
     var true_mesh = try Mesh(dtype).init(testing_allocator);
     defer true_mesh.deinit();
     try true_mesh.set_nodes(
-        &[_]Vec3(dtype){ n_0, n_1, n_2, n_3, n_4, n_5, n_6, n_7, n_8, n_9, n_10, n_11 },
+        &[_]Vec3(dtype){
+            n_0, n_1, n_2, n_3, n_4,  n_5, //
+            n_6, n_7, n_8, n_9, n_10, n_11,
+        },
     );
     try true_mesh.set_faces(
         &[_]Face{ f_0, f_1, f_2, f_3, f_4, f_5, f_6, f_7, f_8, f_9, f_10 },

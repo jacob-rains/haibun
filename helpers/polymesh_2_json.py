@@ -3,7 +3,7 @@ import json
 def read_file_lines(filepath: str) -> list[str]:
     with open(filepath, "r") as file:
         file_lines: list[str] = file.readlines()
-    file_lines = [line.strip() for line in file_lines if line.strip()]
+    file_lines: list[str] = [line.strip() for line in file_lines if line.strip()]
     start_index: int = file_lines.index("(")
     return file_lines[start_index + 1:]
 
@@ -20,14 +20,16 @@ def read_points_file(mesh_path: str) -> list[list[float]]:
     return nodes
 
 def read_faces_file(mesh_path) -> list[list[int]]:
-    face_lines = read_file_lines(mesh_path + "/faces")
+    face_lines: list[str] = read_file_lines(mesh_path + "/faces")
     faces: list[list[int]] = []
     i: int = 0
     for face in face_lines:
         if face == ")":
             break
-        start_index = face.index("(")
-        indices = [int(node_index) for node_index in face[start_index + 1:-1].split(" ")]
+        start_index: int = face.index("(")
+        indices: list[int] = [
+            int(node_index) for node_index in face[start_index + 1:-1].split(" ")
+        ]
         faces.append(indices)
         i += 1
     return faces
@@ -90,5 +92,4 @@ if __name__ == "__main__":
     import sys
     polymesh_dir: str = sys.argv[1]
     out_file: str = sys.argv[2] if len(sys.argv) > 2 else "mesh.json"
-    polymesh_2_json(polymesh_dir = polymesh_dir,
-                    out_file = out_file)
+    polymesh_2_json(polymesh_dir = polymesh_dir, out_file = out_file)
