@@ -183,6 +183,7 @@ pub fn Mesh(comptime T: type) type {
             if (!self.face_scalar_fields.?.contains(field_name)) {
                 const field_name_mem =
                     try self.arena.?.allocator().alloc(u8, field_name.len);
+                errdefer self.arena.?.allocator().free(field_name_mem);
                 @memcpy(field_name_mem, field_name);
                 try self.face_scalar_fields.?.put(
                     field_name_mem,
@@ -200,6 +201,7 @@ pub fn Mesh(comptime T: type) type {
             if (!self.face_vector_fields.?.contains(field_name)) {
                 const field_name_mem =
                     try self.arena.?.allocator().alloc(u8, field_name.len);
+                errdefer self.arena.?.allocator().free(field_name_mem);
                 @memcpy(field_name_mem, field_name);
                 try self.face_vector_fields.?.put(
                     field_name_mem,
@@ -220,6 +222,7 @@ pub fn Mesh(comptime T: type) type {
             if (!self.elem_scalar_fields.?.contains(field_name)) {
                 const field_name_mem =
                     try self.arena.?.allocator().alloc(u8, field_name.len);
+                errdefer self.arena.?.allocator().free(field_name_mem);
                 @memcpy(field_name_mem, field_name);
                 try self.elem_scalar_fields.?.put(
                     field_name_mem,
@@ -237,6 +240,7 @@ pub fn Mesh(comptime T: type) type {
             if (!self.elem_vector_fields.?.contains(field_name)) {
                 const field_name_mem =
                     try self.arena.?.allocator().alloc(u8, field_name.len);
+                errdefer self.arena.?.allocator().free(field_name_mem);
                 @memcpy(field_name_mem, field_name);
                 try self.elem_vector_fields.?.put(
                     field_name_mem,
