@@ -317,9 +317,9 @@ test "test_read_json" {
 //
 //     const dtype = f64;
 //     var mesh = try read_json_mesh(
-//         "test-inputs/meshes/json/2DCube.json",
-//         testing_allocator,
 //         dtype,
+//         testing_allocator,
+//         "test-inputs/meshes/json/2DCube.json",
 //     );
 //     defer mesh.deinit();
 //     mesh.process_connectivity();
