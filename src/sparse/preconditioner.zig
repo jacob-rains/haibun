@@ -223,22 +223,35 @@ test "test_jacobi_preconditioner" {
 test "test_dilu_preconditioner" {
     const dtype = f64;
 
-    // [1   |  3     ]
-    // [  2 |        ]
-    // [----+--------] // Intentional blank line
-    // [    | -1     ]
-    // [    |    3   ]
-    // [    |    9  3]
-    // [----+--------] // Intentional blank bottom lines
-    // [----+--------]
-    //      ^ Intentional blank column
+    // [17,  0,  17,   0,  0,   0,   0,   0,   0,   9],
+    // [ 0, 15,   0,  14,  0,   0, -13,  -9,  -1, -13],
+    // [ 0,  0,  12,   0,  0,   0,  -3,   0,   4, -14],
+    // [ 0,  0, -18,  30,  0,   6,  -2,   0,   0, -14],
+    // [11,  0,   0,   0,  8,   0,   0,   0,   0,  -8],
+    // [ 0,  0,   0,   0, 13, -11,   0,   0,   0,   0],
+    // [ 0,  0,   0, -20,  0,   0,  -4,   0,   0,   0],
+    // [ 0, 19,  -6,   0,  0, -19,   0, -16,   0,   0],
+    // [ 0,  0,   0,   0,  0,  -6,  -4,   0, -27,   9],
+    // [ 0,  0,   0,   0, 19,   0,   0,   0,   0, -22]
 
-    const csr_data = [_]dtype{ 1, 3, 2, -1, 3, 9, 3 };
-    const csr_col_indices = [_]usize{ 0, 3, 1, 3, 4, 4, 5 };
-    const csr_row_ptrs = [_]usize{ 0, 2, 3, 3, 4, 5, 7, 7, 7 };
+    const csr_data = [_]dtype{ //
+        17,  17,  9,   15,  14, -13, -9,
+        -1,  -13, 12,  -3,  4,  -14, -18,
+        30,  6,   -2,  -14, 11, 8,   -8,
+        13,  -11, -20, -4,  19, -6,  -19,
+        -16, -6,  -4,  -27, 9,  19,  -22,
+    };
+    const csr_col_indices = [_]usize{ //
+        0, 2, 9, 1, 3, 6, 7,
+        8, 9, 2, 6, 8, 9, 2,
+        3, 5, 6, 9, 0, 4, 9,
+        4, 5, 3, 6, 1, 2, 5,
+        7, 5, 6, 8, 9, 4, 9,
+    };
+    const csr_row_ptrs = [_]usize{ 0, 3, 9, 13, 18, 21, 23, 25, 29, 33, 35 };
 
     var csr_matrix =
-        try CSRMatrix(dtype).init(test_allocator, 8, 6, csr_data.len);
+        try CSRMatrix(dtype).init(test_allocator, 10, 10, csr_data.len);
     defer csr_matrix.deinit(test_allocator);
 
     csr_matrix.set_data(&csr_data);
@@ -250,8 +263,10 @@ test "test_dilu_preconditioner" {
     };
     defer precon.deinit(test_allocator);
 
-    const csr_diagonal = [_]dtype{ 1, 2, 0, -1, 3, 3 };
-
+    const csr_diagonal = [_]dtype{ //
+        17,  15,          12,   30,  8,
+        -11, -16.0 / 3.0, -4.6, -27, -3,
+    };
     try testing.expect(std.mem.eql(
         dtype,
         precon.dilu.diagonal,
