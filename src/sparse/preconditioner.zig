@@ -156,10 +156,24 @@ pub fn DILUPreconditioner(comptime T: type) type {
             const row_ptrs = self.sparse_ptr.row_ptrs;
             const data = self.sparse_ptr.data;
 
-            @memcpy(out, vector);
-            for (0..self.diagonal.len) |i| {
-                for (row_ptrs[i]..row_ptrs[i + 1]) |ptr_j| {
-                    //
+            // Forward elimination
+            for (0..self.diagonal.len) |row_i| {
+                out[row_i] = vector[row_i];
+                for (row_ptrs[row_i]..row_ptrs[row_i + 1]) |ptr_j| {
+                    const col_j = col_indices[ptr_j];
+                    if (col_j >= row_i) break;
+                    out[row_i] -= data[ptr_j] * out[col_j];
+                }
+                out[row_i] /= self.diagonal[row_i];
+            }
+            // Backward substitution
+            for (0..self.diagonal.len) |rev_row_i| {
+                const row_i = self.diagonal.len - rev_row_i - 1;
+                for (0..row_ptrs[row_i + 1] - row_ptrs[row_i]) |rev_ptr_j| {
+                    const ptr_j = row_ptrs[row_i + 1] - rev_ptr_j - 1;
+                    const col_j = col_indices[ptr_j];
+                    if (col_j <= row_i) break;
+                    out[row_i] -= data[ptr_j] * out[col_j] / self.diagonal[row_i];
                 }
             }
         }
@@ -325,6 +339,12 @@ test "test_dilu_preconditioner" {
         17,  15,          12,   30,  8,
         -11, -16.0 / 3.0, -4.6, -27, -3,
     };
+    const vector = [_]dtype{ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
+    var out: [vector.len]dtype = undefined;
+    
+    precon.apply_inverse(&vector, &out);
+    std.debug.print("out: {any}\n", .{out});
+    
     try testing.expect(std.mem.eql(
         dtype,
         precon.dilu.diagonal,
