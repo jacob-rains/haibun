@@ -4,9 +4,7 @@ const test_allocator = testing.allocator;
 
 const Allocator = std.mem.Allocator;
 
-const matrix = @import("matrix/root.zig");
-
-const CSRMatrix = matrix.CSRMatrix;
+const CSRMatrix = @import("matrix/root.zig").CSRMatrix;
 
 /// All preconditioners must implement these interface methods to be used
 /// in the code
@@ -25,12 +23,6 @@ pub fn Preconditioner(comptime T: type) type {
             }
         }
 
-        pub fn compute_from(self: *Self, sparse_matrix: CSRMatrix(T)) !void {
-            switch (self.*) {
-                inline else => |*precon| try precon.compute_from(sparse_matrix),
-            }
-        }
-
         /// Preconditioners need to be able to compute
         /// P^{-1}r
         pub fn apply_inverse(self: Self, vector: []const T, out: []T) void {
@@ -45,11 +37,10 @@ pub fn Preconditioner(comptime T: type) type {
 pub fn NoPreconditioner(comptime T: type) type {
     return struct {
         const Self = @This();
-        pub fn init(_: Allocator, _: usize) !Self {
+        pub fn init(_: Allocator, _: CSRMatrix(T)) !Self {
             return Self{};
         }
         pub fn deinit(_: *const Self) void {}
-        pub fn compute_from(_: *const Self, _: CSRMatrix(T)) !void {}
         pub fn apply_inverse(_: Self, vector: []const T, out: []T) void {
             @memcpy(out, vector);
         }
@@ -64,11 +55,14 @@ pub fn JacobiPreconditioner(comptime T: type) type {
 
         const Self = @This();
 
-        pub fn init(allocator: Allocator, size: usize) !Self {
-            return Self{
-                .inverse_diagonal = try allocator.alloc(T, size),
+        pub fn init(allocator: Allocator, sparse_matrix: CSRMatrix(T)) !Self {
+            var self = Self{
+                .inverse_diagonal = try allocator.alloc(T, sparse_matrix.nrows()),
                 .allocator = allocator,
             };
+            errdefer allocator.free(self.inverse_diagonal);
+            try self.compute_from(sparse_matrix);
+            return self;
         }
 
         pub fn deinit(self: *Self) void {
@@ -102,26 +96,26 @@ pub fn DILUPreconditioner(comptime T: type) type {
 
         const Self = @This();
 
-        pub fn init(allocator: Allocator, size: usize) !Self {
-            return Self{
-                .diagonal = try allocator.alloc(T, size),
-                .sparse_ptr = undefined,
+        /// Sparse_matrix should be a pointer here so we don't save a copy of
+        /// the sparse matrix for application.
+        pub fn init(
+            allocator: Allocator,
+            sparse_matrix: *const CSRMatrix(T),
+        ) !Self {
+            var self = Self{
+                .diagonal = try allocator.alloc(T, sparse_matrix.nrows()),
+                .sparse_ptr = sparse_matrix,
                 .allocator = allocator,
             };
+            errdefer allocator.free(self.diagonal);
+            try self.compute_from(sparse_matrix.*);
+            return self;
         }
 
         pub fn deinit(self: *Self) void {
             self.allocator.free(self.diagonal);
         }
 
-        /// for i = 1,..., N do
-        ///     d_{ii} = a_{ii}
-        /// end for
-        /// for i = 1,..., N do
-        ///     for j = i+1,...,N
-        ///         d_{jj} = d_{jj} - a_{ji}a_{ij} / d_{ii}
-        ///     end for
-        /// end for
         pub fn compute_from(self: *Self, sparse_matrix: CSRMatrix(T)) !void {
             const col_indices = sparse_matrix.col_indices;
             const row_ptrs = sparse_matrix.row_ptrs;
@@ -140,17 +134,8 @@ pub fn DILUPreconditioner(comptime T: type) type {
                     }
                 }
             }
-            self.sparse_ptr = &sparse_matrix;
         }
 
-        /// phi_approx = x.copy();
-        /// for i in range(N):
-        ///     for j in range(i):
-        ///         phi_approx[i] -= L[i, j] * phi_approx[j]
-        ///     phi_approx[i] /= D[i, i]
-        /// for i in range(N - 1, -1, -1):
-        ///     for j in range(N - 1, i, -1):
-        ///         phi_approx[i] -= U[i, j] * phi_approx[j] / D[i, i]
         pub fn apply_inverse(self: Self, vector: []const T, out: []T) void {
             const col_indices = self.sparse_ptr.col_indices;
             const row_ptrs = self.sparse_ptr.row_ptrs;
@@ -173,7 +158,8 @@ pub fn DILUPreconditioner(comptime T: type) type {
                     const ptr_j = row_ptrs[row_i + 1] - rev_ptr_j - 1;
                     const col_j = col_indices[ptr_j];
                     if (col_j <= row_i) break;
-                    out[row_i] -= data[ptr_j] * out[col_j] / self.diagonal[row_i];
+                    out[row_i] -=
+                        data[ptr_j] * out[col_j] / self.diagonal[row_i];
                 }
             }
         }
@@ -219,10 +205,9 @@ test "test_no_preconditioner" {
     csr_matrix.set_row_ptrs(&csr_row_ptrs);
 
     var precon = Preconditioner(dtype){
-        .none = try .init(test_allocator, csr_matrix.nrows()),
+        .none = try .init(test_allocator, csr_matrix),
     };
     defer precon.deinit();
-    try precon.compute_from(csr_matrix);
 
     const vector = [_]dtype{ 1, 2, 3, 4, 5, 6 };
     var out: [vector.len]dtype = undefined;
@@ -272,10 +257,9 @@ test "test_jacobi_preconditioner" {
     csr_matrix.set_row_ptrs(&csr_row_ptrs);
 
     var precon = Preconditioner(dtype){
-        .jacobi = try .init(test_allocator, csr_matrix.nrows()),
+        .jacobi = try .init(test_allocator, csr_matrix),
     };
     defer precon.deinit();
-    try precon.compute_from(csr_matrix);
 
     var csr_inverse_diagonal =
         [_]dtype{ 17, 15, 12, 30, 8, -11, -4, -16, -27, -22 };
@@ -292,6 +276,7 @@ test "test_jacobi_preconditioner" {
 
 // TODO: Actually implement this test with correct DILU
 test "test_dilu_preconditioner" {
+    const arithmetic = @import("matrix/arithmetic.zig");
     const dtype = f64;
 
     // [17,  0,  17,   0,  0,   0,   0,   0,   0,   9],
@@ -330,24 +315,33 @@ test "test_dilu_preconditioner" {
     csr_matrix.set_row_ptrs(&csr_row_ptrs);
 
     var precon = Preconditioner(dtype){
-        .dilu = try .init(test_allocator, csr_matrix.nrows()),
+        .dilu = try .init(test_allocator, &csr_matrix),
     };
     defer precon.deinit();
-    try precon.compute_from(csr_matrix);
 
     const csr_diagonal = [_]dtype{ //
         17,  15,          12,   30,  8,
         -11, -16.0 / 3.0, -4.6, -27, -3,
     };
-    const vector = [_]dtype{ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
+    const vector =
+        [_]dtype{ 115, -209, -88, -54, -40, -3, -84, -200, -189, -122 };
+    const out_true = [_]dtype{ //
+        85.09185642, 36.33154499, -51.90457269, -23.56521093, -64.21078431,
+        -16.6290107, 39,          64.1777978,   -11.71887998, -49.90931373,
+    };
     var out: [vector.len]dtype = undefined;
-    
+
     precon.apply_inverse(&vector, &out);
-    std.debug.print("out: {any}\n", .{out});
-    
+
     try testing.expect(std.mem.eql(
         dtype,
         precon.dilu.diagonal,
         &csr_diagonal,
     ));
+
+    try testing.expectApproxEqAbs(
+        0,
+        try arithmetic.reduce_arrays_relative_error(dtype, &out_true, &out),
+        1e-10,
+    );
 }
