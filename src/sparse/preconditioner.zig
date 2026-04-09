@@ -109,8 +109,22 @@ pub fn DILUPreconditioner(comptime T: type) type {
             ) };
             errdefer allocator.free(self.diagonal);
 
+            const col_indices = sparse_matrix.col_indices;
+            const row_ptrs = sparse_matrix.row_ptrs;
+            const data = sparse_matrix.data;
+
             for (0..self.diagonal.len) |i| {
                 self.diagonal[i] = try sparse_matrix.get(i, i);
+            }
+            for (0..self.diagonal.len) |row_i| {
+                for (row_ptrs[row_i]..row_ptrs[row_i + 1]) |ptr_j| {
+                    const col_j = col_indices[ptr_j];
+                    if (col_j > row_i) {
+                        self.diagonal[col_j] -=
+                            data[ptr_j] * try sparse_matrix.get(col_j, row_i) //
+                            / self.diagonal[row_i];
+                    }
+                }
             }
             return self;
         }
