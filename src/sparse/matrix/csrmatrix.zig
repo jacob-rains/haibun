@@ -14,7 +14,6 @@ pub fn CSRMatrix(comptime T: type) type {
         data: []T,
         col_indices: []usize,
         row_ptrs: []usize,
-        diag_ptrs: []usize, // Used for fast factorization
         rows: usize,
         cols: usize,
 
@@ -31,7 +30,6 @@ pub fn CSRMatrix(comptime T: type) type {
                 .data = try allocator.alloc(T, nnz),
                 .col_indices = try allocator.alloc(usize, nnz),
                 .row_ptrs = try allocator.alloc(usize, rows + 1),
-                .diag_ptrs = try allocator.alloc(usize, rows),
                 .rows = rows,
                 .cols = cols,
             };
@@ -42,7 +40,6 @@ pub fn CSRMatrix(comptime T: type) type {
             allocator.free(self.data);
             allocator.free(self.col_indices);
             allocator.free(self.row_ptrs);
-            allocator.free(self.diag_ptrs);
         }
 
         pub fn get_unsafe(self: Self, row: usize, col: usize) T {
@@ -88,10 +85,6 @@ pub fn CSRMatrix(comptime T: type) type {
 
         pub fn set_row_ptrs(self: *Self, row_ptrs: []const usize) void {
             @memcpy(self.row_ptrs, row_ptrs);
-        }
-
-        pub fn set_diag_ptrs(self: *Self, diag_ptrs: []const usize) void {
-            @memcpy(self.diag_ptrs, diag_ptrs);
         }
 
         pub fn nrows(self: Self) usize {
