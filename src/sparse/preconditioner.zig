@@ -274,7 +274,6 @@ test "test_jacobi_preconditioner" {
     ));
 }
 
-// TODO: Actually implement this test with correct DILU
 test "test_dilu_preconditioner" {
     const arithmetic = @import("matrix/arithmetic.zig");
     const dtype = f64;
