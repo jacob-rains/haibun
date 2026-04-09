@@ -49,7 +49,7 @@ pub fn NoPreconditioner(comptime T: type) type {
             return Self{};
         }
         pub fn deinit(_: *const Self) void {}
-        pub fn compute_from(_: *Self, _: CSRMatrix(T)) !void {}
+        pub fn compute_from(_: *const Self, _: CSRMatrix(T)) !void {}
         pub fn apply_inverse(_: Self, vector: []const T, out: []T) void {
             @memcpy(out, vector);
         }
@@ -152,9 +152,15 @@ pub fn DILUPreconditioner(comptime T: type) type {
         ///     for j in range(N - 1, i, -1):
         ///         phi_approx[i] -= U[i, j] * phi_approx[j] / D[i, i]
         pub fn apply_inverse(self: Self, vector: []const T, out: []T) void {
+            const col_indices = self.sparse_ptr.col_indices;
+            const row_ptrs = self.sparse_ptr.row_ptrs;
+            const data = self.sparse_ptr.data;
+
             @memcpy(out, vector);
-            for (0.., self.diagonal) |i, val| {
-                out[i] = val * vector[i];
+            for (0..self.diagonal.len) |i| {
+                for (row_ptrs[i]..row_ptrs[i + 1]) |ptr_j| {
+                    //
+                }
             }
         }
     };
