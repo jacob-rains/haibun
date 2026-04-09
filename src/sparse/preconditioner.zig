@@ -219,6 +219,7 @@ test "test_no_preconditioner" {
 }
 
 test "test_jacobi_preconditioner" {
+    const arithmetic = @import("matrix/arithmetic.zig");
     const dtype = f64;
 
     // [17,  0,  17,   0,  0,   0,   0,   0,   0,   9],
@@ -267,11 +268,26 @@ test "test_jacobi_preconditioner" {
         val.* = 1.0 / val.*;
     }
 
+    const vector = [_]dtype{ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
+    const out_true = [_]dtype{ //
+        1.0 / 17.0,  2.0 / 15.0, 3.0 / 12.0,  4.0 / 30.0,  5.0 / 8.0,
+        6.0 / -11.0, 7.0 / -4.0, 8.0 / -16.0, 9.0 / -27.0, 10.0 / -22.0,
+    };
+    var out: [vector.len]dtype = undefined;
+
+    precon.apply_inverse(&vector, &out);
+
     try testing.expect(std.mem.eql(
         dtype,
         precon.jacobi.inverse_diagonal,
         &csr_inverse_diagonal,
     ));
+
+    try testing.expectApproxEqAbs(
+        0,
+        try arithmetic.reduce_arrays_relative_error(dtype, &out_true, &out),
+        1e-10,
+    );
 }
 
 test "test_dilu_preconditioner" {
