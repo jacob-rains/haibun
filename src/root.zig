@@ -1,4 +1,4 @@
-pub const calculus = @import("calculus.zig");
+pub const explicit = @import("explicit.zig");
 pub const field = @import("field.zig");
 pub const geometry = @import("geometry.zig");
 pub const implicit = @import("implicit.zig");
@@ -11,7 +11,7 @@ pub const sparse = @import("sparse/root.zig");
 pub const vector3 = @import("vector3.zig");
 
 test {
-    _ = calculus;
+    _ = explicit;
     _ = field;
     _ = geometry;
     _ = implicit;

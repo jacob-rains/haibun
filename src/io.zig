@@ -327,7 +327,7 @@ test "test_read_json" {
 // }
 
 test "test_fields_to_csv" {
-    const calculus = @import("calculus.zig");
+    const explicit = @import("explicit.zig");
     const geometry = @import("geometry.zig");
     const field = @import("field.zig");
 
@@ -374,7 +374,7 @@ test "test_fields_to_csv" {
         elem_true_grad_phi,
     );
 
-    try calculus.compute_element_gradients(dtype, &mesh, "phi");
+    try explicit.compute_element_gradients(dtype, &mesh, "phi");
     const elem_grad_phi = try mesh.elem_vector_field_const("grad_phi");
 
     try scalar_field_to_csv(
