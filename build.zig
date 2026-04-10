@@ -47,14 +47,14 @@ pub fn build(build_obj: *std.Build) void {
     // function. This is what allows Zig source code to use `@import("foo")`
     // where 'foo' is not a file path. In this case, we set up `exe_mod` to
     // import `lib_mod`.
-    exe_mod.addImport("ZFVM", lib_mod);
+    exe_mod.addImport("haibun", lib_mod);
 
     // Now, we will create a static library based on the module we created above.
     // This creates a `std.Build.Step.Compile`, which is the build step
     // responsible for actually invoking the compiler.
     const lib = build_obj.addLibrary(.{
         .linkage = .dynamic,
-        .name = "ZFVM",
+        .name = "haibun",
         .root_module = lib_mod,
     });
 
@@ -66,7 +66,7 @@ pub fn build(build_obj: *std.Build) void {
     // This creates another `std.Build.Step.Compile`, but this one builds an
     // executable rather than a static library.
     const exe = build_obj.addExecutable(.{
-        .name = "ZFVM",
+        .name = "haibun",
         .root_module = exe_mod,
     });
 

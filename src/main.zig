@@ -4,8 +4,8 @@
 const std = @import("std");
 /// This imports the separate module containing `root.zig`.
 /// Take a look in `build.zig` for details.
-const zfvm = @import("ZFVM");
-const Mesh = zfvm.mesh.Mesh;
+const hb = @import("haibun");
+const Mesh = hb.mesh.Mesh;
 
 pub fn main() !void {
     std.debug.print("Hello, world!\n", .{});
