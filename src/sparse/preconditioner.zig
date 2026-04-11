@@ -219,7 +219,7 @@ test "test_no_preconditioner" {
 }
 
 test "test_jacobi_preconditioner" {
-    const arithmetic = @import("matrix/arithmetic.zig");
+    const field = @import("../field.zig");
     const dtype = f64;
 
     // [17,  0,  17,   0,  0,   0,   0,   0,   0,   9],
@@ -285,13 +285,13 @@ test "test_jacobi_preconditioner" {
 
     try testing.expectApproxEqAbs(
         0,
-        try arithmetic.reduce_arrays_relative_error(dtype, &out_true, &out),
+        try field.reduce_scalar_field_relative_error(dtype, &out_true, &out),
         1e-10,
     );
 }
 
 test "test_dilu_preconditioner" {
-    const arithmetic = @import("matrix/arithmetic.zig");
+    const field = @import("../field.zig");
     const dtype = f64;
 
     // [17,  0,  17,   0,  0,   0,   0,   0,   0,   9],
@@ -356,7 +356,7 @@ test "test_dilu_preconditioner" {
 
     try testing.expectApproxEqAbs(
         0,
-        try arithmetic.reduce_arrays_relative_error(dtype, &out_true, &out),
+        try field.reduce_scalar_field_relative_error(dtype, &out_true, &out),
         1e-10,
     );
 }

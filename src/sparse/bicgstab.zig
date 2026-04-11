@@ -3,11 +3,11 @@ const testing = std.testing;
 const test_allocator = testing.allocator;
 
 const matrix = @import("matrix/root.zig");
-const arithmetic = matrix.arithmetic;
+const field = @import("../field.zig");
 
 const Allocator = std.mem.Allocator;
 
-const ArithmeticError = matrix.arithmetic.ArithmeticError;
+const ArithmeticError = matrix.ArithmeticError;
 const DegenerateCase = error{ZeroOmega};
 const SparseMatrix = matrix.SparseMatrix;
 
@@ -105,8 +105,8 @@ pub fn sparse_solve_bicgstab_unsafe(
             tmp_product,
         );
         // If converged, return true.  Else, continue
-        if (arithmetic.reduce_array_norm(T, residual_storage) < //
-            rel_tol * arithmetic.reduce_array_norm(T, solution))
+        if (field.reduce_scalar_field_norm(T, residual_storage) < //
+            rel_tol * field.reduce_scalar_field_norm(T, solution))
             return true;
     }
     return false;
@@ -193,7 +193,7 @@ test "test_sparse_matrix_bicgstab" {
     // Check the error is low
     try testing.expectApproxEqAbs(
         0,
-        try arithmetic.reduce_arrays_relative_error(dtype, &rhs, &product),
+        try field.reduce_scalar_field_relative_error(dtype, &rhs, &product),
         10 * rel_tol,
     );
 }
@@ -259,7 +259,7 @@ test "test_csr_matrix_bicgstab" {
     // Check the error is low
     try testing.expectApproxEqAbs(
         0,
-        try arithmetic.reduce_arrays_relative_error(dtype, &rhs, &product),
+        try field.reduce_scalar_field_relative_error(dtype, &rhs, &product),
         10 * rel_tol,
     );
     // Multiply solution by DOK matrix to see if it's close to rhs
@@ -267,7 +267,7 @@ test "test_csr_matrix_bicgstab" {
     // Check the error is low
     try testing.expectApproxEqAbs(
         0,
-        try arithmetic.reduce_arrays_relative_error(dtype, &rhs, &product),
+        try field.reduce_scalar_field_relative_error(dtype, &rhs, &product),
         10 * rel_tol,
     );
 }

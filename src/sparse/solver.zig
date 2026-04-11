@@ -8,6 +8,7 @@ pub const cg = @import("cg.zig");
 pub const cgne = @import("cgne.zig");
 
 const matrix = @import("matrix/root.zig");
+const field = @import("../field.zig");
 const SparseMatrix = matrix.SparseMatrix;
 
 pub const SparseSolver = union(enum) {
@@ -121,7 +122,7 @@ test "test_sparse_solve" {
     // Check the error is low
     try testing.expectApproxEqAbs(
         0,
-        try matrix.arithmetic.reduce_arrays_relative_error(
+        try field.reduce_scalar_field_relative_error(
             dtype,
             &rhs,
             &product,

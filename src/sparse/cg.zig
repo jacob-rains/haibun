@@ -3,11 +3,11 @@ const testing = std.testing;
 const test_allocator = testing.allocator;
 
 const matrix = @import("matrix/root.zig");
-const arithmetic = matrix.arithmetic;
+const field = @import("../field.zig");
 
 const Allocator = std.mem.Allocator;
 
-const ArithmeticError = matrix.arithmetic.ArithmeticError;
+const ArithmeticError = matrix.ArithmeticError;
 
 const SparseMatrix = matrix.SparseMatrix;
 
@@ -79,8 +79,8 @@ pub fn sparse_solve_cg_unsafe(
             product_storage,
         );
         // If converged, return true.  Else, continue
-        if (arithmetic.reduce_array_norm(T, residual_storage) < //
-            rel_tol * arithmetic.reduce_array_norm(T, solution))
+        if (field.reduce_scalar_field_norm(T, residual_storage) < //
+            rel_tol * field.reduce_scalar_field_norm(T, solution))
             return true;
     }
     return false;
@@ -169,7 +169,7 @@ test "test_sparse_matrix_cg" {
     // Check the error is low
     try testing.expectApproxEqAbs(
         0,
-        try arithmetic.reduce_arrays_relative_error(dtype, &true_soln, &soln),
+        try field.reduce_scalar_field_relative_error(dtype, &true_soln, &soln),
         10 * rel_tol,
     );
     // Check the solution has converged
