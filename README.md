@@ -1,12 +1,21 @@
 # HAIBUN
 A finite volume CFD solver written from scratch in Zig.
 
+## Design Goals
+This library aims to be easy to use and extend for general finite volume problems with
+general domains and boundary conditions.
+- The code should be easy to understand
+- It should be easy to use for simulations:
+    - Case files should be readable and easy to create
+    - Cases should be reproducible with no/minimal user effort
+
 ## Implemented Features
 - [x] 3D Unstructured mesh representation similar to OpenFOAM
     - helpers/polymesh_2_json.py Python script converts polyMesh meshes to JSON meshes readable by Zig
 - [x] Explicit computation of field gradients for arbitrary fields (Green-Gauss only at the moment)
 - [x] Plotting meshes to gnuplot file
 - [x] Sparse matrix submodule with Conjugate Gradient, Conjugate Gradient Normalized, and BiCGStab solvers
+     - [x] Multithreaded matrix operations
 - [x] DILU and Jacobi preconditioners
 
 ## Building
