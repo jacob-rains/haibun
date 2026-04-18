@@ -7,7 +7,7 @@ pub const bicgstab = @import("bicgstab.zig");
 pub const cg = @import("cg.zig");
 pub const cgne = @import("cgne.zig");
 
-const matrix = @import("matrix/root.zig");
+const matrix = @import("../matrix/root.zig");
 const field = @import("../field.zig");
 const SparseMatrix = matrix.SparseMatrix;
 
