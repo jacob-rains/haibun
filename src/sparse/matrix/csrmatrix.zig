@@ -168,12 +168,15 @@ fn csr_matrix_vector_multiply_unsafe_multithreaded(
     in_vector: []const T,
     out_vector: []T,
     n_threads: usize,
-) !void {
+) void {
     var pool: std.Thread.Pool = undefined;
-    try pool.init(.{
+    pool.init(.{
         .allocator = allocator,
         .n_jobs = n_threads,
-    });
+    }) catch {
+        csr_matrix_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
+        return;
+    };
     defer pool.deinit();
 
     var group: std.Thread.WaitGroup = .{};
@@ -411,7 +414,7 @@ test "test_sparse_matrix_vector_multiply_multithreaded" {
     var y: [6]dtype = undefined;
     const y_true = [_]dtype{ 1, -2, -5, -6, -9, -6 };
     // try matrix.matvec(false, test_allocator, &x, &y, n_threads);
-    try csr_matrix_vector_multiply_unsafe_multithreaded(
+    csr_matrix_vector_multiply_unsafe_multithreaded(
         dtype,
         test_allocator,
         matrix,
