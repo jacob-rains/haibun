@@ -143,6 +143,51 @@ pub fn CSRMatrix(comptime T: type) type {
     };
 }
 
+/// Computes the inner product of a vector with one of the rows of a csrmatrix.
+/// This function is meant to be called on its own thread.
+fn csr_row_inner_product(
+    comptime T: type,
+    matrix: *const CSRMatrix(T),
+    in_vector: []const T,
+    out_vector: []T,
+    row: usize,
+) void {
+    out_vector[row] = 0;
+    for (matrix.row_ptrs[row]..matrix.row_ptrs[row + 1]) |col| {
+        out_vector[row] +=
+            matrix.data[col] * in_vector[matrix.col_indices[col]];
+    }
+}
+
+/// Performs sparse matrix-vector multiplication without bounds checking.
+/// The result is stored in out_vector.
+fn csr_matrix_vector_multiply_unsafe_multithreaded(
+    comptime T: type,
+    allocator: Allocator,
+    matrix: CSRMatrix(T),
+    in_vector: []const T,
+    out_vector: []T,
+    n_threads: usize,
+) !void {
+    var pool: std.Thread.Pool = undefined;
+    try pool.init(.{
+        .allocator = allocator,
+        .n_jobs = n_threads,
+    });
+    defer pool.deinit();
+
+    var group: std.Thread.WaitGroup = .{};
+
+    for (0..matrix.rows) |row_i| {
+        pool.spawnWg(
+            &group,
+            csr_row_inner_product,
+            .{ T, &matrix, in_vector, out_vector, row_i },
+        );
+    }
+    group.wait();
+}
+
 /// Performs sparse matrix-vector multiplication without bounds checking.
 /// The result is stored in out_vector.
 fn csr_matrix_vector_multiply_unsafe(
@@ -338,6 +383,45 @@ test "test_sparse_matrix_vector_multiply" {
         ArithmeticError.DimensionMismatch,
         matrix.matvec(false, &x, &y_too_small),
     );
+}
+
+test "test_sparse_matrix_vector_multiply_multithreaded" {
+    const dtype = f64;
+    const n_threads = 4;
+
+    // [1          ]
+    // [  2        ]
+    // [    -1     ]
+    // [       3   ]
+    // [       9  3]
+    // [         -2]
+
+    const data = [_]dtype{ 1, 2, -1, 3, 9, 3, -2 };
+    const col_indices = [_]usize{ 0, 1, 2, 3, 3, 4, 4 };
+    const row_ptrs = [_]usize{ 0, 1, 2, 3, 4, 6, 7 };
+
+    var matrix = try CSRMatrix(dtype).init(test_allocator, 6, 5, data.len);
+    defer matrix.deinit(test_allocator);
+
+    matrix.set_data(&data);
+    matrix.set_col_indices(&col_indices);
+    matrix.set_row_ptrs(&row_ptrs);
+
+    const x = [_]dtype{ 1, -1, 5, -2, 3 };
+    var y: [6]dtype = undefined;
+    const y_true = [_]dtype{ 1, -2, -5, -6, -9, -6 };
+    // try matrix.matvec(false, test_allocator, &x, &y, n_threads);
+    try csr_matrix_vector_multiply_unsafe_multithreaded(
+        dtype,
+        test_allocator,
+        matrix,
+        &x,
+        &y,
+        n_threads,
+    );
+
+    // Check the result is correct
+    try testing.expect(std.mem.eql(dtype, &y, &y_true));
 }
 
 test "test_sparse_matrix_transpose_vector_multiply" {
