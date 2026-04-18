@@ -2,8 +2,9 @@ const std = @import("std");
 const testing = std.testing;
 const test_allocator = testing.allocator;
 
-const matrix = @import("matrix/root.zig");
-const field = @import("../field.zig");
+const haibun = @import("../haibun.zig");
+const matrix = haibun.matrix;
+const field = haibun.field;
 
 const Allocator = std.mem.Allocator;
 

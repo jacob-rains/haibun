@@ -4,7 +4,8 @@ const test_allocator = testing.allocator;
 
 const Allocator = std.mem.Allocator;
 
-const CSRMatrix = @import("matrix/root.zig").CSRMatrix;
+const haibun = @import("../haibun.zig");
+const CSRMatrix = haibun.matrix.CSRMatrix;
 
 /// All preconditioners must implement these interface methods to be used
 /// in the code
@@ -219,7 +220,7 @@ test "test_no_preconditioner" {
 }
 
 test "test_jacobi_preconditioner" {
-    const field = @import("../field.zig");
+    const field = haibun.field;
     const dtype = f64;
 
     // [17,  0,  17,   0,  0,   0,   0,   0,   0,   9],
@@ -291,7 +292,7 @@ test "test_jacobi_preconditioner" {
 }
 
 test "test_dilu_preconditioner" {
-    const field = @import("../field.zig");
+    const field = haibun.field;
     const dtype = f64;
 
     // [17,  0,  17,   0,  0,   0,   0,   0,   0,   9],
