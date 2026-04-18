@@ -27,7 +27,7 @@ pub fn build(build_obj: *std.Build) void {
         // only contains e.g. external object files, you can make this `null`.
         // In this case the main source file is merely a path, however, in more
         // complicated build scripts, this could be a generated file.
-        .root_source_file = build_obj.path("src/root.zig"),
+        .root_source_file = build_obj.path("src/haibun.zig"),
         .target = target,
         .optimize = optimize,
     });
