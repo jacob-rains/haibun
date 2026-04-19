@@ -2,10 +2,11 @@ const std = @import("std");
 const testing = std.testing;
 const test_allocator = testing.allocator;
 
-const vector3 = @import("vector3.zig");
+const haibun = @import("haibun.zig");
+const vector3 = haibun.vector3;
 
 const Vec3 = vector3.Vector3;
-const Mesh = @import("mesh.zig").Mesh;
+const Mesh = haibun.mesh.Mesh;
 
 /// Interpolates scalar field values from the element centroids to the
 /// face centroids.  Uses phi_f = g_C * phi_C + (1 - g_C) * phi_F
@@ -113,9 +114,9 @@ pub fn correct_scalar_field_skewness(
 }
 
 test "test_interpolate_scalar_field_to_interior_faces" {
-    const field = @import("field.zig");
-    const geometry = @import("geometry.zig");
-    const io = @import("io.zig");
+    const field = haibun.field;
+    const geometry = haibun.geometry;
+    const io = haibun.io;
 
     const dtype = f64;
     const tol = 1e-3;
@@ -170,9 +171,9 @@ test "test_interpolate_scalar_field_to_interior_faces" {
 }
 
 test "test_interpolate_gradient_to_interior_faces" {
-    const field = @import("field.zig");
-    const geometry = @import("geometry.zig");
-    const io = @import("io.zig");
+    const field = haibun.field;
+    const geometry = haibun.geometry;
+    const io = haibun.io;
 
     const dtype = f64;
     const tol = 1e-3;

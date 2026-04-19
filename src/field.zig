@@ -2,7 +2,8 @@ const std = @import("std");
 const testing = std.testing;
 const test_allocator = testing.allocator;
 
-const vector3 = @import("vector3.zig");
+const haibun = @import("haibun.zig");
+const vector3 = haibun.vector3;
 const Vec3 = vector3.Vector3;
 
 pub const FieldArithmeticError = error{DimensionMismatch};

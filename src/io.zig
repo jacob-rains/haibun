@@ -5,10 +5,11 @@ const testing_allocator = testing.allocator;
 const Allocator = std.mem.Allocator;
 const ArrayList = std.ArrayList;
 
-const Vec3 = @import("vector3.zig").Vector3;
-const Mesh = @import("mesh.zig").Mesh;
-const ScalarField = @import("field.zig").ScalarField;
-const VectorField = @import("field.zig").VectorField;
+const haibun = @import("haibun.zig");
+const Vec3 = haibun.vector3.Vector3;
+const Mesh = haibun.mesh.Mesh;
+const ScalarField = haibun.field.ScalarField;
+const VectorField = haibun.field.VectorField;
 
 pub const IoError = error{DimensionMismatch};
 
@@ -207,9 +208,9 @@ test "test_read_polymesh" {
 }
 
 test "test_read_json" {
-    const Face = @import("mesh.zig").Face;
-    const Element = @import("mesh.zig").Element;
-    const Set = @import("set.zig").Set;
+    const Face = haibun.mesh.Face;
+    const Element = haibun.mesh.Element;
+    const Set = haibun.set.Set;
 
     const dtype = f64;
     var mesh = try read_json_mesh(
@@ -313,7 +314,7 @@ test "test_read_json" {
 }
 
 // test "test_read_2D_Cube" {
-//     const geometry = @import("geometry.zig");
+//     const geometry = haibun.geometry;
 //
 //     const dtype = f64;
 //     var mesh = try read_json_mesh(
@@ -327,9 +328,9 @@ test "test_read_json" {
 // }
 
 test "test_fields_to_csv" {
-    const explicit = @import("explicit.zig");
-    const geometry = @import("geometry.zig");
-    const field = @import("field.zig");
+    const explicit = haibun.calculus.explicit;
+    const geometry = haibun.geometry;
+    const field = haibun.field;
 
     const dtype = f64;
     var mesh = try read_json_mesh(

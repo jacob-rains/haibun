@@ -5,9 +5,10 @@ const Allocator = std.mem.Allocator;
 const ArenaAllocator = std.heap.ArenaAllocator;
 const StringHashMap = std.StringHashMap;
 
-const Vec3 = @import("vector3.zig").Vector3;
-const ScalarField = @import("field.zig").ScalarField;
-const VectorField = @import("field.zig").VectorField;
+const haibun = @import("haibun.zig");
+const Vec3 = haibun.vector3.Vector3;
+const ScalarField = haibun.field.ScalarField;
+const VectorField = haibun.field.VectorField;
 
 pub const AccessError = error{FieldNotFound};
 

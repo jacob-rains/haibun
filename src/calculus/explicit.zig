@@ -2,11 +2,12 @@ const std = @import("std");
 const testing = std.testing;
 const test_allocator = testing.allocator;
 
-const vector3 = @import("vector3.zig");
+const haibun = @import("../haibun.zig");
+const vector3 = haibun.vector3;
 
 const Vec3 = vector3.Vector3;
-const Element = @import("mesh.zig").Element;
-const Mesh = @import("mesh.zig").Mesh;
+const Element = haibun.mesh.Element;
+const Mesh = haibun.mesh.Mesh;
 
 /// Computes the green-gauss gradient of a field for a single element
 pub fn green_gauss_gradient(
@@ -53,9 +54,9 @@ pub fn compute_element_gradients(
 }
 
 test "test_green_gauss_gradient" {
-    const field = @import("field.zig");
-    const geometry = @import("geometry.zig");
-    const io = @import("io.zig");
+    const field = haibun.field;
+    const geometry = haibun.geometry;
+    const io = haibun.io;
 
     const dtype = f64;
     var mesh = try io.read_json_mesh(

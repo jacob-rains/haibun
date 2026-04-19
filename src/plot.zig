@@ -3,9 +3,10 @@ const testing = std.testing;
 const test_allocator = testing.allocator;
 const Allocator = std.mem.Allocator;
 
-const Vec3 = @import("vector3.zig").Vector3;
-const Face = @import("mesh.zig").Face;
-const Mesh = @import("mesh.zig").Mesh;
+const haibun = @import("haibun.zig");
+const Vec3 = haibun.vector3.Vector3;
+const Face = haibun.mesh.Face;
+const Mesh = haibun.mesh.Mesh;
 
 /// Plots a given face as a 3D polygon in gnuplot format and saves to given file
 fn plot_face(
@@ -93,7 +94,7 @@ pub fn plot_mesh(comptime T: type, file: *std.fs.File, mesh: Mesh(T)) !void {
 }
 
 test "test_plot_triangles" {
-    const Element = @import("mesh.zig").Element;
+    const Element = haibun.mesh.Element;
 
     const dtype = f64;
     const n_0 = Vec3(dtype){ .x = 0.0, .y = 0.0, .z = 1.0 };
@@ -138,7 +139,7 @@ test "test_plot_triangles" {
 }
 
 test "test_plot_nonorthogonal" {
-    const io = @import("io.zig");
+    const io = haibun.io;
 
     const dtype = f64;
 
@@ -157,7 +158,7 @@ test "test_plot_nonorthogonal" {
 }
 
 test "test_plot_laplace_square" {
-    const io = @import("io.zig");
+    const io = haibun.io;
 
     const dtype = f64;
     var mesh = try io.read_json_mesh(
@@ -175,7 +176,7 @@ test "test_plot_laplace_square" {
 }
 
 test "test_plot_elbow" {
-    const io = @import("io.zig");
+    const io = haibun.io;
 
     const dtype = f64;
     var mesh = try io.read_json_mesh(
@@ -193,7 +194,7 @@ test "test_plot_elbow" {
 }
 
 test "test_plot_square_elbow" {
-    const io = @import("io.zig");
+    const io = haibun.io;
 
     const dtype = f64;
     var mesh = try io.read_json_mesh(

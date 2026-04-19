@@ -3,13 +3,14 @@ const Allocator = std.mem.Allocator;
 const testing = std.testing;
 const test_allocator = testing.allocator;
 
-const vector3 = @import("vector3.zig");
+const haibun = @import("haibun.zig");
+const vector3 = haibun.vector3;
 
 const Vec3 = vector3.Vector3;
-const Face = @import("mesh.zig").Face;
-const Element = @import("mesh.zig").Element;
-const Mesh = @import("mesh.zig").Mesh;
-const Set = @import("set.zig").Set;
+const Face = haibun.mesh.Face;
+const Element = haibun.mesh.Element;
+const Mesh = haibun.mesh.Mesh;
+const Set = haibun.set.Set;
 
 const dot = vector3.dot;
 const cross = vector3.cross;
