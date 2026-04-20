@@ -45,7 +45,7 @@ pub fn dok_to_csr(
         dokmatrix.cols,
         dokmatrix.nonzeros(),
     );
-    errdefer csrmatrix.deinit(allocator);
+    errdefer csrmatrix.deinit();
 
     csrmatrix.row_ptrs[0] = 0;
     var dok_iterator = dokmatrix.iterator();
@@ -88,7 +88,7 @@ test "test_csr_to_dok" {
 
     var csr_matrix =
         try CSRMatrix(dtype).init(test_allocator, 6, 5, csr_data.len);
-    defer csr_matrix.deinit(test_allocator);
+    defer csr_matrix.deinit();
 
     csr_matrix.set_data(&csr_data);
     csr_matrix.set_col_indices(&csr_col_indices);
@@ -131,7 +131,7 @@ test "test_dok_to_csr" {
 
     var csr_matrix =
         try CSRMatrix(dtype).init(test_allocator, 8, 6, csr_data.len);
-    defer csr_matrix.deinit(test_allocator);
+    defer csr_matrix.deinit();
 
     csr_matrix.set_data(&csr_data);
     csr_matrix.set_col_indices(&csr_col_indices);
@@ -150,7 +150,7 @@ test "test_dok_to_csr" {
 
     var dok_to_csr_matrix_result =
         try dok_to_csr(dtype, test_allocator, &dok_matrix);
-    defer dok_to_csr_matrix_result.deinit(test_allocator);
+    defer dok_to_csr_matrix_result.deinit();
 
     try testing.expect(csr_matrix.eql(dok_to_csr_matrix_result));
 }

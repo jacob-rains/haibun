@@ -12,6 +12,11 @@ pub const CSRMatrix = csr.CSRMatrix;
 
 pub const ArithmeticError = error{DimensionMismatch};
 
+pub const MatvecOptions = struct {
+    transpose: bool = false,
+    n_threads: usize = 1,
+};
+
 pub fn SparseMatrix(comptime T: type) type {
     return union(enum) {
         dok: DOKMatrix(T),
@@ -21,15 +26,15 @@ pub fn SparseMatrix(comptime T: type) type {
 
         pub fn matvec(
             self: Self,
-            comptime transpose: bool,
             vector: []const T,
             out: []T,
+            options: MatvecOptions,
         ) !void {
             switch (self) {
                 inline else => |matrix| try matrix.matvec(
-                    transpose,
                     vector,
                     out,
+                    options,
                 ),
             }
         }
@@ -77,7 +82,7 @@ test "test_dok_matrix_vector_multiply" {
     const x = [_]dtype{ 1, -1, 5, -2, 3 };
     var y: [6]dtype = undefined;
     const y_true = [_]dtype{ 1, -2, -5, -6, -9, -6 };
-    try matrix.matvec(false, &x, &y);
+    try matrix.matvec(&x, &y, .{});
 
     // Check the result is correct
     try testing.expect(std.mem.eql(dtype, &y, &y_true));
@@ -87,11 +92,11 @@ test "test_dok_matrix_vector_multiply" {
     var y_too_small: [2]dtype = undefined;
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        matrix.matvec(false, &x_too_big, &y),
+        matrix.matvec(&x_too_big, &y, .{}),
     );
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        matrix.matvec(false, &x, &y_too_small),
+        matrix.matvec(&x, &y_too_small, .{}),
     );
 }
 
@@ -118,7 +123,7 @@ test "test_dok_matrix_transpose_vector_multiply" {
     const x = [_]dtype{ 1, -1, 5, -2, 3, 4 };
     var y: [5]dtype = undefined;
     const y_true = [_]dtype{ 1, -2, -5, 21, 1 };
-    try matrix.matvec(true, &x, &y);
+    try matrix.matvec(&x, &y, .{ .transpose = true });
 
     // Check the result is correct
     try testing.expect(std.mem.eql(dtype, &y, &y_true));
@@ -128,11 +133,11 @@ test "test_dok_matrix_transpose_vector_multiply" {
     var y_too_big: [7]dtype = undefined;
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        matrix.matvec(true, &x_too_small, &y),
+        matrix.matvec(&x_too_small, &y, .{ .transpose = true }),
     );
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        matrix.matvec(true, &x, &y_too_big),
+        matrix.matvec(&x, &y_too_big, .{ .transpose = true }),
     );
 }
 
@@ -151,7 +156,7 @@ test "test_csr_matrix_vector_multiply" {
     const row_ptrs = [_]usize{ 0, 1, 2, 3, 4, 6, 7 };
 
     var matrix = try csr.CSRMatrix(dtype).init(test_allocator, 6, 5, data.len);
-    defer matrix.deinit(test_allocator);
+    defer matrix.deinit();
 
     matrix.set_data(&data);
     matrix.set_col_indices(&col_indices);
@@ -160,7 +165,7 @@ test "test_csr_matrix_vector_multiply" {
     const x = [_]dtype{ 1, -1, 5, -2, 3 };
     var y: [6]dtype = undefined;
     const y_true = [_]dtype{ 1, -2, -5, -6, -9, -6 };
-    try matrix.matvec(false, &x, &y);
+    try matrix.matvec(&x, &y, .{});
 
     // Check the result is correct
     try testing.expect(std.mem.eql(dtype, &y, &y_true));
@@ -170,11 +175,11 @@ test "test_csr_matrix_vector_multiply" {
     var y_too_small: [2]dtype = undefined;
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        matrix.matvec(false, &x_too_big, &y),
+        matrix.matvec(&x_too_big, &y, .{}),
     );
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        matrix.matvec(false, &x, &y_too_small),
+        matrix.matvec(&x, &y_too_small, .{}),
     );
 }
 
@@ -193,7 +198,7 @@ test "test_csr_matrix_transpose_vector_multiply" {
     const row_ptrs = [_]usize{ 0, 1, 2, 3, 4, 6, 7 };
 
     var matrix = try csr.CSRMatrix(dtype).init(test_allocator, 6, 5, data.len);
-    defer matrix.deinit(test_allocator);
+    defer matrix.deinit();
 
     matrix.set_data(&data);
     matrix.set_col_indices(&col_indices);
@@ -202,7 +207,7 @@ test "test_csr_matrix_transpose_vector_multiply" {
     const x = [_]dtype{ 1, -1, 5, -2, 3, 4 };
     var y: [5]dtype = undefined;
     const y_true = [_]dtype{ 1, -2, -5, 21, 1 };
-    try matrix.matvec(true, &x, &y);
+    try matrix.matvec(&x, &y, .{ .transpose = true });
 
     // Check the result is correct
     try testing.expect(std.mem.eql(dtype, &y, &y_true));
@@ -212,10 +217,10 @@ test "test_csr_matrix_transpose_vector_multiply" {
     var y_too_big: [7]dtype = undefined;
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        matrix.matvec(true, &x_too_small, &y),
+        matrix.matvec(&x_too_small, &y, .{ .transpose = true }),
     );
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        matrix.matvec(true, &x, &y_too_big),
+        matrix.matvec(&x, &y_too_big, .{ .transpose = true }),
     );
 }

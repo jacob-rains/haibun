@@ -32,7 +32,7 @@ fn bicgstab_step(
     var omega_denominator: T = 0;
 
     // Compute A * p
-    try sparse_matrix.matvec(false, search, product);
+    try sparse_matrix.matvec(search, product, .{});
 
     // Explicitly writing loops since I can do multiple operations per step
     for (0..residual.len) |i| {
@@ -44,7 +44,7 @@ fn bicgstab_step(
         tmp[i] = residual[i] - step_size * product[i];
         tmp_product[i] = 0;
     }
-    try sparse_matrix.matvec(false, tmp, tmp_product);
+    try sparse_matrix.matvec(tmp, tmp_product, .{});
     for (0..tmp.len) |i| {
         omega_numerator += tmp[i] * tmp_product[i];
         omega_denominator += tmp_product[i] * tmp_product[i];
@@ -188,7 +188,7 @@ test "test_sparse_matrix_bicgstab" {
         max_iter,
     );
     // Multiply solution by matrix to see if it's close to rhs
-    try sparse_matrix.matvec(false, &soln, &product);
+    try sparse_matrix.matvec(&soln, &product, .{});
     // Check the solution has converged
     try testing.expect(converged);
     // Check the error is low
@@ -240,7 +240,7 @@ test "test_csr_matrix_bicgstab" {
         test_allocator,
         &dok_matrix,
     );
-    defer csr_matrix.deinit(test_allocator);
+    defer csr_matrix.deinit();
 
     const sparse_matrix = SparseMatrix(dtype){ .csr = csr_matrix };
     // Solve conjugate gradients
@@ -254,7 +254,7 @@ test "test_csr_matrix_bicgstab" {
         max_iter,
     );
     // Multiply solution by CSR matrix to see if it's close to rhs
-    try sparse_matrix.matvec(false, &soln, &product);
+    try sparse_matrix.matvec(&soln, &product, .{});
     // Check the solution has converged
     try testing.expect(converged);
     // Check the error is low
@@ -264,7 +264,7 @@ test "test_csr_matrix_bicgstab" {
         10 * rel_tol,
     );
     // Multiply solution by DOK matrix to see if it's close to rhs
-    try dok_matrix.matvec(false, &soln, &product);
+    try dok_matrix.matvec(&soln, &product, .{});
     // Check the error is low
     try testing.expectApproxEqAbs(
         0,

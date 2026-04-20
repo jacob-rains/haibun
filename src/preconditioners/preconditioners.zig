@@ -199,7 +199,7 @@ test "test_no_preconditioner" {
 
     var csr_matrix =
         try CSRMatrix(dtype).init(test_allocator, 10, 10, csr_data.len);
-    defer csr_matrix.deinit(test_allocator);
+    defer csr_matrix.deinit();
 
     csr_matrix.set_data(&csr_data);
     csr_matrix.set_col_indices(&csr_col_indices);
@@ -252,7 +252,7 @@ test "test_jacobi_preconditioner" {
 
     var csr_matrix =
         try CSRMatrix(dtype).init(test_allocator, 10, 10, csr_data.len);
-    defer csr_matrix.deinit(test_allocator);
+    defer csr_matrix.deinit();
 
     csr_matrix.set_data(&csr_data);
     csr_matrix.set_col_indices(&csr_col_indices);
@@ -324,7 +324,7 @@ test "test_dilu_preconditioner" {
 
     var csr_matrix =
         try CSRMatrix(dtype).init(test_allocator, 10, 10, csr_data.len);
-    defer csr_matrix.deinit(test_allocator);
+    defer csr_matrix.deinit();
 
     csr_matrix.set_data(&csr_data);
     csr_matrix.set_col_indices(&csr_col_indices);

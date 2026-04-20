@@ -32,7 +32,7 @@ fn cgne_step(
         product[i] = 0;
     }
     // Compute A * p
-    try sparse_matrix.matvec(false, search, product);
+    try sparse_matrix.matvec(search, product, .{});
 
     step_size = res2 / step_size;
     for (0..solution.len) |i| {
@@ -42,7 +42,7 @@ fn cgne_step(
         product[i] = 0; // Need to set to zero before next matmul
     }
     // Compute A.T * r
-    try sparse_matrix.matvec(true, residual, product);
+    try sparse_matrix.matvec(residual, product, .{ .transpose = true });
 
     for (0..search.len) |i| {
         search[i] = product[i] + improvement * search[i];
@@ -71,7 +71,11 @@ pub fn sparse_solve_cgne_unsafe(
     @memcpy(residual_storage, right_hand_side);
 
     // Initialize search storage from residual and matrix transpose
-    try sparse_matrix.matvec(true, residual_storage, search_storage);
+    try sparse_matrix.matvec(
+        residual_storage,
+        search_storage,
+        .{ .transpose = true },
+    );
 
     for (0..max_iterations) |_| {
         // Perform one step

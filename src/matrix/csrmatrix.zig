@@ -8,9 +8,12 @@ const AutoArrayHashMap = std.AutoArrayHashMap;
 const AccessError = error{OutOfBounds};
 const ArithmeticError = error{DimensionMismatch};
 
+const MatvecOptions = @import("matrix.zig").MatvecOptions;
+
 /// Sparse matrix using Compressed Sparse Row storage scheme
 pub fn CSRMatrix(comptime T: type) type {
     return struct {
+        allocator: Allocator,
         data: []T,
         col_indices: []usize,
         row_ptrs: []usize,
@@ -27,6 +30,7 @@ pub fn CSRMatrix(comptime T: type) type {
             nnz: usize,
         ) !Self {
             return Self{
+                .allocator = allocator,
                 .data = try allocator.alloc(T, nnz),
                 .col_indices = try allocator.alloc(usize, nnz),
                 .row_ptrs = try allocator.alloc(usize, rows + 1),
@@ -36,10 +40,10 @@ pub fn CSRMatrix(comptime T: type) type {
         }
 
         /// Deinit underlying data
-        pub fn deinit(self: *Self, allocator: Allocator) void {
-            allocator.free(self.data);
-            allocator.free(self.col_indices);
-            allocator.free(self.row_ptrs);
+        pub fn deinit(self: *Self) void {
+            self.allocator.free(self.data);
+            self.allocator.free(self.col_indices);
+            self.allocator.free(self.row_ptrs);
         }
 
         pub fn get_unsafe(self: Self, row: usize, col: usize) T {
@@ -110,11 +114,11 @@ pub fn CSRMatrix(comptime T: type) type {
 
         pub fn matvec(
             self: Self,
-            comptime transpose: bool,
             in_vector: []const T,
             out_vector: []T,
+            options: MatvecOptions,
         ) ArithmeticError!void {
-            if (comptime transpose) {
+            if (options.transpose) {
                 if (self.rows != in_vector.len or self.cols != out_vector.len) {
                     return ArithmeticError.DimensionMismatch;
                 } else {
@@ -131,11 +135,12 @@ pub fn CSRMatrix(comptime T: type) type {
                     return ArithmeticError.DimensionMismatch;
                 } else {
                     @memset(out_vector, 0);
-                    csr_matrix_vector_multiply_unsafe(
+                    csr_matrix_vector_multiply_unsafe_multithreaded(
                         T,
                         self,
                         in_vector,
                         out_vector,
+                        options.n_threads,
                     );
                 }
             }
@@ -163,15 +168,18 @@ fn csr_row_inner_product(
 /// The result is stored in out_vector.
 fn csr_matrix_vector_multiply_unsafe_multithreaded(
     comptime T: type,
-    allocator: Allocator,
     matrix: CSRMatrix(T),
     in_vector: []const T,
     out_vector: []T,
     n_threads: usize,
 ) void {
+    if (n_threads == 1) {
+        csr_matrix_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
+        return;
+    }
     var pool: std.Thread.Pool = undefined;
     pool.init(.{
-        .allocator = allocator,
+        .allocator = matrix.allocator,
         .n_jobs = n_threads,
     }) catch {
         csr_matrix_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
@@ -245,7 +253,7 @@ test "test_csr_matrix_get" {
 
     var csr_matrix =
         try CSRMatrix(dtype).init(test_allocator, 8, 6, csr_data.len);
-    defer csr_matrix.deinit(test_allocator);
+    defer csr_matrix.deinit();
 
     csr_matrix.set_data(&csr_data);
     csr_matrix.set_col_indices(&csr_col_indices);
@@ -331,9 +339,9 @@ test "test_csr_matrix_eql" {
     const row_ptrs = [_]usize{ 0, 1, 2, 3, 4, 6, 7 };
 
     var matrix_1 = try CSRMatrix(dtype).init(test_allocator, 6, 5, data.len);
-    defer matrix_1.deinit(test_allocator);
+    defer matrix_1.deinit();
     var matrix_2 = try CSRMatrix(dtype).init(test_allocator, 6, 5, data.len);
-    defer matrix_2.deinit(test_allocator);
+    defer matrix_2.deinit();
 
     matrix_1.set_data(&data);
     matrix_1.set_col_indices(&col_indices);
@@ -361,7 +369,7 @@ test "test_sparse_matrix_vector_multiply" {
     const row_ptrs = [_]usize{ 0, 1, 2, 3, 4, 6, 7 };
 
     var matrix = try CSRMatrix(dtype).init(test_allocator, 6, 5, data.len);
-    defer matrix.deinit(test_allocator);
+    defer matrix.deinit();
 
     matrix.set_data(&data);
     matrix.set_col_indices(&col_indices);
@@ -370,7 +378,7 @@ test "test_sparse_matrix_vector_multiply" {
     const x = [_]dtype{ 1, -1, 5, -2, 3 };
     var y: [6]dtype = undefined;
     const y_true = [_]dtype{ 1, -2, -5, -6, -9, -6 };
-    try matrix.matvec(false, &x, &y);
+    try matrix.matvec(&x, &y, .{});
 
     // Check the result is correct
     try testing.expect(std.mem.eql(dtype, &y, &y_true));
@@ -380,11 +388,11 @@ test "test_sparse_matrix_vector_multiply" {
     var y_too_small: [2]dtype = undefined;
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        matrix.matvec(false, &x_too_big, &y),
+        matrix.matvec(&x_too_big, &y, .{}),
     );
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        matrix.matvec(false, &x, &y_too_small),
+        matrix.matvec(&x, &y_too_small, .{}),
     );
 }
 
@@ -404,7 +412,7 @@ test "test_sparse_matrix_vector_multiply_multithreaded" {
     const row_ptrs = [_]usize{ 0, 1, 2, 3, 4, 6, 7 };
 
     var matrix = try CSRMatrix(dtype).init(test_allocator, 6, 5, data.len);
-    defer matrix.deinit(test_allocator);
+    defer matrix.deinit();
 
     matrix.set_data(&data);
     matrix.set_col_indices(&col_indices);
@@ -416,7 +424,6 @@ test "test_sparse_matrix_vector_multiply_multithreaded" {
     // try matrix.matvec(false, test_allocator, &x, &y, n_threads);
     csr_matrix_vector_multiply_unsafe_multithreaded(
         dtype,
-        test_allocator,
         matrix,
         &x,
         &y,
@@ -442,7 +449,7 @@ test "test_sparse_matrix_transpose_vector_multiply" {
     const row_ptrs = [_]usize{ 0, 1, 2, 3, 4, 6, 7 };
 
     var matrix = try CSRMatrix(dtype).init(test_allocator, 6, 5, data.len);
-    defer matrix.deinit(test_allocator);
+    defer matrix.deinit();
 
     matrix.set_data(&data);
     matrix.set_col_indices(&col_indices);
@@ -451,7 +458,7 @@ test "test_sparse_matrix_transpose_vector_multiply" {
     const x = [_]dtype{ 1, -1, 5, -2, 3, 4 };
     var y: [5]dtype = undefined;
     const y_true = [_]dtype{ 1, -2, -5, 21, 1 };
-    try matrix.matvec(true, &x, &y);
+    try matrix.matvec(&x, &y, .{ .transpose = true });
 
     // Check the result is correct
     try testing.expect(std.mem.eql(dtype, &y, &y_true));
@@ -461,10 +468,10 @@ test "test_sparse_matrix_transpose_vector_multiply" {
     var y_too_big: [7]dtype = undefined;
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        matrix.matvec(true, &x_too_small, &y),
+        matrix.matvec(&x_too_small, &y, .{ .transpose = true }),
     );
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        matrix.matvec(true, &x, &y_too_big),
+        matrix.matvec(&x, &y_too_big, .{ .transpose = true }),
     );
 }

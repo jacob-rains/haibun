@@ -107,7 +107,7 @@ test "test_sparse_solve" {
         test_allocator,
         &dok_matrix,
     );
-    defer csr_matrix.deinit(test_allocator);
+    defer csr_matrix.deinit();
 
     const sparse_matrix = SparseMatrix(dtype){ .csr = csr_matrix };
     // Solve conjugate gradients
@@ -120,7 +120,7 @@ test "test_sparse_solve" {
     // Check the solution has converged
     try testing.expect(converged);
     // Multiply solution by CSR matrix to see if it's close to rhs
-    try csr_matrix.matvec(false, &soln, &product);
+    try csr_matrix.matvec(&soln, &product, .{});
     // Check the error is low
     try testing.expectApproxEqAbs(
         0,

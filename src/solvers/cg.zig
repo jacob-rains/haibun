@@ -22,7 +22,7 @@ fn cg_step(
     product: []T, // Needs to be zero, will return to zero after
 ) !void {
     // Compute A * p
-    try sparse_matrix.matvec(false, search, product);
+    try sparse_matrix.matvec(search, product, .{});
 
     var step_size: T = 0;
     var res2: T = 0;

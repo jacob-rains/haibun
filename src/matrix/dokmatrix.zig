@@ -14,6 +14,8 @@ pub const DOKIndex = struct {
 const AccessError = error{OutOfBounds};
 const ArithmeticError = error{DimensionMismatch};
 
+const MatvecOptions = @import("matrix.zig").MatvecOptions;
+
 /// Sparse matrix using Dictionary of Keys storage type
 pub fn DOKMatrix(comptime T: type) type {
     return struct {
@@ -147,11 +149,11 @@ pub fn DOKMatrix(comptime T: type) type {
 
         pub fn matvec(
             self: Self,
-            comptime transpose: bool,
             in_vector: []const T,
             out_vector: []T,
+            options: MatvecOptions,
         ) ArithmeticError!void {
-            if (comptime transpose) {
+            if (options.transpose) {
                 if (self.rows != in_vector.len or self.cols != out_vector.len) {
                     return ArithmeticError.DimensionMismatch;
                 } else {
@@ -366,7 +368,7 @@ test "test_sparse_matrix_vector_multiply" {
     const x = [_]dtype{ 1, -1, 5, -2, 3 };
     var y: [6]dtype = undefined;
     const y_true = [_]dtype{ 1, -2, -5, -6, -9, -6 };
-    try matrix.matvec(false, &x, &y);
+    try matrix.matvec(&x, &y, .{});
 
     // Check the result is correct
     try testing.expect(std.mem.eql(dtype, &y, &y_true));
@@ -376,11 +378,11 @@ test "test_sparse_matrix_vector_multiply" {
     var y_too_small: [2]dtype = undefined;
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        matrix.matvec(false, &x_too_big, &y),
+        matrix.matvec(&x_too_big, &y, .{}),
     );
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        matrix.matvec(false, &x, &y_too_small),
+        matrix.matvec(&x, &y_too_small, .{}),
     );
 }
 
@@ -407,7 +409,7 @@ test "test_sparse_matrix_transpose_vector_multiply" {
     const x = [_]dtype{ 1, -1, 5, -2, 3, 4 };
     var y: [5]dtype = undefined;
     const y_true = [_]dtype{ 1, -2, -5, 21, 1 };
-    try matrix.matvec(true, &x, &y);
+    try matrix.matvec(&x, &y, .{ .transpose = true });
 
     // Check the result is correct
     try testing.expect(std.mem.eql(dtype, &y, &y_true));
@@ -417,10 +419,10 @@ test "test_sparse_matrix_transpose_vector_multiply" {
     var y_too_big: [7]dtype = undefined;
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        matrix.matvec(true, &x_too_small, &y),
+        matrix.matvec(&x_too_small, &y, .{ .transpose = true }),
     );
     try testing.expectError(
         ArithmeticError.DimensionMismatch,
-        matrix.matvec(true, &x, &y_too_big),
+        matrix.matvec(&x, &y_too_big, .{ .transpose = true }),
     );
 }
