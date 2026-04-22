@@ -7,6 +7,7 @@ const std = @import("std");
 const hb = @import("haibun");
 const Mesh = hb.mesh.Mesh;
 
+/// Placeholder for the actual executable
 pub fn main() !void {
     std.debug.print("Hello, world!\n", .{});
 }
