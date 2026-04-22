@@ -14,7 +14,7 @@ general domains and boundary conditions.
     - helpers/polymesh_2_json.py Python script converts polyMesh meshes to JSON meshes readable by Zig
 - [x] Explicit computation of field gradients for arbitrary fields (Green-Gauss only at the moment)
 - [x] Plotting meshes to gnuplot file
-- [x] Sparse matrix submodule with Conjugate Gradient, Conjugate Gradient Normalized, and BiCGStab solvers
+- [x] Sparse matrix submodule with Conjugate Gradient, Conjugate Gradient Normal (CGNR), and BiCGStab solvers
      - [x] Multithreaded matrix operations
 - [x] DILU and Jacobi preconditioners
 
