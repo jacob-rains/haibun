@@ -3,22 +3,24 @@ const testing = std.testing;
 const test_allocator = testing.allocator;
 
 const Allocator = std.mem.Allocator;
-const AutoArrayHashMap = std.AutoArrayHashMap;
+const AutoArrayHashMap = std.array_hash_map.Auto;
 
 pub fn Set(comptime T: type) type {
     return struct {
         const Self = @This();
 
+        allocator: Allocator,
         map: AutoArrayHashMap(T, void),
 
         pub fn init(allocator: Allocator) Self {
             return Self{
-                .map = AutoArrayHashMap(T, void).init(allocator),
+                .allocator = allocator,
+                .map = AutoArrayHashMap(T, void).empty,
             };
         }
 
         pub fn deinit(self: *Self) void {
-            self.map.deinit();
+            self.map.deinit(self.allocator);
         }
 
         pub fn size(self: Self) usize {
@@ -26,7 +28,7 @@ pub fn Set(comptime T: type) type {
         }
 
         pub fn insert(self: *Self, item: T) !void {
-            try self.map.put(item, {});
+            try self.map.put(self.allocator, item, {});
         }
 
         pub fn insert_slice(self: *Self, item_slice: []const T) !void {

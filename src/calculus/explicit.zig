@@ -56,13 +56,14 @@ pub fn compute_element_gradients(
 test "test_green_gauss_gradient" {
     const field = haibun.field;
     const geometry = haibun.geometry;
-    const io = haibun.io;
 
     const dtype = f64;
-    var mesh = try io.read_json_mesh(
+    const io = std.testing.io;
+    var mesh = try haibun.io.read_json_mesh(
+        "test-inputs/meshes/json/laplace_square.json",
         dtype,
         test_allocator,
-        "test-inputs/meshes/json/laplace_square.json",
+        io,
     );
     defer mesh.deinit();
     mesh.process_connectivity();

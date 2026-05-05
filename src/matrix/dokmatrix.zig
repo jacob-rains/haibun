@@ -4,7 +4,7 @@ const test_allocator = testing.allocator;
 const print = std.debug.print;
 
 const Allocator = std.mem.Allocator;
-const AutoArrayHashMap = std.AutoArrayHashMap;
+const AutoArrayHashMap = std.array_hash_map.Auto;
 
 pub const DOKIndex = struct {
     row: usize,
@@ -19,6 +19,7 @@ const MatvecOptions = @import("matrix.zig").MatvecOptions;
 /// Sparse matrix using Dictionary of Keys storage type
 pub fn DOKMatrix(comptime T: type) type {
     return struct {
+        allocator: Allocator,
         components: AutoArrayHashMap(DOKIndex, T),
         rows: usize,
         cols: usize,
@@ -32,7 +33,8 @@ pub fn DOKMatrix(comptime T: type) type {
         /// stored inside
         pub fn init(allocator: Allocator, rows: usize, cols: usize) Self {
             return Self{
-                .components = AutoArrayHashMap(DOKIndex, T).init(allocator),
+                .allocator = allocator,
+                .components = AutoArrayHashMap(DOKIndex, T).empty,
                 .rows = rows,
                 .cols = cols,
                 .sorted = false,
@@ -41,7 +43,7 @@ pub fn DOKMatrix(comptime T: type) type {
 
         /// Deinit underlying data
         pub fn deinit(self: *Self) void {
-            self.components.deinit();
+            self.components.deinit(self.allocator);
         }
 
         /// Getter function, doesn't check if index is inside matrix bounds.
@@ -56,7 +58,7 @@ pub fn DOKMatrix(comptime T: type) type {
         /// Clobbers existing data.
         pub fn set_unsafe(self: *Self, index: DOKIndex, value: T) !void {
             self.sorted = false;
-            try self.components.put(index, value);
+            try self.components.put(self.allocator, index, value);
         }
 
         /// Getter function, checks if index is inside matrix bounds.  If the

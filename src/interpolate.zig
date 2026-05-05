@@ -116,14 +116,15 @@ pub fn correct_scalar_field_skewness(
 test "test_interpolate_scalar_field_to_interior_faces" {
     const field = haibun.field;
     const geometry = haibun.geometry;
-    const io = haibun.io;
 
     const dtype = f64;
+    const io = std.testing.io;
     const tol = 1e-3;
-    var mesh = try io.read_json_mesh(
+    var mesh = try haibun.io.read_json_mesh(
+        "test-inputs/meshes/json/laplace_square.json",
         dtype,
         test_allocator,
-        "test-inputs/meshes/json/laplace_square.json",
+        io,
     );
     defer mesh.deinit();
     mesh.process_connectivity();
@@ -173,14 +174,15 @@ test "test_interpolate_scalar_field_to_interior_faces" {
 test "test_interpolate_gradient_to_interior_faces" {
     const field = haibun.field;
     const geometry = haibun.geometry;
-    const io = haibun.io;
 
     const dtype = f64;
+    const io = std.testing.io;
     const tol = 1e-3;
-    var mesh = try io.read_json_mesh(
+    var mesh = try haibun.io.read_json_mesh(
+        "test-inputs/meshes/json/laplace_square.json",
         dtype,
         test_allocator,
-        "test-inputs/meshes/json/laplace_square.json",
+        io,
     );
     defer mesh.deinit();
     mesh.process_connectivity();

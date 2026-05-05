@@ -19,12 +19,13 @@ general domains and boundary conditions.
 - [x] DILU and Jacobi preconditioners
 
 ## Building
+Haibun currently uses zig version 0.16.0.
 Haibun uses the zig build system for building and testing.  To build the library, run
-```zig
+```
 zig build
 ```
 to run the unit tests, run
-```zig
+```
 zig build test
 ```
 in the haibun directory (If you do it inside the source tree, some tests will fail.)

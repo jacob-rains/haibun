@@ -11,32 +11,50 @@ const Mesh = haibun.mesh.Mesh;
 /// Plots a given face as a 3D polygon in gnuplot format and saves to given file
 fn plot_face(
     comptime T: type,
+    io: std.Io,
     fmt_buf: []u8,
-    file: *std.fs.File,
+    file: *std.Io.File,
     mesh: Mesh(T),
     face: Face,
 ) !void {
-    try file.writeAll(try std.fmt.bufPrint(
+    try file.writeStreamingAll(io, try std.fmt.bufPrint(
         fmt_buf,
         "set object {} polygon from ",
         .{face.id + 1},
     ));
     for (face.nodes) |node_id| {
-        try file.writeAll(try std.fmt.bufPrint(fmt_buf, "{}, {}, {} to ", .{
-            mesh.nodes.?[node_id].x,
-            mesh.nodes.?[node_id].y,
-            mesh.nodes.?[node_id].z,
-        }));
+        try file.writeStreamingAll(io, try std.fmt.bufPrint(
+            fmt_buf,
+            "{}, {}, {} to ",
+            .{
+                mesh.nodes.?[node_id].x,
+                mesh.nodes.?[node_id].y,
+                mesh.nodes.?[node_id].z,
+            },
+        ));
     }
-    try file.writeAll(try std.fmt.bufPrint(fmt_buf, "{}, {}, {}\n", .{
-        mesh.nodes.?[face.nodes[0]].x,
-        mesh.nodes.?[face.nodes[0]].y,
-        mesh.nodes.?[face.nodes[0]].z,
-    }));
-    try file.writeAll("set object");
-    try file.writeAll(try std.fmt.bufPrint(fmt_buf, " {} ", .{face.id + 1}));
-    try file.writeAll("depthorder clip lw 2.0 dashtype solid fc rgb \"gray\" ");
-    try file.writeAll("fillstyle transparent solid 0.80 border rgb \"black\"\n");
+    try file.writeStreamingAll(io, try std.fmt.bufPrint(
+        fmt_buf,
+        "{}, {}, {}\n",
+        .{
+            mesh.nodes.?[face.nodes[0]].x,
+            mesh.nodes.?[face.nodes[0]].y,
+            mesh.nodes.?[face.nodes[0]].z,
+        },
+    ));
+    try file.writeStreamingAll(io, "set object");
+    try file.writeStreamingAll(
+        io,
+        try std.fmt.bufPrint(fmt_buf, " {} ", .{face.id + 1}),
+    );
+    try file.writeStreamingAll(
+        io,
+        "depthorder clip lw 2.0 dashtype solid fc rgb \"gray\" ",
+    );
+    try file.writeStreamingAll(
+        io,
+        "fillstyle transparent solid 0.80 border rgb \"black\"\n",
+    );
 }
 
 /// Computes the box extents for a given mesh
@@ -62,39 +80,46 @@ fn mesh_extents(comptime T: type, mesh: Mesh(T)) struct {
 }
 
 /// Plots all faces of a given mesh in gnuplot format
-pub fn plot_mesh(comptime T: type, file: *std.fs.File, mesh: Mesh(T)) !void {
+pub fn plot_mesh(
+    comptime T: type,
+    io: std.Io,
+    file: *std.Io.File,
+    mesh: Mesh(T),
+) !void {
     const extents = mesh_extents(T, mesh);
     var fmt_buf: [128]u8 = undefined;
-    try file.writeAll("set style data lines\n");
-    try file.writeAll("set title \"Mesh\"\n");
-    try file.writeAll("set xrange");
-    try file.writeAll(try std.fmt.bufPrint(&fmt_buf, " [ {} : {} ] ", .{
+    try file.writeStreamingAll(io, "set style data lines\n");
+    try file.writeStreamingAll(io, "set title \"Mesh\"\n");
+    try file.writeStreamingAll(io, "set xrange");
+    try file.writeStreamingAll(io, try std.fmt.bufPrint(&fmt_buf, " [ {} : {} ] ", .{
         extents.lower_bound.x,
         extents.upper_bound.x,
     }));
-    try file.writeAll("noreverse nowriteback\n");
-    try file.writeAll("set yrange");
-    try file.writeAll(try std.fmt.bufPrint(&fmt_buf, " [ {} : {} ] ", .{
+    try file.writeStreamingAll(io, "noreverse nowriteback\n");
+    try file.writeStreamingAll(io, "set yrange");
+    try file.writeStreamingAll(io, try std.fmt.bufPrint(&fmt_buf, " [ {} : {} ] ", .{
         extents.lower_bound.y,
         extents.upper_bound.y,
     }));
-    try file.writeAll("noreverse nowriteback\n");
-    try file.writeAll("set zrange");
-    try file.writeAll(try std.fmt.bufPrint(&fmt_buf, " [ {} : {} ] ", .{
+    try file.writeStreamingAll(io, "noreverse nowriteback\n");
+    try file.writeStreamingAll(io, "set zrange");
+    try file.writeStreamingAll(io, try std.fmt.bufPrint(&fmt_buf, " [ {} : {} ] ", .{
         extents.lower_bound.z,
         extents.upper_bound.z,
     }));
-    try file.writeAll("noreverse nowriteback\n");
-    try file.writeAll("unset label\n");
-    try file.writeAll("unset key\n");
+    try file.writeStreamingAll(io, "noreverse nowriteback\n");
+    try file.writeStreamingAll(io, "unset label\n");
+    try file.writeStreamingAll(io, "unset key\n");
     for (mesh.faces.?) |face| {
-        try plot_face(T, &fmt_buf, file, mesh, face);
+        try plot_face(T, io, &fmt_buf, file, mesh, face);
     }
-    try file.writeAll("splot -10\n");
+    try file.writeStreamingAll(io, "splot -10\n");
 }
 
 test "test_plot_triangles" {
     const Element = haibun.mesh.Element;
+
+    const io = std.testing.io;
 
     const dtype = f64;
     const n_0 = Vec3(dtype){ .x = 0.0, .y = 0.0, .z = 1.0 };
@@ -132,81 +157,93 @@ test "test_plot_triangles" {
     try mesh.set_neighbors(&[_]usize{1});
     mesh.process_connectivity();
 
-    var file: std.fs.File =
-        try std.fs.cwd().createFile("test-outputs/triangles.gp", .{});
-    defer file.close();
-    try plot_mesh(dtype, &file, mesh);
+    var file: std.Io.File =
+        try std.Io.Dir.cwd().createFile(io, "test-outputs/triangles.gp", .{});
+    defer file.close(io);
+    try plot_mesh(dtype, io, &file, mesh);
 }
 
 test "test_plot_nonorthogonal" {
-    const io = haibun.io;
-
     const dtype = f64;
+    const io = std.testing.io;
 
-    var mesh = try io.read_json_mesh(
+    var mesh = try haibun.io.read_json_mesh(
+        "test-inputs/meshes/json/nonorthogonal.json",
         dtype,
         test_allocator,
-        "test-inputs/meshes/json/nonorthogonal.json",
+        io,
     );
     defer mesh.deinit();
     mesh.process_connectivity();
 
-    var file: std.fs.File =
-        try std.fs.cwd().createFile("test-outputs/nonorthogonal.gp", .{});
-    defer file.close();
-    try plot_mesh(dtype, &file, mesh);
+    var file: std.Io.File =
+        try std.Io.Dir.cwd().createFile(
+            io,
+            "test-outputs/nonorthogonal.gp",
+            .{},
+        );
+    defer file.close(io);
+    try plot_mesh(dtype, io, &file, mesh);
 }
 
 test "test_plot_laplace_square" {
-    const io = haibun.io;
-
     const dtype = f64;
-    var mesh = try io.read_json_mesh(
+    const io = std.testing.io;
+    var mesh = try haibun.io.read_json_mesh(
+        "test-inputs/meshes/json/laplace_square.json",
         dtype,
         test_allocator,
-        "test-inputs/meshes/json/laplace_square.json",
+        io,
     );
     defer mesh.deinit();
     mesh.process_connectivity();
 
-    var file: std.fs.File =
-        try std.fs.cwd().createFile("test-outputs/laplace_square.gp", .{});
-    defer file.close();
-    try plot_mesh(dtype, &file, mesh);
+    var file: std.Io.File =
+        try std.Io.Dir.cwd().createFile(
+            io,
+            "test-outputs/laplace_square.gp",
+            .{},
+        );
+    defer file.close(io);
+    try plot_mesh(dtype, io, &file, mesh);
 }
 
 test "test_plot_elbow" {
-    const io = haibun.io;
-
     const dtype = f64;
-    var mesh = try io.read_json_mesh(
+    const io = std.testing.io;
+    var mesh = try haibun.io.read_json_mesh(
+        "test-inputs/meshes/json/elbow.json",
         dtype,
         test_allocator,
-        "test-inputs/meshes/json/elbow.json",
+        io,
     );
     defer mesh.deinit();
     mesh.process_connectivity();
 
-    var file: std.fs.File =
-        try std.fs.cwd().createFile("test-outputs/elbow.gp", .{});
-    defer file.close();
-    try plot_mesh(dtype, &file, mesh);
+    var file: std.Io.File =
+        try std.Io.Dir.cwd().createFile(io, "test-outputs/elbow.gp", .{});
+    defer file.close(io);
+    try plot_mesh(dtype, io, &file, mesh);
 }
 
 test "test_plot_square_elbow" {
-    const io = haibun.io;
-
     const dtype = f64;
-    var mesh = try io.read_json_mesh(
+    const io = std.testing.io;
+    var mesh = try haibun.io.read_json_mesh(
+        "test-inputs/meshes/json/square_elbow.json",
         dtype,
         test_allocator,
-        "test-inputs/meshes/json/square_elbow.json",
+        io,
     );
     defer mesh.deinit();
     mesh.process_connectivity();
 
-    var file: std.fs.File =
-        try std.fs.cwd().createFile("test-outputs/square_elbow.gp", .{});
-    defer file.close();
-    try plot_mesh(dtype, &file, mesh);
+    var file: std.Io.File =
+        try std.Io.Dir.cwd().createFile(
+            io,
+            "test-outputs/square_elbow.gp",
+            .{},
+        );
+    defer file.close(io);
+    try plot_mesh(dtype, io, &file, mesh);
 }

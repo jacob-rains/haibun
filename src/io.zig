@@ -107,9 +107,10 @@ fn polymesh_to_mesh(
 }
 
 pub fn read_json_mesh(
+    mesh_filename: []const u8,
     comptime T: type,
     allocator: Allocator,
-    mesh_filename: []const u8,
+    io: std.Io,
 ) !Mesh(T) {
     // Structure of JSON file
     const JSONMesh = polymesh(T);
@@ -118,10 +119,11 @@ pub fn read_json_mesh(
     defer arena.deinit();
     const arena_allocator = arena.allocator();
     // Read file
-    const json_text = try std.fs.cwd().readFileAlloc(
-        arena_allocator,
+    const json_text = try std.Io.Dir.cwd().readFileAlloc(
+        io,
         mesh_filename,
-        std.math.maxInt(usize),
+        arena_allocator,
+        .unlimited,
     );
 
     // Parse the full file as the JSON object
@@ -137,23 +139,28 @@ pub fn read_json_mesh(
 pub fn scalar_field_to_csv(
     filename: []const u8,
     comptime T: type,
+    io: std.Io,
     coord_field: VectorField(T),
     scalar_field: ScalarField(T),
 ) !void {
     if (coord_field.len != scalar_field.len) return IoError.DimensionMismatch;
 
-    var csv_file: std.fs.File = try std.fs.cwd().createFile(filename, .{});
-    defer csv_file.close();
+    var csv_file: std.Io.File = try std.Io.Dir.cwd().createFile(io, filename, .{});
+    defer csv_file.close(io);
 
     var fmt_buf: [128]u8 = undefined;
-    try csv_file.writeAll("\"x\",\"y\",\"z\",\"field\"\n");
+    try csv_file.writeStreamingAll(io, "\"x\",\"y\",\"z\",\"field\"\n");
     for (0..coord_field.len) |i_field| {
-        try csv_file.writeAll(try std.fmt.bufPrint(&fmt_buf, "{e},{e},{e},", .{
-            coord_field[i_field].x,
-            coord_field[i_field].y,
-            coord_field[i_field].z,
-        }));
-        try csv_file.writeAll(try std.fmt.bufPrint(
+        try csv_file.writeStreamingAll(io, try std.fmt.bufPrint(
+            &fmt_buf,
+            "{e},{e},{e},",
+            .{
+                coord_field[i_field].x,
+                coord_field[i_field].y,
+                coord_field[i_field].z,
+            },
+        ));
+        try csv_file.writeStreamingAll(io, try std.fmt.bufPrint(
             &fmt_buf,
             "{e}\n",
             .{scalar_field[i_field]},
@@ -164,29 +171,39 @@ pub fn scalar_field_to_csv(
 pub fn vector_field_to_csv(
     filename: []const u8,
     comptime T: type,
+    io: std.Io,
     coord_field: VectorField(T),
     vector_field: VectorField(T),
 ) !void {
     if (coord_field.len != vector_field.len) return IoError.DimensionMismatch;
 
-    var csv_file: std.fs.File = try std.fs.cwd().createFile(filename, .{});
-    defer csv_file.close();
+    var csv_file: std.Io.File = try std.Io.Dir.cwd().createFile(io, filename, .{});
+    defer csv_file.close(io);
 
     var fmt_buf: [128]u8 = undefined;
-    try csv_file.writeAll(
+    try csv_file.writeStreamingAll(
+        io,
         "\"x\",\"y\",\"z\",\"field_x\",\"field_y\",\"field_z\"\n",
     );
     for (0..coord_field.len) |i_field| {
-        try csv_file.writeAll(try std.fmt.bufPrint(&fmt_buf, "{e},{e},{e},", .{
-            coord_field[i_field].x,
-            coord_field[i_field].y,
-            coord_field[i_field].z,
-        }));
-        try csv_file.writeAll(try std.fmt.bufPrint(&fmt_buf, "{e},{e},{e}\n", .{
-            vector_field[i_field].x,
-            vector_field[i_field].y,
-            vector_field[i_field].z,
-        }));
+        try csv_file.writeStreamingAll(io, try std.fmt.bufPrint(
+            &fmt_buf,
+            "{e},{e},{e},",
+            .{
+                coord_field[i_field].x,
+                coord_field[i_field].y,
+                coord_field[i_field].z,
+            },
+        ));
+        try csv_file.writeStreamingAll(io, try std.fmt.bufPrint(
+            &fmt_buf,
+            "{e},{e},{e}\n",
+            .{
+                vector_field[i_field].x,
+                vector_field[i_field].y,
+                vector_field[i_field].z,
+            },
+        ));
     }
 }
 
@@ -213,10 +230,12 @@ test "test_read_json" {
     const Set = haibun.set.Set;
 
     const dtype = f64;
+    const io = std.testing.io;
     var mesh = try read_json_mesh(
+        "test-inputs/meshes/json/nonorthogonal.json",
         dtype,
         testing_allocator,
-        "test-inputs/meshes/json/nonorthogonal.json",
+        io,
     );
     defer mesh.deinit();
 
@@ -333,10 +352,12 @@ test "test_fields_to_csv" {
     const field = haibun.field;
 
     const dtype = f64;
+    const io = std.testing.io;
     var mesh = try read_json_mesh(
+        "test-inputs/meshes/json/nonorthogonal.json",
         dtype,
         testing_allocator,
-        "test-inputs/meshes/json/nonorthogonal.json",
+        io,
     );
     defer mesh.deinit();
     mesh.process_connectivity();
@@ -381,24 +402,28 @@ test "test_fields_to_csv" {
     try scalar_field_to_csv(
         "test-outputs/elem_phi.csv",
         dtype,
+        io,
         elem_centroids,
         elem_phi,
     );
     try scalar_field_to_csv(
         "test-outputs/face_phi.csv",
         dtype,
+        io,
         face_centroids,
         face_phi,
     );
     try vector_field_to_csv(
         "test-outputs/elem_grad_phi.csv",
         dtype,
+        io,
         elem_centroids,
         elem_grad_phi,
     );
     try vector_field_to_csv(
         "test-outputs/elem_true_grad_phi.csv",
         dtype,
+        io,
         elem_centroids,
         elem_true_grad_phi,
     );
