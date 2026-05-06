@@ -134,7 +134,7 @@ pub fn CSRMatrix(comptime T: type) type {
                     return ArithmeticError.DimensionMismatch;
                 } else {
                     @memset(out_vector, 0);
-                    csr_matrix_vector_multiply_unsafe_multithreaded(
+                    csr_matrix_vector_multiply_unsafe_async(
                         T,
                         self,
                         in_vector,
@@ -166,7 +166,7 @@ fn csr_row_inner_product(
 
 /// Performs sparse matrix-vector multiplication without bounds checking.
 /// The result is stored in out_vector.
-fn csr_matrix_vector_multiply_unsafe_multithreaded(
+fn csr_matrix_vector_multiply_unsafe_async(
     comptime T: type,
     matrix: CSRMatrix(T),
     in_vector: []const T,
@@ -426,7 +426,7 @@ test "test_sparse_matrix_vector_multiply_multithreaded" {
     // try matrix.matvec(false, test_allocator, &x, &y, n_threads);
     var group: std.Io.Group = .init;
     errdefer group.cancel(io);
-    csr_matrix_vector_multiply_unsafe_multithreaded(
+    csr_matrix_vector_multiply_unsafe_async(
         dtype,
         matrix,
         &x,
