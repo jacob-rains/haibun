@@ -3,7 +3,6 @@ const testing = std.testing;
 const test_allocator = testing.allocator;
 
 const Allocator = std.mem.Allocator;
-const AutoArrayHashMap = std.AutoArrayHashMap;
 
 const AccessError = error{OutOfBounds};
 const ArithmeticError = error{DimensionMismatch};
@@ -140,7 +139,8 @@ pub fn CSRMatrix(comptime T: type) type {
                         self,
                         in_vector,
                         out_vector,
-                        options.n_threads,
+                        options.asyncio,
+                        options.thread_group_ptr,
                     );
                 }
             }
@@ -171,32 +171,33 @@ fn csr_matrix_vector_multiply_unsafe_multithreaded(
     matrix: CSRMatrix(T),
     in_vector: []const T,
     out_vector: []T,
-    n_threads: usize,
+    asyncio: ?std.Io,
+    thread_group_ptr: ?*std.Io.Group,
 ) void {
-    if (n_threads == 1) {
-        csr_matrix_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
-        return;
+    // If multithreaded, do tasks asynchronously
+    if (asyncio) |io| {
+        if (thread_group_ptr) |group| {
+            // This is a workaround to pass generic functions to group.async
+            // If we pass csr_row_inner_product directly to group.async,
+            // std.meta.ArgsTuple thinks CSRMatrix(T), []const T, and []T have
+            // no compile-known type even when T is marked comptime.
+            const async_type_resolver = struct {
+                pub fn async_func(row_i: usize, mat: CSRMatrix(T), in_vec: []const T, out_vec: []T) void {
+                    csr_row_inner_product(T, &mat, in_vec, out_vec, row_i);
+                }
+            };
+            for (0..matrix.rows) |row_i| {
+                group.async(
+                    io,
+                    async_type_resolver.async_func,
+                    .{ row_i, matrix, in_vector, out_vector },
+                );
+            }
+            return;
+        }
     }
-    var pool: std.Thread.Pool = undefined;
-    pool.init(.{
-        .allocator = matrix.allocator,
-        .n_jobs = n_threads,
-    }) catch {
-        csr_matrix_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
-        return;
-    };
-    defer pool.deinit();
-
-    var group: std.Thread.WaitGroup = .{};
-
-    for (0..matrix.rows) |row_i| {
-        pool.spawnWg(
-            &group,
-            csr_row_inner_product,
-            .{ T, &matrix, in_vector, out_vector, row_i },
-        );
-    }
-    group.wait();
+    // Otherwise, default to single-threaded
+    csr_matrix_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
 }
 
 /// Performs sparse matrix-vector multiplication without bounds checking.
@@ -356,6 +357,7 @@ test "test_csr_matrix_eql" {
 
 test "test_sparse_matrix_vector_multiply" {
     const dtype = f64;
+    const io = std.testing.io;
 
     // [1          ]
     // [  2        ]
@@ -378,7 +380,7 @@ test "test_sparse_matrix_vector_multiply" {
     const x = [_]dtype{ 1, -1, 5, -2, 3 };
     var y: [6]dtype = undefined;
     const y_true = [_]dtype{ 1, -2, -5, -6, -9, -6 };
-    try matrix.matvec(&x, &y, .{});
+    try matrix.matvec(&x, &y, .{ .asyncio = io });
 
     // Check the result is correct
     try testing.expect(std.mem.eql(dtype, &y, &y_true));
@@ -398,7 +400,7 @@ test "test_sparse_matrix_vector_multiply" {
 
 test "test_sparse_matrix_vector_multiply_multithreaded" {
     const dtype = f64;
-    const n_threads = 4;
+    const io = std.testing.io;
 
     // [1          ]
     // [  2        ]
@@ -422,13 +424,17 @@ test "test_sparse_matrix_vector_multiply_multithreaded" {
     var y: [6]dtype = undefined;
     const y_true = [_]dtype{ 1, -2, -5, -6, -9, -6 };
     // try matrix.matvec(false, test_allocator, &x, &y, n_threads);
+    var group: std.Io.Group = .init;
+    errdefer group.cancel(io);
     csr_matrix_vector_multiply_unsafe_multithreaded(
         dtype,
         matrix,
         &x,
         &y,
-        n_threads,
+        io,
+        &group,
     );
+    try group.await(io);
 
     // Check the result is correct
     try testing.expect(std.mem.eql(dtype, &y, &y_true));

@@ -14,7 +14,8 @@ pub const ArithmeticError = error{DimensionMismatch};
 
 pub const MatvecOptions = struct {
     transpose: bool = false,
-    n_threads: usize = 1,
+    asyncio: ?std.Io = null,
+    thread_group_ptr: ?*std.Io.Group = null,
 };
 
 pub fn SparseMatrix(comptime T: type) type {
