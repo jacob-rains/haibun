@@ -12,10 +12,16 @@ pub const CSRMatrix = csr.CSRMatrix;
 
 pub const ArithmeticError = error{DimensionMismatch};
 
+/// Grouped asyncio and thread_group_ptr together
+/// since they are required together.
+pub const AsyncContext = struct {
+    asyncio: std.Io,
+    thread_group_ptr: *std.Io.Group,
+};
+
 pub const MatvecOptions = struct {
     transpose: bool = false,
-    asyncio: ?std.Io = null,
-    thread_group_ptr: ?*std.Io.Group = null,
+    async_context: ?AsyncContext = null,
 };
 
 pub fn SparseMatrix(comptime T: type) type {

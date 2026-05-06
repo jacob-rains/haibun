@@ -134,19 +134,17 @@ pub fn CSRMatrix(comptime T: type) type {
                     return ArithmeticError.DimensionMismatch;
                 } else {
                     @memset(out_vector, 0);
-                    if (options.asyncio) |io| {
-                        if (options.thread_group_ptr) |group_ptr| {
-                            csr_matrix_vector_multiply_unsafe_async(
-                                T,
-                                self,
-                                in_vector,
-                                out_vector,
-                                io,
-                                group_ptr,
-                            );
-                            try group_ptr.await(io);
-                            return;
-                        }
+                    if (options.async_context) |context| {
+                        csr_matrix_vector_multiply_unsafe_async(
+                            T,
+                            self,
+                            in_vector,
+                            out_vector,
+                            context.asyncio,
+                            context.thread_group_ptr,
+                        );
+                        try context.thread_group_ptr.await(context.asyncio);
+                        return;
                     }
                     csr_matrix_vector_multiply_unsafe(
                         T,
@@ -366,7 +364,6 @@ test "test_csr_matrix_eql" {
 
 test "test_sparse_matrix_vector_multiply" {
     const dtype = f64;
-    const io = std.testing.io;
 
     // [1          ]
     // [  2        ]
@@ -389,7 +386,7 @@ test "test_sparse_matrix_vector_multiply" {
     const x = [_]dtype{ 1, -1, 5, -2, 3 };
     var y: [6]dtype = undefined;
     const y_true = [_]dtype{ 1, -2, -5, -6, -9, -6 };
-    try matrix.matvec(&x, &y, .{ .asyncio = io });
+    try matrix.matvec(&x, &y, .{});
 
     // Check the result is correct
     try testing.expect(std.mem.eql(dtype, &y, &y_true));
@@ -407,7 +404,7 @@ test "test_sparse_matrix_vector_multiply" {
     );
 }
 
-test "test_sparse_matrix_vector_multiply_multithreaded" {
+test "test_sparse_matrix_vector_multiply_async" {
     const dtype = f64;
     const io = std.testing.io;
 
@@ -435,15 +432,10 @@ test "test_sparse_matrix_vector_multiply_multithreaded" {
     // try matrix.matvec(false, test_allocator, &x, &y, n_threads);
     var group: std.Io.Group = .init;
     errdefer group.cancel(io);
-    csr_matrix_vector_multiply_unsafe_async(
-        dtype,
-        matrix,
-        &x,
-        &y,
-        io,
-        &group,
-    );
-    try group.await(io);
+    try matrix.matvec(&x, &y, .{ .async_context = .{
+        .asyncio = io,
+        .thread_group_ptr = &group,
+    } });
 
     // Check the result is correct
     try testing.expect(std.mem.eql(dtype, &y, &y_true));
