@@ -116,7 +116,7 @@ pub fn CSRMatrix(comptime T: type) type {
             in_vector: []const T,
             out_vector: []T,
             options: MatvecOptions,
-        ) ArithmeticError!void {
+        ) !void {
             if (options.transpose) {
                 if (self.rows != in_vector.len or self.cols != out_vector.len) {
                     return ArithmeticError.DimensionMismatch;
@@ -134,13 +134,25 @@ pub fn CSRMatrix(comptime T: type) type {
                     return ArithmeticError.DimensionMismatch;
                 } else {
                     @memset(out_vector, 0);
-                    csr_matrix_vector_multiply_unsafe_async(
+                    if (options.asyncio) |io| {
+                        if (options.thread_group_ptr) |group_ptr| {
+                            csr_matrix_vector_multiply_unsafe_async(
+                                T,
+                                self,
+                                in_vector,
+                                out_vector,
+                                io,
+                                group_ptr,
+                            );
+                            try group_ptr.await(io);
+                            return;
+                        }
+                    }
+                    csr_matrix_vector_multiply_unsafe(
                         T,
                         self,
                         in_vector,
                         out_vector,
-                        options.asyncio,
-                        options.thread_group_ptr,
                     );
                 }
             }
@@ -171,33 +183,30 @@ fn csr_matrix_vector_multiply_unsafe_async(
     matrix: CSRMatrix(T),
     in_vector: []const T,
     out_vector: []T,
-    asyncio: ?std.Io,
-    thread_group_ptr: ?*std.Io.Group,
+    io: std.Io,
+    group: *std.Io.Group,
 ) void {
-    // If multithreaded, do tasks asynchronously
-    if (asyncio) |io| {
-        if (thread_group_ptr) |group| {
-            // This is a workaround to pass generic functions to group.async
-            // If we pass csr_row_inner_product directly to group.async,
-            // std.meta.ArgsTuple thinks CSRMatrix(T), []const T, and []T have
-            // no compile-known type even when T is marked comptime.
-            const async_type_resolver = struct {
-                pub fn async_func(row_i: usize, mat: CSRMatrix(T), in_vec: []const T, out_vec: []T) void {
-                    csr_row_inner_product(T, &mat, in_vec, out_vec, row_i);
-                }
-            };
-            for (0..matrix.rows) |row_i| {
-                group.async(
-                    io,
-                    async_type_resolver.async_func,
-                    .{ row_i, matrix, in_vector, out_vector },
-                );
-            }
-            return;
+    // This is a workaround to pass generic functions to group.async
+    // If we pass csr_row_inner_product directly to group.async,
+    // std.meta.ArgsTuple thinks CSRMatrix(T), []const T, and []T have
+    // no compile-known type even when T is marked comptime.
+    const async_type_resolver = struct {
+        pub fn async_func(
+            mat: CSRMatrix(T),
+            in_vec: []const T,
+            out_vec: []T,
+            row_i: usize,
+        ) void {
+            csr_row_inner_product(T, &mat, in_vec, out_vec, row_i);
         }
+    };
+    for (0..matrix.rows) |row_i| {
+        group.async(
+            io,
+            async_type_resolver.async_func,
+            .{ matrix, in_vector, out_vector, row_i },
+        );
     }
-    // Otherwise, default to single-threaded
-    csr_matrix_vector_multiply_unsafe(T, matrix, in_vector, out_vector);
 }
 
 /// Performs sparse matrix-vector multiplication without bounds checking.
