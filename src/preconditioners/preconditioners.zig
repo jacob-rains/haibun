@@ -8,8 +8,8 @@ const haibun = @import("../haibun.zig");
 const SparseMatrix = haibun.matrix.SparseMatrix;
 const CSRMatrix = haibun.matrix.CSRMatrix;
 
-pub const DILUPreconditioner = @import("dilu.zig").DILUPreconditioner;
-pub const JacobiPreconditioner = @import("jacobi.zig").JacobiPreconditioner;
+pub const DILU = @import("dilu.zig").DILU;
+pub const Jacobi = @import("jacobi.zig").Jacobi;
 
 /// All preconditioners must implement these interface methods to be used
 /// in the code
@@ -158,7 +158,7 @@ test "test_jacobi_preconditioner" {
     csr_matrix.csr.set_col_indices(&csr_col_indices);
     csr_matrix.csr.set_row_ptrs(&csr_row_ptrs);
 
-    var sparse_precon = JacobiPreconditioner(dtype){};
+    var sparse_precon = Jacobi(dtype){};
     const preconditioner = sparse_precon.preconditioner();
     defer preconditioner.deinit(test_allocator);
 
@@ -232,7 +232,7 @@ test "test_dilu_preconditioner" {
     csr_matrix.csr.set_col_indices(&csr_col_indices);
     csr_matrix.csr.set_row_ptrs(&csr_row_ptrs);
 
-    var sparse_precon = DILUPreconditioner(dtype){};
+    var sparse_precon = DILU(dtype){};
     const preconditioner = sparse_precon.preconditioner();
     defer preconditioner.deinit(test_allocator);
 

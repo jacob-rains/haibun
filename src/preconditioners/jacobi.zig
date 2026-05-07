@@ -12,7 +12,7 @@ const ConstructError = error{DimensionMismatch};
 const Preconditioner = @import("preconditioners.zig").Preconditioner;
 
 /// Jacobi diagonal preconditioner
-pub fn JacobiPreconditioner(comptime T: type) type {
+pub fn Jacobi(comptime T: type) type {
     return struct {
         inverse_diagonal: ?[]T = null,
 
@@ -115,7 +115,7 @@ test "test_jacobi_preconditioner" {
     csr_matrix.csr.set_col_indices(&csr_col_indices);
     csr_matrix.csr.set_row_ptrs(&csr_row_ptrs);
 
-    var sparse_precon = JacobiPreconditioner(dtype){};
+    var sparse_precon = Jacobi(dtype){};
     const preconditioner = sparse_precon.preconditioner();
     defer preconditioner.deinit(test_allocator);
 

@@ -13,7 +13,7 @@ const ConstructError = error{DimensionMismatch};
 const Preconditioner = @import("preconditioners.zig").Preconditioner;
 
 /// Diagonal Incomplute LU decomposition preconditioner
-pub fn DILUPreconditioner(comptime T: type) type {
+pub fn DILU(comptime T: type) type {
     return struct {
         diagonal: ?[]T = null,
         sparse_ptr: ?*const CSRMatrix(T) = null,
@@ -149,7 +149,7 @@ test "test_dilu_preconditioner" {
     csr_matrix.csr.set_col_indices(&csr_col_indices);
     csr_matrix.csr.set_row_ptrs(&csr_row_ptrs);
 
-    var sparse_precon = DILUPreconditioner(dtype){};
+    var sparse_precon = DILU(dtype){};
     const preconditioner = sparse_precon.preconditioner();
     defer preconditioner.deinit(test_allocator);
 
