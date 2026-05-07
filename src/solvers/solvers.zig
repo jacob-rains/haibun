@@ -23,7 +23,6 @@ pub fn SparseSolverOptions(comptime T: type) type {
         max_iterations: usize = 1000,
         relative_tolerance: T = 1e-8,
         solver: SparseSolver = .BiCGStab,
-        n_threads: usize = 1,
     };
 }
 
