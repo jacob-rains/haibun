@@ -11,6 +11,11 @@ const CSRMatrix = haibun.matrix.CSRMatrix;
 const dilu = @import("dilu.zig");
 const jacobi = @import("jacobi.zig");
 
+test {
+    _ = jacobi;
+    _ = dilu;
+}
+
 pub const DILU = dilu.DILU;
 pub const Jacobi = jacobi.Jacobi;
 
@@ -104,11 +109,6 @@ pub fn NoPreconditioner(comptime T: type) type {
         pub fn construct(_: *Self, _: Allocator, _: *const SparseMatrix(T)) !void {}
         pub fn deinit(_: *Self, _: Allocator) void {}
     };
-}
-
-test {
-    _ = jacobi;
-    _ = dilu;
 }
 
 test "test_no_preconditioner" {

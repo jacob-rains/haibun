@@ -7,6 +7,12 @@ pub const dok = @import("dokmatrix.zig");
 
 pub const convert = @import("convert.zig");
 
+test {
+    _ = convert;
+    _ = csr;
+    _ = dok;
+}
+
 pub const DOKMatrix = dok.DOKMatrix;
 pub const CSRMatrix = csr.CSRMatrix;
 
@@ -65,12 +71,6 @@ pub fn SparseMatrix(comptime T: type) type {
             }
         }
     };
-}
-
-test {
-    _ = convert;
-    _ = csr;
-    _ = dok;
 }
 
 test "test_dok_matrix_vector_multiply" {
