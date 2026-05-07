@@ -12,7 +12,7 @@ const matrix = haibun.matrix;
 const field = haibun.field;
 const SparseMatrix = matrix.SparseMatrix;
 
-pub const SparseSolver = union(enum) {
+pub const SparseSolver = enum {
     CG,
     CGN,
     BiCGStab,
