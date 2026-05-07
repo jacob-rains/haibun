@@ -7,62 +7,50 @@ pub const bicgstab = @import("bicgstab.zig");
 pub const cg = @import("cg.zig");
 pub const cgne = @import("cgne.zig");
 
+pub const BiCGStab = bicgstab.BiCGStab;
+pub const CG = cg.CG;
+pub const CGNE = cgne.CGNE;
+
 const haibun = @import("../haibun.zig");
 const matrix = haibun.matrix;
 const field = haibun.field;
 const SparseMatrix = matrix.SparseMatrix;
 
-pub const SparseSolver = enum {
-    CG,
-    CGN,
-    BiCGStab,
-};
-
-pub fn SparseSolverOptions(comptime T: type) type {
+pub fn Solver(comptime T: type) type {
     return struct {
-        max_iterations: usize = 1000,
-        relative_tolerance: T = 1e-8,
-        solver: SparseSolver = .BiCGStab,
+        ptr: *anyopaque,
+        solver_fn: *const fn (
+            ptr: *anyopaque,
+            Allocator,
+            SparseMatrix(T),
+            []const T,
+            []T,
+        ) anyerror!bool,
+
+        const Self = @This();
+
+        pub fn solve(
+            self: Self,
+            allocator: Allocator,
+            sparse_matrix: SparseMatrix(T),
+            right_hand_side: []const T,
+            solution: []T,
+        ) !bool {
+            return self.solver_fn(
+                self.ptr,
+                allocator,
+                sparse_matrix,
+                right_hand_side,
+                solution,
+            );
+        }
     };
 }
 
-pub fn sparse_solve(
-    comptime T: type,
-    allocator: Allocator,
-    sparse_matrix: SparseMatrix(T),
-    right_hand_side: []const T,
-    solution: []T,
-    opts: SparseSolverOptions(T),
-) !bool {
-    return switch (opts.solver) {
-        .CG => try cg.sparse_solve_cg(
-            T,
-            allocator,
-            sparse_matrix,
-            right_hand_side,
-            solution,
-            opts.relative_tolerance,
-            opts.max_iterations,
-        ),
-        .CGN => try cgne.sparse_solve_cgne(
-            T,
-            allocator,
-            sparse_matrix,
-            right_hand_side,
-            solution,
-            opts.relative_tolerance,
-            opts.max_iterations,
-        ),
-        .BiCGStab => try bicgstab.sparse_solve_bicgstab(
-            T,
-            allocator,
-            sparse_matrix,
-            right_hand_side,
-            solution,
-            opts.relative_tolerance,
-            opts.max_iterations,
-        ),
-    };
+test {
+    _ = cg;
+    _ = cgne;
+    _ = bicgstab;
 }
 
 test "test_sparse_solve" {
@@ -109,13 +97,17 @@ test "test_sparse_solve" {
     defer csr_matrix.deinit();
 
     const sparse_matrix = SparseMatrix(dtype){ .csr = csr_matrix };
+    var sparse_solver = BiCGStab(dtype){
+        .relative_tolerance = rel_tol,
+        .max_iterations = max_iter,
+    };
     // Solve conjugate gradients
-    const converged =
-        try sparse_solve(dtype, test_allocator, sparse_matrix, &rhs, &soln, .{
-            .max_iterations = max_iter,
-            .relative_tolerance = rel_tol,
-            .solver = .BiCGStab,
-        });
+    const converged = try sparse_solver.solver().solve(
+        test_allocator,
+        sparse_matrix,
+        &rhs,
+        &soln,
+    );
     // Check the solution has converged
     try testing.expect(converged);
     // Multiply solution by CSR matrix to see if it's close to rhs
