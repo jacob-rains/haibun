@@ -13,37 +13,48 @@ const ArithmeticError = matrix.ArithmeticError;
 const SparseMatrix = matrix.SparseMatrix;
 const Solver = @import("solvers.zig").Solver;
 
-/// Performs a single step of the conjugate gradient method.
-fn cg_step(
-    comptime T: type,
-    sparse_matrix: SparseMatrix(T),
-    solution: []T,
-    residual: []T,
-    search: []T,
-    product: []T, // Needs to be zero, will return to zero after
-) !void {
-    // Compute A * p
-    try sparse_matrix.matvec(search, product, .{});
+pub fn CG(comptime T: type) type {
+    return struct {
+        max_iterations: usize = 1000,
+        relative_tolerance: T = 1e-8,
 
-    var step_size: T = 0;
-    var res2: T = 0;
-    var improvement: T = 0;
+        const Self = @This();
 
-    // Explicitly writing loops since I can do multiple operations per step
-    for (0..residual.len) |i| {
-        step_size += search[i] * product[i];
-        res2 += residual[i] * residual[i];
-    }
-    step_size = res2 / step_size;
-    for (0..solution.len) |i| {
-        solution[i] += step_size * search[i];
-        residual[i] -= step_size * product[i];
-        improvement += residual[i] * residual[i] / res2;
-    }
-    for (0..search.len) |i| {
-        product[i] = 0; // Reset to zero to save the zeroing loop for the caller
-        search[i] = residual[i] + improvement * search[i];
-    }
+        // Implement the Solver interface
+        pub fn solver(self: *Self) Solver(T) {
+            return .{
+                .ptr = self,
+                .solver_fn = solve,
+            };
+        }
+
+        /// Solve the linear system Ax=b for sparse A using conjugate gradient descent.
+        /// Assumes A is symmetric positive definite.
+        /// Checks dimensions are appropriate before calling the unsafe version
+        pub fn solve(
+            ptr: *anyopaque,
+            allocator: Allocator,
+            sparse_matrix: SparseMatrix(T), // A matrix in Ax=b
+            right_hand_side: []const T, // b vector in Ax=b
+            solution: []T, // x vector in Ax=b.
+        ) !bool {
+            const self: *Self = @ptrCast(@alignCast(ptr));
+            // Check dimensionality
+            if (sparse_matrix.nrows() != sparse_matrix.ncols() or //
+                sparse_matrix.nrows() != right_hand_side.len)
+                return ArithmeticError.DimensionMismatch
+            else
+                return try sparse_solve_cg_unsafe(
+                    T,
+                    allocator,
+                    sparse_matrix,
+                    right_hand_side,
+                    solution,
+                    self.relative_tolerance,
+                    self.max_iterations,
+                );
+        }
+    };
 }
 
 /// Solve the linear system Ax=b for sparse A using conjugate gradient descent.
@@ -88,48 +99,37 @@ pub fn sparse_solve_cg_unsafe(
     return false;
 }
 
-pub fn CG(comptime T: type) type {
-    return struct {
-        max_iterations: usize = 1000,
-        relative_tolerance: T = 1e-8,
+/// Performs a single step of the conjugate gradient method.
+fn cg_step(
+    comptime T: type,
+    sparse_matrix: SparseMatrix(T),
+    solution: []T,
+    residual: []T,
+    search: []T,
+    product: []T, // Needs to be zero, will return to zero after
+) !void {
+    // Compute A * p
+    try sparse_matrix.matvec(search, product, .{});
 
-        const Self = @This();
+    var step_size: T = 0;
+    var res2: T = 0;
+    var improvement: T = 0;
 
-        // Implement the Solver interface
-        pub fn solver(self: *Self) Solver(T) {
-            return .{
-                .ptr = self,
-                .solver_fn = solve,
-            };
-        }
-
-        /// Solve the linear system Ax=b for sparse A using conjugate gradient descent.
-        /// Assumes A is symmetric positive definite.
-        /// Checks dimensions are appropriate before calling the unsafe version
-        pub fn solve(
-            ptr: *anyopaque,
-            allocator: Allocator,
-            sparse_matrix: SparseMatrix(T), // A matrix in Ax=b
-            right_hand_side: []const T, // b vector in Ax=b
-            solution: []T, // x vector in Ax=b.
-        ) !bool {
-            const self: *Self = @ptrCast(@alignCast(ptr));
-            // Check dimensionality
-            if (sparse_matrix.nrows() != sparse_matrix.ncols() or //
-                sparse_matrix.nrows() != right_hand_side.len)
-                return ArithmeticError.DimensionMismatch
-            else
-                return try sparse_solve_cg_unsafe(
-                    T,
-                    allocator,
-                    sparse_matrix,
-                    right_hand_side,
-                    solution,
-                    self.relative_tolerance,
-                    self.max_iterations,
-                );
-        }
-    };
+    // Explicitly writing loops since I can do multiple operations per step
+    for (0..residual.len) |i| {
+        step_size += search[i] * product[i];
+        res2 += residual[i] * residual[i];
+    }
+    step_size = res2 / step_size;
+    for (0..solution.len) |i| {
+        solution[i] += step_size * search[i];
+        residual[i] -= step_size * product[i];
+        improvement += residual[i] * residual[i] / res2;
+    }
+    for (0..search.len) |i| {
+        product[i] = 0; // Reset to zero to save the zeroing loop for the caller
+        search[i] = residual[i] + improvement * search[i];
+    }
 }
 
 test "test_sparse_matrix_cg" {

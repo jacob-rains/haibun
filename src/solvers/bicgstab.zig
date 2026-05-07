@@ -14,54 +14,48 @@ const SparseMatrix = matrix.SparseMatrix;
 const Solver = @import("solvers.zig").Solver;
 
 const zero_tol = 1e-14;
-/// Performs a single step of the BiCGStab algorithm
-fn bicgstab_step(
-    comptime T: type,
-    sparse_matrix: SparseMatrix(T),
-    solution: []T,
-    residual: []T,
-    res0: []const T,
-    search: []T,
-    product: []T, // Needs to be zero
-    tmp: []T,
-    tmp_product: []T,
-) !void {
-    var step_size: T = 0;
-    var res2: T = 0;
-    var improvement: T = 0;
-    var omega_numerator: T = 0;
-    var omega_denominator: T = 0;
 
-    // Compute A * p
-    try sparse_matrix.matvec(search, product, .{});
+pub fn BiCGStab(comptime T: type) type {
+    return struct {
+        max_iterations: usize = 1000,
+        relative_tolerance: T = 1e-8,
 
-    // Explicitly writing loops since I can do multiple operations per step
-    for (0..residual.len) |i| {
-        step_size += product[i] * res0[i];
-        res2 += residual[i] * res0[i];
-    }
-    step_size = res2 / step_size;
-    for (0..residual.len) |i| {
-        tmp[i] = residual[i] - step_size * product[i];
-        tmp_product[i] = 0;
-    }
-    try sparse_matrix.matvec(tmp, tmp_product, .{});
-    for (0..tmp.len) |i| {
-        omega_numerator += tmp[i] * tmp_product[i];
-        omega_denominator += tmp_product[i] * tmp_product[i];
-    }
-    const omega = omega_numerator / omega_denominator;
-    if (@abs(omega) < zero_tol) return DegenerateCase.ZeroOmega;
-    for (0..solution.len) |i| {
-        solution[i] += step_size * search[i] + omega * tmp[i];
-        residual[i] = tmp[i] - omega * tmp_product[i];
-        improvement += residual[i] * res0[i] * step_size / (res2 * omega);
-    }
-    for (0..search.len) |i| {
-        search[i] =
-            residual[i] + improvement * (search[i] - omega * product[i]);
-        product[i] = 0; // Need to set to zero before ending function
-    }
+        const Self = @This();
+
+        // Implement the Solver interface
+        pub fn solver(self: *Self) Solver(T) {
+            return .{
+                .ptr = self,
+                .solver_fn = solve,
+            };
+        }
+
+        /// Solve the linear system Ax=b for sparse A using BiCGStab.
+        /// Checks dimensions are appropriate before calling the unsafe version
+        pub fn solve(
+            ptr: *anyopaque,
+            allocator: Allocator,
+            sparse_matrix: SparseMatrix(T), // A matrix in Ax=b
+            right_hand_side: []const T, // b vector in Ax=b
+            solution: []T, // x vector in Ax=b.
+        ) !bool {
+            const self: *Self = @ptrCast(@alignCast(ptr));
+            // Check dimensionality
+            if (sparse_matrix.nrows() != sparse_matrix.ncols() or //
+                sparse_matrix.nrows() != right_hand_side.len)
+                return ArithmeticError.DimensionMismatch
+            else
+                return try sparse_solve_bicgstab_unsafe(
+                    T,
+                    allocator,
+                    sparse_matrix,
+                    right_hand_side,
+                    solution,
+                    self.relative_tolerance,
+                    self.max_iterations,
+                );
+        }
+    };
 }
 
 /// Solve the linear system Ax=b for sparse A using BiCGStab.
@@ -114,47 +108,54 @@ pub fn sparse_solve_bicgstab_unsafe(
     return false;
 }
 
-pub fn BiCGStab(comptime T: type) type {
-    return struct {
-        max_iterations: usize = 1000,
-        relative_tolerance: T = 1e-8,
+/// Performs a single step of the BiCGStab algorithm
+fn bicgstab_step(
+    comptime T: type,
+    sparse_matrix: SparseMatrix(T),
+    solution: []T,
+    residual: []T,
+    res0: []const T,
+    search: []T,
+    product: []T, // Needs to be zero
+    tmp: []T,
+    tmp_product: []T,
+) !void {
+    var step_size: T = 0;
+    var res2: T = 0;
+    var improvement: T = 0;
+    var omega_numerator: T = 0;
+    var omega_denominator: T = 0;
 
-        const Self = @This();
+    // Compute A * p
+    try sparse_matrix.matvec(search, product, .{});
 
-        // Implement the Solver interface
-        pub fn solver(self: *Self) Solver(T) {
-            return .{
-                .ptr = self,
-                .solver_fn = solve,
-            };
-        }
-
-        /// Solve the linear system Ax=b for sparse A using BiCGStab.
-        /// Checks dimensions are appropriate before calling the unsafe version
-        pub fn solve(
-            ptr: *anyopaque,
-            allocator: Allocator,
-            sparse_matrix: SparseMatrix(T), // A matrix in Ax=b
-            right_hand_side: []const T, // b vector in Ax=b
-            solution: []T, // x vector in Ax=b.
-        ) !bool {
-            const self: *Self = @ptrCast(@alignCast(ptr));
-            // Check dimensionality
-            if (sparse_matrix.nrows() != sparse_matrix.ncols() or //
-                sparse_matrix.nrows() != right_hand_side.len)
-                return ArithmeticError.DimensionMismatch
-            else
-                return try sparse_solve_bicgstab_unsafe(
-                    T,
-                    allocator,
-                    sparse_matrix,
-                    right_hand_side,
-                    solution,
-                    self.relative_tolerance,
-                    self.max_iterations,
-                );
-        }
-    };
+    // Explicitly writing loops since I can do multiple operations per step
+    for (0..residual.len) |i| {
+        step_size += product[i] * res0[i];
+        res2 += residual[i] * res0[i];
+    }
+    step_size = res2 / step_size;
+    for (0..residual.len) |i| {
+        tmp[i] = residual[i] - step_size * product[i];
+        tmp_product[i] = 0;
+    }
+    try sparse_matrix.matvec(tmp, tmp_product, .{});
+    for (0..tmp.len) |i| {
+        omega_numerator += tmp[i] * tmp_product[i];
+        omega_denominator += tmp_product[i] * tmp_product[i];
+    }
+    const omega = omega_numerator / omega_denominator;
+    if (@abs(omega) < zero_tol) return DegenerateCase.ZeroOmega;
+    for (0..solution.len) |i| {
+        solution[i] += step_size * search[i] + omega * tmp[i];
+        residual[i] = tmp[i] - omega * tmp_product[i];
+        improvement += residual[i] * res0[i] * step_size / (res2 * omega);
+    }
+    for (0..search.len) |i| {
+        search[i] =
+            residual[i] + improvement * (search[i] - omega * product[i]);
+        product[i] = 0; // Need to set to zero before ending function
+    }
 }
 
 test "test_sparse_matrix_bicgstab" {
