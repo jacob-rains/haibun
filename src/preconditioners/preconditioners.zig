@@ -29,6 +29,22 @@ pub fn Preconditioner(comptime T: type) type {
 
         const Self = @This();
 
+        pub fn apply_inverse(self: Self, vector: []const T, out: []T) !void {
+            try self.inverse_fn(self.ptr, vector, out);
+        }
+
+        pub fn construct(
+            self: Self,
+            allocator: Allocator,
+            sparse_matrix: *const SparseMatrix(T),
+        ) !void {
+            try self.construct_fn(self.ptr, allocator, sparse_matrix);
+        }
+
+        pub fn deinit(self: Self, allocator: Allocator) void {
+            self.deinit_fn(self.ptr, allocator);
+        }
+
         pub fn init(ptr: anytype) Preconditioner(T) {
             const ptr_type = @TypeOf(ptr);
             const ptr_info = @typeInfo(ptr_type);
@@ -71,22 +87,6 @@ pub fn Preconditioner(comptime T: type) type {
                 .deinit_fn = generator.deinit,
                 .inverse_fn = generator.apply_inverse,
             };
-        }
-
-        pub fn apply_inverse(self: Self, vector: []const T, out: []T) !void {
-            try self.inverse_fn(self.ptr, vector, out);
-        }
-
-        pub fn construct(
-            self: Self,
-            allocator: Allocator,
-            sparse_matrix: *const SparseMatrix(T),
-        ) !void {
-            try self.construct_fn(self.ptr, allocator, sparse_matrix);
-        }
-
-        pub fn deinit(self: Self, allocator: Allocator) void {
-            self.deinit_fn(self.ptr, allocator);
         }
     };
 }
