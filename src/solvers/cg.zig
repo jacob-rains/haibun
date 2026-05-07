@@ -22,23 +22,19 @@ pub fn CG(comptime T: type) type {
 
         // Implement the Solver interface
         pub fn solver(self: *Self) Solver(T) {
-            return .{
-                .ptr = self,
-                .solver_fn = solve,
-            };
+            return Solver(T).init(self);
         }
 
         /// Solve the linear system Ax=b for sparse A using conjugate gradient descent.
         /// Assumes A is symmetric positive definite.
         /// Checks dimensions are appropriate before calling the unsafe version
         pub fn solve(
-            ptr: *anyopaque,
+            self: *Self,
             allocator: Allocator,
             sparse_matrix: SparseMatrix(T), // A matrix in Ax=b
             right_hand_side: []const T, // b vector in Ax=b
             solution: []T, // x vector in Ax=b.
         ) !bool {
-            const self: *Self = @ptrCast(@alignCast(ptr));
             // Check dimensionality
             if (sparse_matrix.nrows() != sparse_matrix.ncols() or //
                 sparse_matrix.nrows() != right_hand_side.len)

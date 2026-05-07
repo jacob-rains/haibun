@@ -7,6 +7,12 @@ pub const bicgstab = @import("bicgstab.zig");
 pub const cg = @import("cg.zig");
 pub const cgne = @import("cgne.zig");
 
+test {
+    _ = cg;
+    _ = cgne;
+    _ = bicgstab;
+}
+
 pub const BiCGStab = bicgstab.BiCGStab;
 pub const CG = cg.CG;
 pub const CGNE = cgne.CGNE;
@@ -44,13 +50,36 @@ pub fn Solver(comptime T: type) type {
                 solution,
             );
         }
-    };
-}
 
-test {
-    _ = cg;
-    _ = cgne;
-    _ = bicgstab;
+        pub fn init(ptr: anytype) Solver(T) {
+            const ptr_type = @TypeOf(ptr);
+            const ptr_info = @typeInfo(ptr_type);
+
+            const generator = struct {
+                pub fn solve(
+                    pointer: *anyopaque,
+                    allocator: Allocator,
+                    sparse_matrix: SparseMatrix(T),
+                    right_hand_side: []const T,
+                    solution: []T,
+                ) !bool {
+                    const self: ptr_type = @ptrCast(@alignCast(pointer));
+                    return ptr_info.pointer.child.solve(
+                        self,
+                        allocator,
+                        sparse_matrix,
+                        right_hand_side,
+                        solution,
+                    );
+                }
+            };
+
+            return .{
+                .ptr = ptr,
+                .solver_fn = generator.solve,
+            };
+        }
+    };
 }
 
 test "test_sparse_solve" {
