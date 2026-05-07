@@ -19,29 +19,22 @@ pub fn Jacobi(comptime T: type) type {
         const Self = @This();
 
         pub fn preconditioner(self: *Self) Preconditioner(T) {
-            return .{
-                .ptr = self,
-                .construct_fn = construct,
-                .inverse_fn = apply_inverse,
-                .deinit_fn = deinit,
-            };
+            return Preconditioner(T).init(self);
         }
 
-        fn apply_inverse(ptr: *anyopaque, vector: []const T, out: []T) void {
-            const self: *Self = @ptrCast(@alignCast(ptr));
+        pub fn apply_inverse(self: *Self, vector: []const T, out: []T) !void {
             for (0.., self.inverse_diagonal.?) |i, val| {
                 out[i] = val * vector[i];
             }
         }
 
-        fn construct(
-            ptr: *anyopaque,
+        pub fn construct(
+            self: *Self,
             allocator: Allocator,
             sparse_matrix: *const SparseMatrix(T),
         ) !void {
             if (sparse_matrix.nrows() != sparse_matrix.ncols())
                 return ConstructError.DimensionMismatch;
-            const self: *Self = @ptrCast(@alignCast(ptr));
             switch (sparse_matrix.*) {
                 .csr => |*csrmatrix| try construct_from_csr(self, allocator, csrmatrix),
                 else => return error.NotImplemented,
@@ -65,8 +58,7 @@ pub fn Jacobi(comptime T: type) type {
             }
         }
 
-        fn deinit(ptr: *anyopaque, allocator: Allocator) void {
-            const self: *Self = @ptrCast(@alignCast(ptr));
+        pub fn deinit(self: *Self, allocator: Allocator) void {
             if (self.inverse_diagonal) |*data| {
                 allocator.free(data.*);
             }
@@ -134,7 +126,7 @@ test "test_jacobi_preconditioner" {
     };
     var out: [vector.len]dtype = undefined;
 
-    preconditioner.apply_inverse(&vector, &out);
+    try preconditioner.apply_inverse(&vector, &out);
 
     try testing.expect(std.mem.eql(
         dtype,

@@ -21,16 +21,10 @@ pub fn DILU(comptime T: type) type {
         const Self = @This();
 
         pub fn preconditioner(self: *Self) Preconditioner(T) {
-            return .{
-                .ptr = self,
-                .construct_fn = construct,
-                .inverse_fn = apply_inverse,
-                .deinit_fn = deinit,
-            };
+            return Preconditioner(T).init(self);
         }
 
-        pub fn apply_inverse(ptr: *anyopaque, vector: []const T, out: []T) void {
-            const self: *Self = @ptrCast(@alignCast(ptr));
+        pub fn apply_inverse(self: *Self, vector: []const T, out: []T) !void {
             const col_indices = self.sparse_ptr.?.col_indices;
             const row_ptrs = self.sparse_ptr.?.row_ptrs;
             const data = self.sparse_ptr.?.data;
@@ -59,11 +53,10 @@ pub fn DILU(comptime T: type) type {
         }
 
         pub fn construct(
-            ptr: *anyopaque,
+            self: *Self,
             allocator: Allocator,
             sparse_matrix: *const SparseMatrix(T),
         ) !void {
-            const self: *Self = @ptrCast(@alignCast(ptr));
             if (sparse_matrix.nrows() != sparse_matrix.ncols())
                 return ConstructError.DimensionMismatch;
             switch (sparse_matrix.*) {
@@ -98,8 +91,7 @@ pub fn DILU(comptime T: type) type {
             }
         }
 
-        pub fn deinit(ptr: *anyopaque, allocator: Allocator) void {
-            const self: *Self = @ptrCast(@alignCast(ptr));
+        pub fn deinit(self: *Self, allocator: Allocator) void {
             if (self.diagonal) |*data| {
                 allocator.free(data.*);
             }
@@ -167,7 +159,7 @@ test "test_dilu_preconditioner" {
     };
     var out: [vector.len]dtype = undefined;
 
-    preconditioner.apply_inverse(&vector, &out);
+    try preconditioner.apply_inverse(&vector, &out);
 
     try testing.expect(std.mem.eql(
         dtype,

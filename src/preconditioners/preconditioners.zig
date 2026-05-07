@@ -8,8 +8,11 @@ const haibun = @import("../haibun.zig");
 const SparseMatrix = haibun.matrix.SparseMatrix;
 const CSRMatrix = haibun.matrix.CSRMatrix;
 
-pub const DILU = @import("dilu.zig").DILU;
-pub const Jacobi = @import("jacobi.zig").Jacobi;
+const dilu = @import("dilu.zig");
+const jacobi = @import("jacobi.zig");
+
+pub const DILU = dilu.DILU;
+pub const Jacobi = jacobi.Jacobi;
 
 /// All preconditioners must implement these interface methods to be used
 /// in the code
@@ -21,13 +24,57 @@ pub fn Preconditioner(comptime T: type) type {
             Allocator,
             *const SparseMatrix(T),
         ) anyerror!void,
-        inverse_fn: *const fn (*anyopaque, []const T, []T) void,
+        inverse_fn: *const fn (*anyopaque, []const T, []T) anyerror!void,
         deinit_fn: *const fn (*anyopaque, Allocator) void,
 
         const Self = @This();
 
-        pub fn apply_inverse(self: Self, vector: []const T, out: []T) void {
-            self.inverse_fn(self.ptr, vector, out);
+        pub fn init(ptr: anytype) Preconditioner(T) {
+            const ptr_type = @TypeOf(ptr);
+            const ptr_info = @typeInfo(ptr_type);
+
+            const generator = struct {
+                pub fn apply_inverse(
+                    pointer: *anyopaque,
+                    vector: []const T,
+                    out: []T,
+                ) !void {
+                    const self: ptr_type = @ptrCast(@alignCast(pointer));
+                    try ptr_info.pointer.child.apply_inverse(self, vector, out);
+                }
+
+                pub fn construct(
+                    pointer: *anyopaque,
+                    allocator: Allocator,
+                    sparse_matrix: *const SparseMatrix(T),
+                ) !void {
+                    const self: ptr_type = @ptrCast(@alignCast(pointer));
+                    try ptr_info.pointer.child.construct(
+                        self,
+                        allocator,
+                        sparse_matrix,
+                    );
+                }
+
+                pub fn deinit(pointer: *anyopaque, allocator: Allocator) void {
+                    const self: ptr_type = @ptrCast(@alignCast(pointer));
+                    ptr_info.pointer.child.deinit(
+                        self,
+                        allocator,
+                    );
+                }
+            };
+
+            return .{
+                .ptr = ptr,
+                .construct_fn = generator.construct,
+                .deinit_fn = generator.deinit,
+                .inverse_fn = generator.apply_inverse,
+            };
+        }
+
+        pub fn apply_inverse(self: Self, vector: []const T, out: []T) !void {
+            try self.inverse_fn(self.ptr, vector, out);
         }
 
         pub fn construct(
@@ -49,19 +96,19 @@ pub fn NoPreconditioner(comptime T: type) type {
     return struct {
         const Self = @This();
         pub fn preconditioner(self: *Self) Preconditioner(T) {
-            return .{
-                .ptr = self,
-                .construct_fn = construct,
-                .inverse_fn = apply_inverse,
-                .deinit_fn = deinit,
-            };
+            return Preconditioner(T).init(self);
         }
-        fn apply_inverse(_: *anyopaque, vector: []const T, out: []T) void {
+        pub fn apply_inverse(_: *Self, vector: []const T, out: []T) !void {
             @memcpy(out, vector);
         }
-        fn construct(_: *anyopaque, _: Allocator, _: *const SparseMatrix(T)) !void {}
-        fn deinit(_: *anyopaque, _: Allocator) void {}
+        pub fn construct(_: *Self, _: Allocator, _: *const SparseMatrix(T)) !void {}
+        pub fn deinit(_: *Self, _: Allocator) void {}
     };
+}
+
+test {
+    _ = jacobi;
+    _ = dilu;
 }
 
 test "test_no_preconditioner" {
@@ -112,7 +159,7 @@ test "test_no_preconditioner" {
     const vector = [_]dtype{ 1, 2, 3, 4, 5, 6 };
     var out: [vector.len]dtype = undefined;
 
-    preconditioner.apply_inverse(&vector, &out);
+    try preconditioner.apply_inverse(&vector, &out);
 
     try testing.expect(std.mem.eql(dtype, &vector, &out));
     try testing.expectEqual(0, @sizeOf(NoPreconditioner(dtype)));
@@ -177,7 +224,7 @@ test "test_jacobi_preconditioner" {
     };
     var out: [vector.len]dtype = undefined;
 
-    preconditioner.apply_inverse(&vector, &out);
+    try preconditioner.apply_inverse(&vector, &out);
 
     try testing.expect(std.mem.eql(
         dtype,
@@ -250,7 +297,7 @@ test "test_dilu_preconditioner" {
     };
     var out: [vector.len]dtype = undefined;
 
-    preconditioner.apply_inverse(&vector, &out);
+    try preconditioner.apply_inverse(&vector, &out);
 
     try testing.expect(std.mem.eql(
         dtype,
