@@ -17,6 +17,7 @@ general domains and boundary conditions.
 - [x] Sparse matrix submodule with Conjugate Gradient, Conjugate Gradient Normal (CGNR), and BiCGStab solvers
      - [x] Multithreaded matrix operations
 - [x] DILU and Jacobi preconditioners
+- [x] Plugin-like interfaces for preconditioners and sparse solvers
 
 ## Building
 Haibun currently uses zig version 0.16.0.
