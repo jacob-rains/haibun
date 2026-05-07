@@ -5,83 +5,106 @@ const test_allocator = testing.allocator;
 const Allocator = std.mem.Allocator;
 
 const haibun = @import("../haibun.zig");
+const SparseMatrix = haibun.matrix.SparseMatrix;
 const CSRMatrix = haibun.matrix.CSRMatrix;
+
+const ConstructError = error{DimensionMismatch};
+
+const Preconditioner = @import("preconditioners.zig").Preconditioner;
 
 /// Diagonal Incomplute LU decomposition preconditioner
 pub fn DILUPreconditioner(comptime T: type) type {
     return struct {
-        diagonal: []T,
-        sparse_ptr: *const CSRMatrix(T),
-        allocator: Allocator,
+        diagonal: ?[]T = null,
+        sparse_ptr: ?*const CSRMatrix(T) = null,
 
         const Self = @This();
 
-        /// Sparse_matrix should be a pointer here so we don't save a copy of
-        /// the sparse matrix for application.
-        pub fn init(
-            allocator: Allocator,
-            sparse_matrix: *const CSRMatrix(T),
-        ) !Self {
-            var self = Self{
-                .diagonal = try allocator.alloc(T, sparse_matrix.nrows()),
-                .sparse_ptr = sparse_matrix,
-                .allocator = allocator,
+        pub fn preconditioner(self: *Self) Preconditioner(T) {
+            return .{
+                .ptr = self,
+                .construct_fn = construct,
+                .inverse_fn = apply_inverse,
+                .deinit_fn = deinit,
             };
-            errdefer allocator.free(self.diagonal);
-            try self.compute_from(sparse_matrix.*);
-            return self;
         }
 
-        pub fn deinit(self: *Self) void {
-            self.allocator.free(self.diagonal);
-        }
-
-        pub fn compute_from(self: *Self, sparse_matrix: CSRMatrix(T)) !void {
-            const col_indices = sparse_matrix.col_indices;
-            const row_ptrs = sparse_matrix.row_ptrs;
-            const data = sparse_matrix.data;
-
-            for (0..self.diagonal.len) |i| {
-                self.diagonal[i] = try sparse_matrix.get(i, i);
-            }
-            for (0..self.diagonal.len) |row_i| {
-                for (row_ptrs[row_i]..row_ptrs[row_i + 1]) |ptr_j| {
-                    const col_j = col_indices[ptr_j];
-                    if (col_j > row_i) {
-                        self.diagonal[col_j] -=
-                            data[ptr_j] * try sparse_matrix.get(col_j, row_i) //
-                            / self.diagonal[row_i];
-                    }
-                }
-            }
-        }
-
-        pub fn apply_inverse(self: Self, vector: []const T, out: []T) void {
-            const col_indices = self.sparse_ptr.col_indices;
-            const row_ptrs = self.sparse_ptr.row_ptrs;
-            const data = self.sparse_ptr.data;
+        pub fn apply_inverse(ptr: *anyopaque, vector: []const T, out: []T) void {
+            const self: *Self = @ptrCast(@alignCast(ptr));
+            const col_indices = self.sparse_ptr.?.col_indices;
+            const row_ptrs = self.sparse_ptr.?.row_ptrs;
+            const data = self.sparse_ptr.?.data;
 
             // Forward elimination
-            for (0..self.diagonal.len) |row_i| {
+            for (0..self.diagonal.?.len) |row_i| {
                 out[row_i] = vector[row_i];
                 for (row_ptrs[row_i]..row_ptrs[row_i + 1]) |ptr_j| {
                     const col_j = col_indices[ptr_j];
                     if (col_j >= row_i) break;
                     out[row_i] -= data[ptr_j] * out[col_j];
                 }
-                out[row_i] /= self.diagonal[row_i];
+                out[row_i] /= self.diagonal.?[row_i];
             }
             // Backward substitution
-            for (0..self.diagonal.len) |rev_row_i| {
-                const row_i = self.diagonal.len - rev_row_i - 1;
+            for (0..self.diagonal.?.len) |rev_row_i| {
+                const row_i = self.diagonal.?.len - rev_row_i - 1;
                 for (0..row_ptrs[row_i + 1] - row_ptrs[row_i]) |rev_ptr_j| {
                     const ptr_j = row_ptrs[row_i + 1] - rev_ptr_j - 1;
                     const col_j = col_indices[ptr_j];
                     if (col_j <= row_i) break;
                     out[row_i] -=
-                        data[ptr_j] * out[col_j] / self.diagonal[row_i];
+                        data[ptr_j] * out[col_j] / self.diagonal.?[row_i];
                 }
             }
+        }
+
+        pub fn construct(
+            ptr: *anyopaque,
+            allocator: Allocator,
+            sparse_matrix: *const SparseMatrix(T),
+        ) !void {
+            const self: *Self = @ptrCast(@alignCast(ptr));
+            if (sparse_matrix.nrows() != sparse_matrix.ncols())
+                return ConstructError.DimensionMismatch;
+            switch (sparse_matrix.*) {
+                .csr => |*csrmatrix| try construct_from_csr(self, allocator, csrmatrix),
+                else => return error.NotImplemented,
+            }
+        }
+
+        fn construct_from_csr(
+            self: *Self,
+            allocator: Allocator,
+            sparse_matrix: *const CSRMatrix(T),
+        ) !void {
+            const col_indices = sparse_matrix.col_indices;
+            const row_ptrs = sparse_matrix.row_ptrs;
+            const data = sparse_matrix.data;
+            self.sparse_ptr = sparse_matrix;
+            if (self.diagonal == null)
+                self.diagonal = try allocator.alloc(T, sparse_matrix.nrows());
+            for (0..self.diagonal.?.len) |i| {
+                self.diagonal.?[i] = try sparse_matrix.get(i, i);
+            }
+            for (0..self.diagonal.?.len) |row_i| {
+                for (row_ptrs[row_i]..row_ptrs[row_i + 1]) |ptr_j| {
+                    const col_j = col_indices[ptr_j];
+                    if (col_j > row_i) {
+                        self.diagonal.?[col_j] -=
+                            data[ptr_j] * try sparse_matrix.get(col_j, row_i) //
+                            / self.diagonal.?[row_i];
+                    }
+                }
+            }
+        }
+
+        pub fn deinit(ptr: *anyopaque, allocator: Allocator) void {
+            const self: *Self = @ptrCast(@alignCast(ptr));
+            if (self.diagonal) |*data| {
+                allocator.free(data.*);
+            }
+            self.diagonal = null;
+            self.sparse_ptr = null;
         }
     };
 }
@@ -117,16 +140,20 @@ test "test_dilu_preconditioner" {
     };
     const csr_row_ptrs = [_]usize{ 0, 3, 9, 13, 18, 21, 23, 25, 29, 33, 35 };
 
-    var csr_matrix =
-        try CSRMatrix(dtype).init(test_allocator, 10, 10, csr_data.len);
+    var csr_matrix = SparseMatrix(dtype){
+        .csr = try .init(test_allocator, 10, 10, csr_data.len),
+    };
     defer csr_matrix.deinit();
 
-    csr_matrix.set_data(&csr_data);
-    csr_matrix.set_col_indices(&csr_col_indices);
-    csr_matrix.set_row_ptrs(&csr_row_ptrs);
+    csr_matrix.csr.set_data(&csr_data);
+    csr_matrix.csr.set_col_indices(&csr_col_indices);
+    csr_matrix.csr.set_row_ptrs(&csr_row_ptrs);
 
-    var precon = try DILUPreconditioner(dtype).init(test_allocator, &csr_matrix);
-    defer precon.deinit();
+    var sparse_precon = DILUPreconditioner(dtype){};
+    const preconditioner = sparse_precon.preconditioner();
+    defer preconditioner.deinit(test_allocator);
+
+    try preconditioner.construct(test_allocator, &csr_matrix);
 
     const csr_diagonal = [_]dtype{ //
         17,  15,          12,   30,  8,
@@ -140,11 +167,11 @@ test "test_dilu_preconditioner" {
     };
     var out: [vector.len]dtype = undefined;
 
-    precon.apply_inverse(&vector, &out);
+    preconditioner.apply_inverse(&vector, &out);
 
     try testing.expect(std.mem.eql(
         dtype,
-        precon.diagonal,
+        sparse_precon.diagonal.?,
         &csr_diagonal,
     ));
 

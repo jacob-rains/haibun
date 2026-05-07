@@ -10,6 +10,7 @@ pub const convert = @import("convert.zig");
 pub const DOKMatrix = dok.DOKMatrix;
 pub const CSRMatrix = csr.CSRMatrix;
 
+pub const AccessError = error{OutOfBounds};
 pub const ArithmeticError = error{DimensionMismatch};
 
 /// Grouped asyncio and thread_group_ptr together
@@ -43,6 +44,12 @@ pub fn SparseMatrix(comptime T: type) type {
                     out,
                     options,
                 ),
+            }
+        }
+
+        pub fn deinit(self: *Self) void {
+            switch (self.*) {
+                inline else => |*matrix| matrix.deinit(),
             }
         }
 

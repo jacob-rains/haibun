@@ -5,6 +5,7 @@ const test_allocator = testing.allocator;
 const Allocator = std.mem.Allocator;
 
 const haibun = @import("../haibun.zig");
+const SparseMatrix = haibun.matrix.SparseMatrix;
 const CSRMatrix = haibun.matrix.CSRMatrix;
 
 pub const DILUPreconditioner = @import("dilu.zig").DILUPreconditioner;
@@ -13,26 +14,32 @@ pub const JacobiPreconditioner = @import("jacobi.zig").JacobiPreconditioner;
 /// All preconditioners must implement these interface methods to be used
 /// in the code
 pub fn Preconditioner(comptime T: type) type {
-    return union(enum) {
-        none: NoPreconditioner(T),
-        jacobi: JacobiPreconditioner(T),
-        dilu: DILUPreconditioner(T),
+    return struct {
+        ptr: *anyopaque,
+        construct_fn: *const fn (
+            *anyopaque,
+            Allocator,
+            *const SparseMatrix(T),
+        ) anyerror!void,
+        inverse_fn: *const fn (*anyopaque, []const T, []T) void,
+        deinit_fn: *const fn (*anyopaque, Allocator) void,
 
         const Self = @This();
 
-        /// Calls the deinit() function of the preconditioner.
-        pub fn deinit(self: *Self) void {
-            switch (self.*) {
-                inline else => |*precon| precon.deinit(),
-            }
+        pub fn apply_inverse(self: Self, vector: []const T, out: []T) void {
+            self.inverse_fn(self.ptr, vector, out);
         }
 
-        /// Preconditioners need to be able to compute
-        /// P^{-1}r
-        pub fn apply_inverse(self: Self, vector: []const T, out: []T) void {
-            switch (self) {
-                inline else => |precon| precon.apply_inverse(vector, out),
-            }
+        pub fn construct(
+            self: Self,
+            allocator: Allocator,
+            sparse_matrix: *const SparseMatrix(T),
+        ) !void {
+            try self.construct_fn(self.ptr, allocator, sparse_matrix);
+        }
+
+        pub fn deinit(self: Self, allocator: Allocator) void {
+            self.deinit_fn(self.ptr, allocator);
         }
     };
 }
@@ -41,13 +48,19 @@ pub fn Preconditioner(comptime T: type) type {
 pub fn NoPreconditioner(comptime T: type) type {
     return struct {
         const Self = @This();
-        pub fn init(_: Allocator, _: CSRMatrix(T)) !Self {
-            return Self{};
+        pub fn preconditioner(self: *Self) Preconditioner(T) {
+            return .{
+                .ptr = self,
+                .construct_fn = construct,
+                .inverse_fn = apply_inverse,
+                .deinit_fn = deinit,
+            };
         }
-        pub fn deinit(_: *const Self) void {}
-        pub fn apply_inverse(_: Self, vector: []const T, out: []T) void {
+        fn apply_inverse(_: *anyopaque, vector: []const T, out: []T) void {
             @memcpy(out, vector);
         }
+        fn construct(_: *anyopaque, _: Allocator, _: *const SparseMatrix(T)) !void {}
+        fn deinit(_: *anyopaque, _: Allocator) void {}
     };
 }
 
@@ -81,23 +94,25 @@ test "test_no_preconditioner" {
     };
     const csr_row_ptrs = [_]usize{ 0, 3, 9, 13, 18, 21, 23, 25, 29, 33, 35 };
 
-    var csr_matrix =
-        try CSRMatrix(dtype).init(test_allocator, 10, 10, csr_data.len);
+    var csr_matrix = SparseMatrix(dtype){
+        .csr = try .init(test_allocator, 10, 10, csr_data.len),
+    };
     defer csr_matrix.deinit();
 
-    csr_matrix.set_data(&csr_data);
-    csr_matrix.set_col_indices(&csr_col_indices);
-    csr_matrix.set_row_ptrs(&csr_row_ptrs);
+    csr_matrix.csr.set_data(&csr_data);
+    csr_matrix.csr.set_col_indices(&csr_col_indices);
+    csr_matrix.csr.set_row_ptrs(&csr_row_ptrs);
 
-    var precon = Preconditioner(dtype){
-        .none = try .init(test_allocator, csr_matrix),
-    };
-    defer precon.deinit();
+    var sparse_precon = NoPreconditioner(dtype){};
+    const preconditioner = sparse_precon.preconditioner();
+    defer preconditioner.deinit(test_allocator);
+
+    try preconditioner.construct(test_allocator, &csr_matrix);
 
     const vector = [_]dtype{ 1, 2, 3, 4, 5, 6 };
     var out: [vector.len]dtype = undefined;
 
-    precon.apply_inverse(&vector, &out);
+    preconditioner.apply_inverse(&vector, &out);
 
     try testing.expect(std.mem.eql(dtype, &vector, &out));
     try testing.expectEqual(0, @sizeOf(NoPreconditioner(dtype)));
@@ -134,18 +149,20 @@ test "test_jacobi_preconditioner" {
     };
     const csr_row_ptrs = [_]usize{ 0, 3, 9, 13, 18, 21, 23, 25, 29, 33, 35 };
 
-    var csr_matrix =
-        try CSRMatrix(dtype).init(test_allocator, 10, 10, csr_data.len);
+    var csr_matrix = SparseMatrix(dtype){
+        .csr = try .init(test_allocator, 10, 10, csr_data.len),
+    };
     defer csr_matrix.deinit();
 
-    csr_matrix.set_data(&csr_data);
-    csr_matrix.set_col_indices(&csr_col_indices);
-    csr_matrix.set_row_ptrs(&csr_row_ptrs);
+    csr_matrix.csr.set_data(&csr_data);
+    csr_matrix.csr.set_col_indices(&csr_col_indices);
+    csr_matrix.csr.set_row_ptrs(&csr_row_ptrs);
 
-    var precon = Preconditioner(dtype){
-        .jacobi = try .init(test_allocator, csr_matrix),
-    };
-    defer precon.deinit();
+    var sparse_precon = JacobiPreconditioner(dtype){};
+    const preconditioner = sparse_precon.preconditioner();
+    defer preconditioner.deinit(test_allocator);
+
+    try preconditioner.construct(test_allocator, &csr_matrix);
 
     var csr_inverse_diagonal =
         [_]dtype{ 17, 15, 12, 30, 8, -11, -4, -16, -27, -22 };
@@ -160,11 +177,11 @@ test "test_jacobi_preconditioner" {
     };
     var out: [vector.len]dtype = undefined;
 
-    precon.apply_inverse(&vector, &out);
+    preconditioner.apply_inverse(&vector, &out);
 
     try testing.expect(std.mem.eql(
         dtype,
-        precon.jacobi.inverse_diagonal,
+        sparse_precon.inverse_diagonal.?,
         &csr_inverse_diagonal,
     ));
 
@@ -206,18 +223,20 @@ test "test_dilu_preconditioner" {
     };
     const csr_row_ptrs = [_]usize{ 0, 3, 9, 13, 18, 21, 23, 25, 29, 33, 35 };
 
-    var csr_matrix =
-        try CSRMatrix(dtype).init(test_allocator, 10, 10, csr_data.len);
+    var csr_matrix = SparseMatrix(dtype){
+        .csr = try .init(test_allocator, 10, 10, csr_data.len),
+    };
     defer csr_matrix.deinit();
 
-    csr_matrix.set_data(&csr_data);
-    csr_matrix.set_col_indices(&csr_col_indices);
-    csr_matrix.set_row_ptrs(&csr_row_ptrs);
+    csr_matrix.csr.set_data(&csr_data);
+    csr_matrix.csr.set_col_indices(&csr_col_indices);
+    csr_matrix.csr.set_row_ptrs(&csr_row_ptrs);
 
-    var precon = Preconditioner(dtype){
-        .dilu = try .init(test_allocator, &csr_matrix),
-    };
-    defer precon.deinit();
+    var sparse_precon = DILUPreconditioner(dtype){};
+    const preconditioner = sparse_precon.preconditioner();
+    defer preconditioner.deinit(test_allocator);
+
+    try preconditioner.construct(test_allocator, &csr_matrix);
 
     const csr_diagonal = [_]dtype{ //
         17,  15,          12,   30,  8,
@@ -231,11 +250,11 @@ test "test_dilu_preconditioner" {
     };
     var out: [vector.len]dtype = undefined;
 
-    precon.apply_inverse(&vector, &out);
+    preconditioner.apply_inverse(&vector, &out);
 
     try testing.expect(std.mem.eql(
         dtype,
-        precon.dilu.diagonal,
+        sparse_precon.diagonal.?,
         &csr_diagonal,
     ));
 

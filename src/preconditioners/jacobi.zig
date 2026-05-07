@@ -5,44 +5,72 @@ const test_allocator = testing.allocator;
 const Allocator = std.mem.Allocator;
 
 const haibun = @import("../haibun.zig");
+const SparseMatrix = haibun.matrix.SparseMatrix;
 const CSRMatrix = haibun.matrix.CSRMatrix;
+const ConstructError = error{DimensionMismatch};
+
+const Preconditioner = @import("preconditioners.zig").Preconditioner;
 
 /// Jacobi diagonal preconditioner
 pub fn JacobiPreconditioner(comptime T: type) type {
     return struct {
-        inverse_diagonal: []T,
-        allocator: Allocator,
+        inverse_diagonal: ?[]T = null,
 
         const Self = @This();
 
-        pub fn init(allocator: Allocator, sparse_matrix: CSRMatrix(T)) !Self {
-            var self = Self{
-                .inverse_diagonal = try allocator.alloc(T, sparse_matrix.nrows()),
-                .allocator = allocator,
+        pub fn preconditioner(self: *Self) Preconditioner(T) {
+            return .{
+                .ptr = self,
+                .construct_fn = construct,
+                .inverse_fn = apply_inverse,
+                .deinit_fn = deinit,
             };
-            errdefer allocator.free(self.inverse_diagonal);
-            try self.compute_from(sparse_matrix);
-            return self;
         }
 
-        pub fn deinit(self: *Self) void {
-            self.allocator.free(self.inverse_diagonal);
+        fn apply_inverse(ptr: *anyopaque, vector: []const T, out: []T) void {
+            const self: *Self = @ptrCast(@alignCast(ptr));
+            for (0.., self.inverse_diagonal.?) |i, val| {
+                out[i] = val * vector[i];
+            }
         }
 
-        pub fn compute_from(self: *Self, sparse_matrix: CSRMatrix(T)) !void {
-            for (0..self.inverse_diagonal.len) |i| {
+        fn construct(
+            ptr: *anyopaque,
+            allocator: Allocator,
+            sparse_matrix: *const SparseMatrix(T),
+        ) !void {
+            if (sparse_matrix.nrows() != sparse_matrix.ncols())
+                return ConstructError.DimensionMismatch;
+            const self: *Self = @ptrCast(@alignCast(ptr));
+            switch (sparse_matrix.*) {
+                .csr => |*csrmatrix| try construct_from_csr(self, allocator, csrmatrix),
+                else => return error.NotImplemented,
+            }
+        }
+
+        fn construct_from_csr(
+            self: *Self,
+            allocator: Allocator,
+            sparse_matrix: *const CSRMatrix(T),
+        ) !void {
+            if (self.inverse_diagonal == null)
+                self.inverse_diagonal =
+                    try allocator.alloc(T, sparse_matrix.nrows());
+            for (0..self.inverse_diagonal.?.len) |i| {
                 const val = try sparse_matrix.get(i, i);
                 // If the matrix diagonal has a zero, just set the diagonal
                 // to 1
-                self.inverse_diagonal[i] = 1.0;
-                if (val != 0) self.inverse_diagonal[i] /= val;
+                self.inverse_diagonal.?[i] = 1.0;
+                if (val != 0) self.inverse_diagonal.?[i] /= val;
             }
         }
 
-        pub fn apply_inverse(self: Self, vector: []const T, out: []T) void {
-            for (0.., self.inverse_diagonal) |i, val| {
-                out[i] = val * vector[i];
+        fn deinit(ptr: *anyopaque, allocator: Allocator) void {
+            const self: *Self = @ptrCast(@alignCast(ptr));
+            if (self.inverse_diagonal) |*data| {
+                allocator.free(data.*);
             }
+            self.inverse_diagonal = null;
         }
     };
 }
@@ -78,16 +106,20 @@ test "test_jacobi_preconditioner" {
     };
     const csr_row_ptrs = [_]usize{ 0, 3, 9, 13, 18, 21, 23, 25, 29, 33, 35 };
 
-    var csr_matrix =
-        try CSRMatrix(dtype).init(test_allocator, 10, 10, csr_data.len);
+    var csr_matrix = SparseMatrix(dtype){
+        .csr = try .init(test_allocator, 10, 10, csr_data.len),
+    };
     defer csr_matrix.deinit();
 
-    csr_matrix.set_data(&csr_data);
-    csr_matrix.set_col_indices(&csr_col_indices);
-    csr_matrix.set_row_ptrs(&csr_row_ptrs);
+    csr_matrix.csr.set_data(&csr_data);
+    csr_matrix.csr.set_col_indices(&csr_col_indices);
+    csr_matrix.csr.set_row_ptrs(&csr_row_ptrs);
 
-    var precon = try JacobiPreconditioner(dtype).init(test_allocator, csr_matrix);
-    defer precon.deinit();
+    var sparse_precon = JacobiPreconditioner(dtype){};
+    const preconditioner = sparse_precon.preconditioner();
+    defer preconditioner.deinit(test_allocator);
+
+    try preconditioner.construct(test_allocator, &csr_matrix);
 
     var csr_inverse_diagonal =
         [_]dtype{ 17, 15, 12, 30, 8, -11, -4, -16, -27, -22 };
@@ -102,11 +134,11 @@ test "test_jacobi_preconditioner" {
     };
     var out: [vector.len]dtype = undefined;
 
-    precon.apply_inverse(&vector, &out);
+    preconditioner.apply_inverse(&vector, &out);
 
     try testing.expect(std.mem.eql(
         dtype,
-        precon.inverse_diagonal,
+        sparse_precon.inverse_diagonal.?,
         &csr_inverse_diagonal,
     ));
 
