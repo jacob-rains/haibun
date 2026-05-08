@@ -226,9 +226,7 @@ pub fn map_scalar_to_scalar(
 ) FieldArithmeticError!void {
     if (in_field.len != out_field.len)
         return FieldArithmeticError.DimensionMismatch;
-    for (0..in_field.len) |i| {
-        out_field[i] = map(in_field[i]);
-    }
+    for (in_field, out_field) |in, *out| out.* = map(in);
 }
 
 /// Maps a scalar field to a vector field using the supplied function
@@ -240,9 +238,7 @@ pub fn map_scalar_to_vector(
 ) FieldArithmeticError!void {
     if (in_field.len != out_field.len)
         return FieldArithmeticError.DimensionMismatch;
-    for (0..in_field.len) |i| {
-        out_field[i] = map(in_field[i]);
-    }
+    for (in_field, out_field) |in, *out| out.* = map(in);
 }
 
 /// Maps a vector field to a scalar field using the supplied function
@@ -254,9 +250,7 @@ pub fn map_vector_to_scalar(
 ) FieldArithmeticError!void {
     if (in_field.len != out_field.len)
         return FieldArithmeticError.DimensionMismatch;
-    for (0..in_field.len) |i| {
-        out_field[i] = map(in_field[i]);
-    }
+    for (in_field, out_field) |in, *out| out.* = map(in);
 }
 
 /// Maps a vector field to another vector field using the supplied function
@@ -268,9 +262,7 @@ pub fn map_vector_to_vector(
 ) FieldArithmeticError!void {
     if (in_field.len != out_field.len)
         return FieldArithmeticError.DimensionMismatch;
-    for (0..in_field.len) |i| {
-        out_field[i] = map(in_field[i]);
-    }
+    for (in_field, out_field) |in, *out| out.* = map(in);
 }
 
 test "test_add_scalar_fields" {
