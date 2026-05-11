@@ -19,7 +19,6 @@ const MatvecOptions = @import("matrix.zig").MatvecOptions;
 /// Sparse matrix using Dictionary of Keys storage type
 pub fn DOKMatrix(comptime T: type) type {
     return struct {
-        allocator: Allocator,
         components: AutoArrayHashMap(DOKIndex, T),
         rows: usize,
         cols: usize,
@@ -31,9 +30,8 @@ pub fn DOKMatrix(comptime T: type) type {
         /// self-managed AutoArrayHashMap.  Specify dimensions of matrix with
         /// rows and cols, which is used to regulate the indices allowed to be
         /// stored inside
-        pub fn init(allocator: Allocator, rows: usize, cols: usize) Self {
+        pub fn init(rows: usize, cols: usize) Self {
             return Self{
-                .allocator = allocator,
                 .components = AutoArrayHashMap(DOKIndex, T).empty,
                 .rows = rows,
                 .cols = cols,
@@ -42,8 +40,8 @@ pub fn DOKMatrix(comptime T: type) type {
         }
 
         /// Deinit underlying data
-        pub fn deinit(self: *Self) void {
-            self.components.deinit(self.allocator);
+        pub fn deinit(self: *Self, allocator: Allocator) void {
+            self.components.deinit(allocator);
         }
 
         /// Compute compression ratio of matrix.  Returns size of self divided
@@ -69,9 +67,14 @@ pub fn DOKMatrix(comptime T: type) type {
         /// Setter function, doesn't check if index is inside matrix bounds.
         /// Sets the value at the specified index to the specified value.
         /// Clobbers existing data.
-        pub fn set_unsafe(self: *Self, index: DOKIndex, value: T) !void {
+        pub fn set_unsafe(
+            self: *Self,
+            allocator: Allocator,
+            index: DOKIndex,
+            value: T,
+        ) !void {
             self.sorted = false;
-            try self.components.put(self.allocator, index, value);
+            try self.components.put(allocator, index, value);
         }
 
         /// Getter function, checks if index is inside matrix bounds.  If the
@@ -89,9 +92,14 @@ pub fn DOKMatrix(comptime T: type) type {
         /// index is out of bounds, it returns an OutOfBounds error.
         /// Sets the value at the specified index to the specified value.
         /// Clobbers existing data.
-        pub fn set(self: *Self, index: DOKIndex, value: T) !void {
+        pub fn set(
+            self: *Self,
+            allocator: Allocator,
+            index: DOKIndex,
+            value: T,
+        ) !void {
             if (index.row < self.rows and index.col < self.cols)
-                try self.set_unsafe(index, value)
+                try self.set_unsafe(allocator, index, value)
             else
                 return AccessError.OutOfBounds;
         }
@@ -240,19 +248,19 @@ test "test_sparse_matrix_get_set" {
     // [       9  3]
     // [         -2]
 
-    var matrix = DOKMatrix(dtype).init(test_allocator, 6, 5);
-    defer matrix.deinit();
+    var matrix = DOKMatrix(dtype).init(6, 5);
+    defer matrix.deinit(test_allocator);
 
     // Test set()
-    try matrix.set(.{ .row = 0, .col = 0 }, 1);
-    try matrix.set(.{ .row = 1, .col = 1 }, 2);
-    try matrix.set(.{ .row = 2, .col = 2 }, -1);
-    try matrix.set(.{ .row = 3, .col = 3 }, 3);
-    try matrix.set(.{ .row = 4, .col = 4 }, 72);
+    try matrix.set(test_allocator, .{ .row = 0, .col = 0 }, 1);
+    try matrix.set(test_allocator, .{ .row = 1, .col = 1 }, 2);
+    try matrix.set(test_allocator, .{ .row = 2, .col = 2 }, -1);
+    try matrix.set(test_allocator, .{ .row = 3, .col = 3 }, 3);
+    try matrix.set(test_allocator, .{ .row = 4, .col = 4 }, 72);
     // Intentionally double-setting value
-    try matrix.set(.{ .row = 4, .col = 4 }, 3);
-    try matrix.set(.{ .row = 4, .col = 3 }, 9);
-    try matrix.set(.{ .row = 5, .col = 4 }, -2);
+    try matrix.set(test_allocator, .{ .row = 4, .col = 4 }, 3);
+    try matrix.set(test_allocator, .{ .row = 4, .col = 3 }, 9);
+    try matrix.set(test_allocator, .{ .row = 5, .col = 4 }, -2);
 
     // Test getting and setting both succeeded
     try testing.expectEqual(-2, try matrix.get(.{ .row = 5, .col = 4 }));
@@ -270,11 +278,11 @@ test "test_sparse_matrix_get_set" {
     );
     try testing.expectError(
         AccessError.OutOfBounds,
-        matrix.set(.{ .row = 6, .col = 3 }, -3.0),
+        matrix.set(test_allocator, .{ .row = 6, .col = 3 }, -3.0),
     );
     try testing.expectError(
         AccessError.OutOfBounds,
-        matrix.set(.{ .row = 2, .col = 6 }, -3.0),
+        matrix.set(test_allocator, .{ .row = 2, .col = 6 }, -3.0),
     );
 
     // Check that csr_matrix is smaller than dense matrix
@@ -291,17 +299,17 @@ test "test_sparse_matrix_sort" {
     // [       9  3]
     // [         -2]
 
-    var matrix = DOKMatrix(dtype).init(test_allocator, 6, 5);
-    defer matrix.deinit();
+    var matrix = DOKMatrix(dtype).init(6, 5);
+    defer matrix.deinit(test_allocator);
 
     // Test set()
-    try matrix.set(.{ .row = 5, .col = 4 }, -2);
-    try matrix.set(.{ .row = 0, .col = 0 }, 1);
-    try matrix.set(.{ .row = 2, .col = 2 }, -1);
-    try matrix.set(.{ .row = 4, .col = 4 }, 3);
-    try matrix.set(.{ .row = 3, .col = 3 }, 3);
-    try matrix.set(.{ .row = 4, .col = 3 }, 9);
-    try matrix.set(.{ .row = 1, .col = 1 }, 2);
+    try matrix.set(test_allocator, .{ .row = 5, .col = 4 }, -2);
+    try matrix.set(test_allocator, .{ .row = 0, .col = 0 }, 1);
+    try matrix.set(test_allocator, .{ .row = 2, .col = 2 }, -1);
+    try matrix.set(test_allocator, .{ .row = 4, .col = 4 }, 3);
+    try matrix.set(test_allocator, .{ .row = 3, .col = 3 }, 3);
+    try matrix.set(test_allocator, .{ .row = 4, .col = 3 }, 9);
+    try matrix.set(test_allocator, .{ .row = 1, .col = 1 }, 2);
 
     try testing.expect(!matrix.sorted);
     try testing.expect(
@@ -334,31 +342,31 @@ test "test_sparse_matrix_eql" {
     // [       9  3]
     // [         -2]
 
-    var matrix_1 = DOKMatrix(dtype).init(test_allocator, 6, 5);
-    defer matrix_1.deinit();
-    var matrix_2 = DOKMatrix(dtype).init(test_allocator, 6, 5);
-    defer matrix_2.deinit();
+    var matrix_1 = DOKMatrix(dtype).init(6, 5);
+    defer matrix_1.deinit(test_allocator);
+    var matrix_2 = DOKMatrix(dtype).init(6, 5);
+    defer matrix_2.deinit(test_allocator);
 
     // Test set()
-    try matrix_1.set(.{ .row = 0, .col = 0 }, 1);
-    try matrix_1.set(.{ .row = 1, .col = 1 }, 2);
-    try matrix_1.set(.{ .row = 2, .col = 2 }, -1);
-    try matrix_1.set(.{ .row = 3, .col = 3 }, 3);
-    try matrix_1.set(.{ .row = 4, .col = 4 }, 3);
-    try matrix_1.set(.{ .row = 4, .col = 3 }, 9);
-    try matrix_1.set(.{ .row = 5, .col = 4 }, -2);
+    try matrix_1.set(test_allocator, .{ .row = 0, .col = 0 }, 1);
+    try matrix_1.set(test_allocator, .{ .row = 1, .col = 1 }, 2);
+    try matrix_1.set(test_allocator, .{ .row = 2, .col = 2 }, -1);
+    try matrix_1.set(test_allocator, .{ .row = 3, .col = 3 }, 3);
+    try matrix_1.set(test_allocator, .{ .row = 4, .col = 4 }, 3);
+    try matrix_1.set(test_allocator, .{ .row = 4, .col = 3 }, 9);
+    try matrix_1.set(test_allocator, .{ .row = 5, .col = 4 }, -2);
 
-    try matrix_2.set(.{ .row = 0, .col = 0 }, 1);
-    try matrix_2.set(.{ .row = 1, .col = 1 }, 2);
-    try matrix_2.set(.{ .row = 2, .col = 2 }, -1);
-    try matrix_2.set(.{ .row = 3, .col = 3 }, 3);
-    try matrix_2.set(.{ .row = 4, .col = 4 }, 3);
-    try matrix_2.set(.{ .row = 4, .col = 3 }, 9);
-    try matrix_2.set(.{ .row = 5, .col = 4 }, -2);
+    try matrix_2.set(test_allocator, .{ .row = 0, .col = 0 }, 1);
+    try matrix_2.set(test_allocator, .{ .row = 1, .col = 1 }, 2);
+    try matrix_2.set(test_allocator, .{ .row = 2, .col = 2 }, -1);
+    try matrix_2.set(test_allocator, .{ .row = 3, .col = 3 }, 3);
+    try matrix_2.set(test_allocator, .{ .row = 4, .col = 4 }, 3);
+    try matrix_2.set(test_allocator, .{ .row = 4, .col = 3 }, 9);
+    try matrix_2.set(test_allocator, .{ .row = 5, .col = 4 }, -2);
 
     try testing.expect(matrix_1.eql(matrix_2));
 
-    try matrix_2.set(.{ .row = 4, .col = 3 }, 10);
+    try matrix_2.set(test_allocator, .{ .row = 4, .col = 3 }, 10);
 
     try testing.expect(!matrix_1.eql(matrix_2));
 }
@@ -366,8 +374,8 @@ test "test_sparse_matrix_eql" {
 test "test_sparse_matrix_vector_multiply" {
     const dtype = f64;
 
-    var matrix = DOKMatrix(dtype).init(test_allocator, 6, 5);
-    defer matrix.deinit();
+    var matrix = DOKMatrix(dtype).init(6, 5);
+    defer matrix.deinit(test_allocator);
 
     // [1          ]
     // [  2        ]
@@ -376,13 +384,13 @@ test "test_sparse_matrix_vector_multiply" {
     // [       9  3]
     // [         -2]
 
-    try matrix.set(.{ .row = 0, .col = 0 }, 1);
-    try matrix.set(.{ .row = 1, .col = 1 }, 2);
-    try matrix.set(.{ .row = 2, .col = 2 }, -1);
-    try matrix.set(.{ .row = 3, .col = 3 }, 3);
-    try matrix.set(.{ .row = 4, .col = 4 }, 3);
-    try matrix.set(.{ .row = 4, .col = 3 }, 9);
-    try matrix.set(.{ .row = 5, .col = 4 }, -2);
+    try matrix.set(test_allocator, .{ .row = 0, .col = 0 }, 1);
+    try matrix.set(test_allocator, .{ .row = 1, .col = 1 }, 2);
+    try matrix.set(test_allocator, .{ .row = 2, .col = 2 }, -1);
+    try matrix.set(test_allocator, .{ .row = 3, .col = 3 }, 3);
+    try matrix.set(test_allocator, .{ .row = 4, .col = 4 }, 3);
+    try matrix.set(test_allocator, .{ .row = 4, .col = 3 }, 9);
+    try matrix.set(test_allocator, .{ .row = 5, .col = 4 }, -2);
     const x = [_]dtype{ 1, -1, 5, -2, 3 };
     var y: [6]dtype = undefined;
     const y_true = [_]dtype{ 1, -2, -5, -6, -9, -6 };
@@ -407,8 +415,8 @@ test "test_sparse_matrix_vector_multiply" {
 test "test_sparse_matrix_transpose_vector_multiply" {
     const dtype = f64;
 
-    var matrix = DOKMatrix(dtype).init(test_allocator, 6, 5);
-    defer matrix.deinit();
+    var matrix = DOKMatrix(dtype).init(6, 5);
+    defer matrix.deinit(test_allocator);
 
     // [1          ]
     // [  2        ]
@@ -417,13 +425,13 @@ test "test_sparse_matrix_transpose_vector_multiply" {
     // [       9  3]
     // [         -2]
 
-    try matrix.set(.{ .row = 0, .col = 0 }, 1);
-    try matrix.set(.{ .row = 1, .col = 1 }, 2);
-    try matrix.set(.{ .row = 2, .col = 2 }, -1);
-    try matrix.set(.{ .row = 3, .col = 3 }, 3);
-    try matrix.set(.{ .row = 4, .col = 4 }, 3);
-    try matrix.set(.{ .row = 4, .col = 3 }, 9);
-    try matrix.set(.{ .row = 5, .col = 4 }, -2);
+    try matrix.set(test_allocator, .{ .row = 0, .col = 0 }, 1);
+    try matrix.set(test_allocator, .{ .row = 1, .col = 1 }, 2);
+    try matrix.set(test_allocator, .{ .row = 2, .col = 2 }, -1);
+    try matrix.set(test_allocator, .{ .row = 3, .col = 3 }, 3);
+    try matrix.set(test_allocator, .{ .row = 4, .col = 4 }, 3);
+    try matrix.set(test_allocator, .{ .row = 4, .col = 3 }, 9);
+    try matrix.set(test_allocator, .{ .row = 5, .col = 4 }, -2);
     const x = [_]dtype{ 1, -1, 5, -2, 3, 4 };
     var y: [5]dtype = undefined;
     const y_true = [_]dtype{ 1, -2, -5, 21, 1 };

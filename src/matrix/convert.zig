@@ -19,10 +19,12 @@ pub fn csr_to_dok(
 ) !DOKMatrix(T) {
     if (csrmatrix.nonzeros() == 0) return InvalidInput.EmptyMatrix;
     var dokmatrix =
-        DOKMatrix(T).init(allocator, csrmatrix.nrows(), csrmatrix.ncols());
+        DOKMatrix(T).init(csrmatrix.nrows(), csrmatrix.ncols());
+    errdefer dokmatrix.deinit(allocator);
     for (0..csrmatrix.nrows()) |row_i| {
         for (csrmatrix.row_ptrs[row_i]..csrmatrix.row_ptrs[row_i + 1]) |ptr_j| {
             try dokmatrix.set_unsafe(
+                allocator,
                 .{ .row = row_i, .col = csrmatrix.col_indices[ptr_j] },
                 csrmatrix.data[ptr_j],
             );
@@ -45,7 +47,7 @@ pub fn dok_to_csr(
         dokmatrix.cols,
         dokmatrix.nonzeros(),
     );
-    errdefer csrmatrix.deinit();
+    errdefer csrmatrix.deinit(allocator);
 
     csrmatrix.row_ptrs[0] = 0;
     var dok_iterator = dokmatrix.iterator();
@@ -88,26 +90,26 @@ test "test_csr_to_dok" {
 
     var csr_matrix =
         try CSRMatrix(dtype).init(test_allocator, 6, 5, csr_data.len);
-    defer csr_matrix.deinit();
+    defer csr_matrix.deinit(test_allocator);
 
     csr_matrix.set_data(&csr_data);
     csr_matrix.set_col_indices(&csr_col_indices);
     csr_matrix.set_row_ptrs(&csr_row_ptrs);
 
-    var dok_matrix = DOKMatrix(dtype).init(test_allocator, 6, 5);
-    defer dok_matrix.deinit();
+    var dok_matrix = DOKMatrix(dtype).init(6, 5);
+    defer dok_matrix.deinit(test_allocator);
 
-    try dok_matrix.set(.{ .row = 0, .col = 0 }, 1);
-    try dok_matrix.set(.{ .row = 1, .col = 1 }, 2);
-    try dok_matrix.set(.{ .row = 2, .col = 2 }, -1);
-    try dok_matrix.set(.{ .row = 3, .col = 3 }, 3);
-    try dok_matrix.set(.{ .row = 4, .col = 4 }, 3);
-    try dok_matrix.set(.{ .row = 4, .col = 3 }, 9);
-    try dok_matrix.set(.{ .row = 5, .col = 4 }, -2);
+    try dok_matrix.set(test_allocator, .{ .row = 0, .col = 0 }, 1);
+    try dok_matrix.set(test_allocator, .{ .row = 1, .col = 1 }, 2);
+    try dok_matrix.set(test_allocator, .{ .row = 2, .col = 2 }, -1);
+    try dok_matrix.set(test_allocator, .{ .row = 3, .col = 3 }, 3);
+    try dok_matrix.set(test_allocator, .{ .row = 4, .col = 4 }, 3);
+    try dok_matrix.set(test_allocator, .{ .row = 4, .col = 3 }, 9);
+    try dok_matrix.set(test_allocator, .{ .row = 5, .col = 4 }, -2);
 
     var csr_to_dok_matrix_result =
         try csr_to_dok(dtype, test_allocator, csr_matrix);
-    defer csr_to_dok_matrix_result.deinit();
+    defer csr_to_dok_matrix_result.deinit(test_allocator);
 
     try testing.expect(dok_matrix.eql(csr_to_dok_matrix_result));
 }
@@ -131,26 +133,26 @@ test "test_dok_to_csr" {
 
     var csr_matrix =
         try CSRMatrix(dtype).init(test_allocator, 8, 6, csr_data.len);
-    defer csr_matrix.deinit();
+    defer csr_matrix.deinit(test_allocator);
 
     csr_matrix.set_data(&csr_data);
     csr_matrix.set_col_indices(&csr_col_indices);
     csr_matrix.set_row_ptrs(&csr_row_ptrs);
 
-    var dok_matrix = DOKMatrix(dtype).init(test_allocator, 8, 6);
-    defer dok_matrix.deinit();
+    var dok_matrix = DOKMatrix(dtype).init(8, 6);
+    defer dok_matrix.deinit(test_allocator);
 
-    try dok_matrix.set(.{ .row = 3, .col = 3 }, -1);
-    try dok_matrix.set(.{ .row = 5, .col = 5 }, 3);
-    try dok_matrix.set(.{ .row = 0, .col = 0 }, 1);
-    try dok_matrix.set(.{ .row = 5, .col = 4 }, 9);
-    try dok_matrix.set(.{ .row = 0, .col = 3 }, 3);
-    try dok_matrix.set(.{ .row = 4, .col = 4 }, 3);
-    try dok_matrix.set(.{ .row = 1, .col = 1 }, 2);
+    try dok_matrix.set(test_allocator, .{ .row = 3, .col = 3 }, -1);
+    try dok_matrix.set(test_allocator, .{ .row = 5, .col = 5 }, 3);
+    try dok_matrix.set(test_allocator, .{ .row = 0, .col = 0 }, 1);
+    try dok_matrix.set(test_allocator, .{ .row = 5, .col = 4 }, 9);
+    try dok_matrix.set(test_allocator, .{ .row = 0, .col = 3 }, 3);
+    try dok_matrix.set(test_allocator, .{ .row = 4, .col = 4 }, 3);
+    try dok_matrix.set(test_allocator, .{ .row = 1, .col = 1 }, 2);
 
     var dok_to_csr_matrix_result =
         try dok_to_csr(dtype, test_allocator, &dok_matrix);
-    defer dok_to_csr_matrix_result.deinit();
+    defer dok_to_csr_matrix_result.deinit(test_allocator);
 
     try testing.expect(csr_matrix.eql(dok_to_csr_matrix_result));
 }

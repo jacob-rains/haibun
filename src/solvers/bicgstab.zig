@@ -165,8 +165,8 @@ test "test_sparse_matrix_bicgstab" {
     const rel_tol = 1e-8;
 
     var dok_matrix =
-        DOKMatrix(dtype).init(test_allocator, num_rows, num_cols);
-    defer dok_matrix.deinit();
+        DOKMatrix(dtype).init(num_rows, num_cols);
+    defer dok_matrix.deinit(test_allocator);
 
     // Work vectors
     var rhs: [num_rows]dtype = undefined;
@@ -185,9 +185,9 @@ test "test_sparse_matrix_bicgstab" {
     // and b is a vector of ones
     @memset(&rhs, 1);
     for (1..num_rows) |i| {
-        try dok_matrix.set(.{ .row = i, .col = i - 1 }, -1);
-        try dok_matrix.set(.{ .row = i - 1, .col = i }, 1);
-        try dok_matrix.set(.{ .row = i, .col = i }, 2);
+        try dok_matrix.set(test_allocator, .{ .row = i, .col = i - 1 }, -1);
+        try dok_matrix.set(test_allocator, .{ .row = i - 1, .col = i }, 1);
+        try dok_matrix.set(test_allocator, .{ .row = i, .col = i }, 2);
     }
 
     const sparse_matrix = SparseMatrix(dtype){ .dok = dok_matrix };
@@ -225,8 +225,8 @@ test "test_csr_matrix_bicgstab" {
     const rel_tol = 1e-8;
 
     var dok_matrix =
-        DOKMatrix(dtype).init(test_allocator, num_rows, num_cols);
-    defer dok_matrix.deinit();
+        DOKMatrix(dtype).init(num_rows, num_cols);
+    defer dok_matrix.deinit(test_allocator);
 
     // Work vectors
     var rhs: [num_rows]dtype = undefined;
@@ -245,9 +245,9 @@ test "test_csr_matrix_bicgstab" {
     // and b is a vector of ones
     @memset(&rhs, 1);
     for (1..num_rows) |i| {
-        try dok_matrix.set(.{ .row = i, .col = i - 1 }, -1);
-        try dok_matrix.set(.{ .row = i - 1, .col = i }, 1);
-        try dok_matrix.set(.{ .row = i, .col = i }, 2);
+        try dok_matrix.set(test_allocator, .{ .row = i, .col = i - 1 }, -1);
+        try dok_matrix.set(test_allocator, .{ .row = i - 1, .col = i }, 1);
+        try dok_matrix.set(test_allocator, .{ .row = i, .col = i }, 2);
     }
 
     var csr_matrix = try matrix.convert.dok_to_csr(
@@ -255,7 +255,7 @@ test "test_csr_matrix_bicgstab" {
         test_allocator,
         &dok_matrix,
     );
-    defer csr_matrix.deinit();
+    defer csr_matrix.deinit(test_allocator);
 
     const sparse_matrix = SparseMatrix(dtype){ .csr = csr_matrix };
     var sparse_solver = BiCGStab(dtype){

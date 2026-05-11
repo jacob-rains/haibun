@@ -144,7 +144,7 @@ test "test_no_preconditioner" {
     var csr_matrix = SparseMatrix(dtype){
         .csr = try .init(test_allocator, 10, 10, csr_data.len),
     };
-    defer csr_matrix.deinit();
+    defer csr_matrix.deinit(test_allocator);
 
     csr_matrix.csr.set_data(&csr_data);
     csr_matrix.csr.set_col_indices(&csr_col_indices);
@@ -199,7 +199,7 @@ test "test_jacobi_preconditioner" {
     var csr_matrix = SparseMatrix(dtype){
         .csr = try .init(test_allocator, 10, 10, csr_data.len),
     };
-    defer csr_matrix.deinit();
+    defer csr_matrix.deinit(test_allocator);
 
     csr_matrix.csr.set_data(&csr_data);
     csr_matrix.csr.set_col_indices(&csr_col_indices);
@@ -273,7 +273,7 @@ test "test_dilu_preconditioner" {
     var csr_matrix = SparseMatrix(dtype){
         .csr = try .init(test_allocator, 10, 10, csr_data.len),
     };
-    defer csr_matrix.deinit();
+    defer csr_matrix.deinit(test_allocator);
 
     csr_matrix.csr.set_data(&csr_data);
     csr_matrix.csr.set_col_indices(&csr_col_indices);

@@ -12,7 +12,6 @@ const MatvecOptions = @import("matrix.zig").MatvecOptions;
 /// Sparse matrix using Compressed Sparse Row storage scheme
 pub fn CSRMatrix(comptime T: type) type {
     return struct {
-        allocator: Allocator,
         data: []T,
         col_indices: []usize,
         row_ptrs: []usize,
@@ -29,7 +28,6 @@ pub fn CSRMatrix(comptime T: type) type {
             nnz: usize,
         ) !Self {
             return Self{
-                .allocator = allocator,
                 .data = try allocator.alloc(T, nnz),
                 .col_indices = try allocator.alloc(usize, nnz),
                 .row_ptrs = try allocator.alloc(usize, rows + 1),
@@ -39,10 +37,10 @@ pub fn CSRMatrix(comptime T: type) type {
         }
 
         /// Deinit underlying data
-        pub fn deinit(self: *Self) void {
-            self.allocator.free(self.data);
-            self.allocator.free(self.col_indices);
-            self.allocator.free(self.row_ptrs);
+        pub fn deinit(self: *Self, allocator: Allocator) void {
+            allocator.free(self.data);
+            allocator.free(self.col_indices);
+            allocator.free(self.row_ptrs);
         }
 
         /// Compute compression ratio of matrix.  Returns size of self divided
@@ -276,7 +274,7 @@ test "test_csr_matrix_get" {
 
     var csr_matrix =
         try CSRMatrix(dtype).init(test_allocator, 8, 6, csr_data.len);
-    defer csr_matrix.deinit();
+    defer csr_matrix.deinit(test_allocator);
 
     csr_matrix.set_data(&csr_data);
     csr_matrix.set_col_indices(&csr_col_indices);
@@ -365,9 +363,9 @@ test "test_csr_matrix_eql" {
     const row_ptrs = [_]usize{ 0, 1, 2, 3, 4, 6, 7 };
 
     var matrix_1 = try CSRMatrix(dtype).init(test_allocator, 6, 5, data.len);
-    defer matrix_1.deinit();
+    defer matrix_1.deinit(test_allocator);
     var matrix_2 = try CSRMatrix(dtype).init(test_allocator, 6, 5, data.len);
-    defer matrix_2.deinit();
+    defer matrix_2.deinit(test_allocator);
 
     matrix_1.set_data(&data);
     matrix_1.set_col_indices(&col_indices);
@@ -395,7 +393,7 @@ test "test_sparse_matrix_vector_multiply" {
     const row_ptrs = [_]usize{ 0, 1, 2, 3, 4, 6, 7 };
 
     var matrix = try CSRMatrix(dtype).init(test_allocator, 6, 5, data.len);
-    defer matrix.deinit();
+    defer matrix.deinit(test_allocator);
 
     matrix.set_data(&data);
     matrix.set_col_indices(&col_indices);
@@ -438,7 +436,7 @@ test "test_sparse_matrix_vector_multiply_async" {
     const row_ptrs = [_]usize{ 0, 1, 2, 3, 4, 6, 7 };
 
     var matrix = try CSRMatrix(dtype).init(test_allocator, 6, 5, data.len);
-    defer matrix.deinit();
+    defer matrix.deinit(test_allocator);
 
     matrix.set_data(&data);
     matrix.set_col_indices(&col_indices);
@@ -474,7 +472,7 @@ test "test_sparse_matrix_transpose_vector_multiply" {
     const row_ptrs = [_]usize{ 0, 1, 2, 3, 4, 6, 7 };
 
     var matrix = try CSRMatrix(dtype).init(test_allocator, 6, 5, data.len);
-    defer matrix.deinit();
+    defer matrix.deinit(test_allocator);
 
     matrix.set_data(&data);
     matrix.set_col_indices(&col_indices);

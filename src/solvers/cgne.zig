@@ -144,8 +144,8 @@ test "test_sparse_matrix_cgne" {
     const max_iter = 1000;
     const rel_tol = 1e-8;
 
-    var dok_matrix = DOKMatrix(dtype).init(test_allocator, num_rows, num_cols);
-    defer dok_matrix.deinit();
+    var dok_matrix = DOKMatrix(dtype).init(num_rows, num_cols);
+    defer dok_matrix.deinit(test_allocator);
 
     // Work vectors
     var rhs: [num_rows]dtype = undefined;
@@ -166,8 +166,8 @@ test "test_sparse_matrix_cgne" {
     true_soln[1] = 1;
     @memset(&rhs, 1);
     for (1..num_rows) |i| {
-        try dok_matrix.set(.{ .row = i, .col = i - 1 }, -1);
-        try dok_matrix.set(.{ .row = i - 1, .col = i }, 1);
+        try dok_matrix.set(test_allocator, .{ .row = i, .col = i - 1 }, -1);
+        try dok_matrix.set(test_allocator, .{ .row = i - 1, .col = i }, 1);
         if (i % 2 == 0) {
             true_soln[i] = @as(dtype, @floatFromInt(i / 2)) - n_2;
             true_soln[i + 1] = @as(dtype, @floatFromInt(i / 2 + 1));

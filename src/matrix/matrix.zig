@@ -2,6 +2,8 @@ pub const std = @import("std");
 pub const testing = std.testing;
 pub const test_allocator = testing.allocator;
 
+const Allocator = std.mem.Allocator;
+
 pub const csr = @import("csrmatrix.zig");
 pub const dok = @import("dokmatrix.zig");
 
@@ -53,9 +55,9 @@ pub fn SparseMatrix(comptime T: type) type {
             }
         }
 
-        pub fn deinit(self: *Self) void {
+        pub fn deinit(self: *Self, allocator: Allocator) void {
             switch (self.*) {
-                inline else => |*matrix| matrix.deinit(),
+                inline else => |*matrix| matrix.deinit(allocator),
             }
         }
 
@@ -82,8 +84,8 @@ pub fn SparseMatrix(comptime T: type) type {
 test "test_dok_matrix_vector_multiply" {
     const dtype = f64;
 
-    var matrix = dok.DOKMatrix(dtype).init(test_allocator, 6, 5);
-    defer matrix.deinit();
+    var matrix = dok.DOKMatrix(dtype).init(6, 5);
+    defer matrix.deinit(test_allocator);
 
     // [1          ]
     // [  2        ]
@@ -92,13 +94,13 @@ test "test_dok_matrix_vector_multiply" {
     // [       9  3]
     // [         -2]
 
-    try matrix.set(.{ .row = 0, .col = 0 }, 1);
-    try matrix.set(.{ .row = 1, .col = 1 }, 2);
-    try matrix.set(.{ .row = 2, .col = 2 }, -1);
-    try matrix.set(.{ .row = 3, .col = 3 }, 3);
-    try matrix.set(.{ .row = 4, .col = 4 }, 3);
-    try matrix.set(.{ .row = 4, .col = 3 }, 9);
-    try matrix.set(.{ .row = 5, .col = 4 }, -2);
+    try matrix.set(test_allocator, .{ .row = 0, .col = 0 }, 1);
+    try matrix.set(test_allocator, .{ .row = 1, .col = 1 }, 2);
+    try matrix.set(test_allocator, .{ .row = 2, .col = 2 }, -1);
+    try matrix.set(test_allocator, .{ .row = 3, .col = 3 }, 3);
+    try matrix.set(test_allocator, .{ .row = 4, .col = 4 }, 3);
+    try matrix.set(test_allocator, .{ .row = 4, .col = 3 }, 9);
+    try matrix.set(test_allocator, .{ .row = 5, .col = 4 }, -2);
     const x = [_]dtype{ 1, -1, 5, -2, 3 };
     var y: [6]dtype = undefined;
     const y_true = [_]dtype{ 1, -2, -5, -6, -9, -6 };
@@ -123,8 +125,8 @@ test "test_dok_matrix_vector_multiply" {
 test "test_dok_matrix_transpose_vector_multiply" {
     const dtype = f64;
 
-    var matrix = dok.DOKMatrix(dtype).init(test_allocator, 6, 5);
-    defer matrix.deinit();
+    var matrix = dok.DOKMatrix(dtype).init(6, 5);
+    defer matrix.deinit(test_allocator);
 
     // [1          ]
     // [  2        ]
@@ -133,13 +135,13 @@ test "test_dok_matrix_transpose_vector_multiply" {
     // [       9  3]
     // [         -2]
 
-    try matrix.set(.{ .row = 0, .col = 0 }, 1);
-    try matrix.set(.{ .row = 1, .col = 1 }, 2);
-    try matrix.set(.{ .row = 2, .col = 2 }, -1);
-    try matrix.set(.{ .row = 3, .col = 3 }, 3);
-    try matrix.set(.{ .row = 4, .col = 4 }, 3);
-    try matrix.set(.{ .row = 4, .col = 3 }, 9);
-    try matrix.set(.{ .row = 5, .col = 4 }, -2);
+    try matrix.set(test_allocator, .{ .row = 0, .col = 0 }, 1);
+    try matrix.set(test_allocator, .{ .row = 1, .col = 1 }, 2);
+    try matrix.set(test_allocator, .{ .row = 2, .col = 2 }, -1);
+    try matrix.set(test_allocator, .{ .row = 3, .col = 3 }, 3);
+    try matrix.set(test_allocator, .{ .row = 4, .col = 4 }, 3);
+    try matrix.set(test_allocator, .{ .row = 4, .col = 3 }, 9);
+    try matrix.set(test_allocator, .{ .row = 5, .col = 4 }, -2);
     const x = [_]dtype{ 1, -1, 5, -2, 3, 4 };
     var y: [5]dtype = undefined;
     const y_true = [_]dtype{ 1, -2, -5, 21, 1 };
@@ -176,7 +178,7 @@ test "test_csr_matrix_vector_multiply" {
     const row_ptrs = [_]usize{ 0, 1, 2, 3, 4, 6, 7 };
 
     var matrix = try csr.CSRMatrix(dtype).init(test_allocator, 6, 5, data.len);
-    defer matrix.deinit();
+    defer matrix.deinit(test_allocator);
 
     matrix.set_data(&data);
     matrix.set_col_indices(&col_indices);
@@ -218,7 +220,7 @@ test "test_csr_matrix_transpose_vector_multiply" {
     const row_ptrs = [_]usize{ 0, 1, 2, 3, 4, 6, 7 };
 
     var matrix = try csr.CSRMatrix(dtype).init(test_allocator, 6, 5, data.len);
-    defer matrix.deinit();
+    defer matrix.deinit(test_allocator);
 
     matrix.set_data(&data);
     matrix.set_col_indices(&col_indices);
