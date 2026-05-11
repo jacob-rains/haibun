@@ -45,6 +45,21 @@ pub fn CSRMatrix(comptime T: type) type {
             self.allocator.free(self.row_ptrs);
         }
 
+        /// Compute compression ratio of matrix.  Returns size of self divided
+        /// by storage taken by a dense matrix with the same data
+        pub fn compression_ratio(self: Self) f64 {
+            const self_size: f64 = @floatFromInt(
+                @sizeOf(T) * self.data.len +
+                    @sizeOf(usize) * self.col_indices.len +
+                    @sizeOf(usize) * self.row_ptrs.len +
+                    2 * @sizeOf(usize),
+            );
+            const dense_size: f64 = @floatFromInt(
+                @sizeOf(T) * self.rows * self.cols + 2 * @sizeOf(usize),
+            );
+            return self_size / dense_size;
+        }
+
         pub fn get_unsafe(self: Self, row: usize, col: usize) T {
             var left_ptr: usize = self.row_ptrs[row];
             var right_ptr: usize = self.row_ptrs[row + 1] - 1;
@@ -330,6 +345,9 @@ test "test_csr_matrix_get" {
     try testing.expectEqual(0, csr_matrix.get(7, 3));
     try testing.expectEqual(0, csr_matrix.get(7, 4));
     try testing.expectEqual(0, csr_matrix.get(7, 5));
+
+    // Check that csr_matrix is smaller than dense matrix
+    try testing.expect(csr_matrix.compression_ratio() < 1);
 }
 
 test "test_csr_matrix_eql" {

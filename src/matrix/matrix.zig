@@ -59,6 +59,12 @@ pub fn SparseMatrix(comptime T: type) type {
             }
         }
 
+        pub fn compression_ratio(self: Self) f64 {
+            switch (self) {
+                inline else => |matrix| return matrix.compression_ratio(),
+            }
+        }
+
         pub fn nrows(self: Self) usize {
             switch (self) {
                 inline else => |matrix| return matrix.nrows(),

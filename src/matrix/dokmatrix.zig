@@ -46,6 +46,19 @@ pub fn DOKMatrix(comptime T: type) type {
             self.components.deinit(self.allocator);
         }
 
+        /// Compute compression ratio of matrix.  Returns size of self divided
+        /// by storage taken by a dense matrix with the same data
+        pub fn compression_ratio(self: Self) f64 {
+            const self_size: f64 = @floatFromInt(
+                (@sizeOf(T) + @sizeOf(DOKIndex)) * self.nonzeros() +
+                    2 * @sizeOf(usize),
+            );
+            const dense_size: f64 = @floatFromInt(
+                @sizeOf(T) * self.rows * self.cols + 2 * @sizeOf(usize),
+            );
+            return self_size / dense_size;
+        }
+
         /// Getter function, doesn't check if index is inside matrix bounds.
         /// Returns value at index if it is stored in the matrix, otherwise
         /// the value at that index is 0
@@ -263,6 +276,9 @@ test "test_sparse_matrix_get_set" {
         AccessError.OutOfBounds,
         matrix.set(.{ .row = 2, .col = 6 }, -3.0),
     );
+
+    // Check that csr_matrix is smaller than dense matrix
+    try testing.expect(matrix.compression_ratio() < 1);
 }
 
 test "test_sparse_matrix_sort" {
