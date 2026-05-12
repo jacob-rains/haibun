@@ -238,7 +238,7 @@ fn dok_matrix_transpose_vector_multiply_unsafe(
     }
 }
 
-test "test_sparse_matrix_get_set" {
+test "test_dok_matrix_get_set" {
     const dtype = f64;
 
     // [1          ]
@@ -289,7 +289,7 @@ test "test_sparse_matrix_get_set" {
     try testing.expect(matrix.compression_ratio() < 1);
 }
 
-test "test_sparse_matrix_sort" {
+test "test_dok_matrix_sort" {
     const dtype = f64;
 
     // [1          ]
@@ -332,7 +332,7 @@ test "test_sparse_matrix_sort" {
     );
 }
 
-test "test_sparse_matrix_eql" {
+test "test_dok_matrix_eql" {
     const dtype = f64;
 
     // [1          ]
@@ -371,7 +371,7 @@ test "test_sparse_matrix_eql" {
     try testing.expect(!matrix_1.eql(matrix_2));
 }
 
-test "test_sparse_matrix_vector_multiply" {
+test "test_dok_matrix_vector_multiply" {
     const dtype = f64;
 
     var matrix = DOKMatrix(dtype).init(6, 5);
@@ -412,7 +412,7 @@ test "test_sparse_matrix_vector_multiply" {
     );
 }
 
-test "test_sparse_matrix_transpose_vector_multiply" {
+test "test_dok_matrix_transpose_vector_multiply" {
     const dtype = f64;
 
     var matrix = DOKMatrix(dtype).init(6, 5);
