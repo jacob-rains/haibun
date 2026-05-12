@@ -40,6 +40,7 @@ pub fn SparseMatrix(comptime T: type) type {
     return union(enum) {
         dok: DOKMatrix(T),
         csr: CSRMatrix(T),
+        diag: DIAGMatrix(T),
 
         const Self = @This();
 

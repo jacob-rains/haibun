@@ -7,6 +7,7 @@ const Allocator = std.mem.Allocator;
 const haibun = @import("../haibun.zig");
 const SparseMatrix = haibun.matrix.SparseMatrix;
 const CSRMatrix = haibun.matrix.CSRMatrix;
+const DIAGMatrix = haibun.matrix.DIAGMatrix;
 const ConstructError = error{DimensionMismatch};
 
 const Preconditioner = @import("preconditioners.zig").Preconditioner;
@@ -37,6 +38,7 @@ pub fn Jacobi(comptime T: type) type {
                 return ConstructError.DimensionMismatch;
             switch (sparse_matrix.*) {
                 .csr => |*csrmatrix| try construct_from_csr(self, allocator, csrmatrix),
+                .diag => |*diagmatrix| try construct_from_diag(self, allocator, diagmatrix),
                 else => return error.NotImplemented,
             }
         }
@@ -45,6 +47,23 @@ pub fn Jacobi(comptime T: type) type {
             self: *Self,
             allocator: Allocator,
             sparse_matrix: *const CSRMatrix(T),
+        ) !void {
+            if (self.inverse_diagonal == null)
+                self.inverse_diagonal =
+                    try allocator.alloc(T, sparse_matrix.nrows());
+            for (0..self.inverse_diagonal.?.len) |i| {
+                const val = try sparse_matrix.get(i, i);
+                // If the matrix diagonal has a zero, just set the diagonal
+                // to 1
+                self.inverse_diagonal.?[i] = 1.0;
+                if (val != 0) self.inverse_diagonal.?[i] /= val;
+            }
+        }
+
+        fn construct_from_diag(
+            self: *Self,
+            allocator: Allocator,
+            sparse_matrix: *const DIAGMatrix(T),
         ) !void {
             if (self.inverse_diagonal == null)
                 self.inverse_diagonal =
