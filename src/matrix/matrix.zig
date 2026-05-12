@@ -5,6 +5,7 @@ pub const test_allocator = testing.allocator;
 const Allocator = std.mem.Allocator;
 
 pub const csr = @import("csrmatrix.zig");
+pub const diag = @import("diagmatrix.zig");
 pub const dok = @import("dokmatrix.zig");
 
 pub const convert = @import("convert.zig");
@@ -12,10 +13,12 @@ pub const convert = @import("convert.zig");
 test {
     _ = convert;
     _ = csr;
+    _ = diag;
     _ = dok;
 }
 
 pub const DOKMatrix = dok.DOKMatrix;
+pub const DIAGMatrix = diag.DIAGMatrix;
 pub const CSRMatrix = csr.CSRMatrix;
 
 pub const AccessError = error{OutOfBounds};

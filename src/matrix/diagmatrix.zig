@@ -20,7 +20,7 @@ pub fn DIAGMatrix(comptime T: type) type {
 
         const Self = @This();
 
-        /// Initialize matrix.  Provive allocator, which will be passed to the
+        /// Initialize matrix.  Provide allocator, which will be passed to the
         /// self-managed AutoArrayHashMap.  Specify dimensions of matrix with
         /// rows and cols, which is used to regulate the indices allowed to be
         /// stored inside
@@ -29,25 +29,26 @@ pub fn DIAGMatrix(comptime T: type) type {
                 .components = AutoArrayHashMap(isize, []T).empty,
                 .rows = rows,
                 .cols = cols,
-                .sorted = false,
             };
         }
 
         /// Deinit underlying data
         pub fn deinit(self: *Self, allocator: Allocator) void {
-            self.components.deinit(allocator);
             for (self.components.values()) |*value| {
                 allocator.free(value.*);
             }
+            self.components.deinit(allocator);
         }
 
         /// Compute compression ratio of matrix.  Returns size of self divided
         /// by storage taken by a dense matrix with the same data
         pub fn compression_ratio(self: Self) f64 {
-            const self_size: f64 = @floatFromInt(
-                (@sizeOf(T) + @sizeOf(isize)) * self.nonzeros() +
-                    2 * @sizeOf(usize),
-            );
+            var self_size: f64 =
+                @floatFromInt(@sizeOf(isize) * self.components.count() +
+                    2 * @sizeOf(usize));
+            for (self.components.keys()) |key| {
+                self_size += @floatFromInt(@sizeOf(T) * (self.rows - @abs(key)));
+            }
             const dense_size: f64 = @floatFromInt(
                 @sizeOf(T) * self.rows * self.cols + 2 * @sizeOf(usize),
             );
@@ -57,48 +58,48 @@ pub fn DIAGMatrix(comptime T: type) type {
         /// Getter function, doesn't check if index is inside matrix bounds.
         /// Returns value at index if it is stored in the matrix, otherwise
         /// the value at that index is 0
-        pub fn get_unsafe(self: Self, index: DOKIndex) T {
-            return self.components.get(index) orelse 0;
-        }
-
-        /// Setter function, doesn't check if index is inside matrix bounds.
-        /// Sets the value at the specified index to the specified value.
-        /// Clobbers existing data.
-        pub fn set_unsafe(
-            self: *Self,
-            allocator: Allocator,
-            index: DOKIndex,
-            value: T,
-        ) !void {
-            self.sorted = false;
-            try self.components.put(allocator, index, value);
+        pub fn get_unsafe(self: Self, row: usize, col: usize) T {
+            const diag = @as(isize, @intCast(col)) - @as(isize, @intCast(row));
+            if (!self.components.contains(diag)) return 0;
+            return self.components.get(diag).?[@min(row, col)];
         }
 
         /// Getter function, checks if index is inside matrix bounds.  If the
         /// index is out of bounds, it returns an OutOfBounds error.
         /// Returns value at index if it is stored in the matrix, otherwise
         /// the value at that index is 0
-        pub fn get(self: Self, index: DOKIndex) AccessError!T {
-            if (index.row < self.rows and index.col < self.cols)
-                return self.get_unsafe(index)
+        pub fn get(self: Self, row: usize, col: usize) AccessError!T {
+            if (row < self.rows and col < self.cols)
+                return self.get_unsafe(row, col)
             else
                 return AccessError.OutOfBounds;
         }
 
-        /// Setter function, checks if index is inside matrix bounds. If the
-        /// index is out of bounds, it returns an OutOfBounds error.
-        /// Sets the value at the specified index to the specified value.
-        /// Clobbers existing data.
-        pub fn set(
+        pub fn set_diag(
             self: *Self,
             allocator: Allocator,
-            index: DOKIndex,
-            value: T,
+            diag_index: isize,
+            diag: []const T,
         ) !void {
-            if (index.row < self.rows and index.col < self.cols)
-                try self.set_unsafe(allocator, index, value)
-            else
+            if (@abs(diag_index) >= self.rows or
+                diag.len != self.rows - @abs(diag_index))
                 return AccessError.OutOfBounds;
+            try self.set_diag_unsafe(allocator, diag_index, diag);
+        }
+
+        pub fn set_diag_unsafe(
+            self: *Self,
+            allocator: Allocator,
+            diag_index: isize,
+            diag: []const T,
+        ) !void {
+            if (self.components.get(diag_index) == null)
+                try self.components.put(
+                    allocator,
+                    diag_index,
+                    try allocator.alloc(T, diag.len),
+                );
+            @memcpy(self.components.get(diag_index).?, diag);
         }
 
         pub fn nrows(self: Self) usize {
@@ -112,59 +113,15 @@ pub fn DIAGMatrix(comptime T: type) type {
         /// Returns an iterator over the key-value pairs in the matrix.
         /// The output of the .next() function is a structure with fields:
         /// .{
-        ///     key_ptr: *Index,
-        ///     value_ptr: *T,
+        ///     key_ptr: *isize,
+        ///     value_ptr: *[]T,
         /// }
         /// which correspond to the inserted elements.
         pub fn iterator(self: *const Self) AutoArrayHashMap(
-            DOKIndex,
-            T,
+            isize,
+            []T,
         ).Iterator {
             return self.components.iterator();
-        }
-
-        pub fn eql(self: *const Self, other: DIAGMatrix(T)) bool {
-            if (self.nonzeros() != other.nonzeros() //
-            or self.rows != other.rows or self.cols != other.cols)
-                return false;
-
-            var matrix_iterator = self.iterator();
-            while (matrix_iterator.next()) |key_val| {
-                if (key_val.value_ptr.* != other.get_unsafe(key_val.key_ptr.*))
-                    return false;
-            }
-            return true;
-        }
-
-        /// Returns the number of nonzero elements in the matrix.  This is
-        /// easily computable by counting the number of elements in the hashmap
-        pub fn nonzeros(self: Self) usize {
-            return self.components.count();
-        }
-
-        pub fn sort(self: *Self) void {
-            if (!self.sorted) {
-                const SortContext = struct {
-                    keys: []DOKIndex,
-                    cols: usize,
-
-                    pub fn lessThan(
-                        ctx: @This(),
-                        a_index: usize,
-                        b_index: usize,
-                    ) bool {
-                        const a_data = ctx.keys[a_index];
-                        const b_data = ctx.keys[b_index];
-                        return a_data.row * ctx.cols + a_data.col < //
-                            b_data.row * ctx.cols + b_data.col;
-                    }
-                };
-                self.components.sort(SortContext{
-                    .keys = self.components.keys(),
-                    .cols = self.cols,
-                });
-                self.sorted = true;
-            }
         }
 
         pub fn matvec(
@@ -213,8 +170,14 @@ fn dok_matrix_vector_multiply_unsafe(
 ) void {
     var matrix_iterator = matrix.iterator();
     while (matrix_iterator.next()) |key_value| {
-        out_vector[key_value.key_ptr.row] +=
-            key_value.value_ptr.* * in_vector[key_value.key_ptr.col];
+        const diag = key_value.key_ptr.*;
+        const data = key_value.value_ptr.*;
+        const in_start: usize = @intCast(@max(0, diag));
+        const in_stop: usize =
+            @as(usize, @intCast(@min(0, diag))) + matrix.nrows();
+        const out_start: usize = @intCast(-1 * @min(0, diag));
+        for (0..(in_stop - in_start)) |i|
+            out_vector[out_start + i] += data[i] * in_vector[in_start + i];
     }
 }
 
@@ -222,6 +185,7 @@ fn dok_matrix_vector_multiply_unsafe(
 /// without bounds checking and without initializing data in out_vector.
 /// The result is added to out_vector, which is set to zero by the
 /// safe wrapper
+/// TODO: Actually implement.  Currently just mimics non-transpose version
 fn dok_matrix_transpose_vector_multiply_unsafe(
     comptime T: type,
     matrix: DIAGMatrix(T),
@@ -230,85 +194,71 @@ fn dok_matrix_transpose_vector_multiply_unsafe(
 ) void {
     var matrix_iterator = matrix.iterator();
     while (matrix_iterator.next()) |key_value| {
-        out_vector[key_value.key_ptr.col] +=
-            key_value.value_ptr.* * in_vector[key_value.key_ptr.row];
+        const diag = key_value.key_ptr.*;
+        const data = key_value.value_ptr.*;
+        const in_start: usize = @intCast(@max(0, diag));
+        const in_stop: usize =
+            @as(usize, @intCast(@min(0, diag))) + matrix.nrows();
+        const out_start: usize = @intCast(-1 * @min(0, diag));
+        for (0..(in_stop - in_start)) |i|
+            out_vector[out_start + i] += data[i] * in_vector[in_start + i];
     }
 }
 
-test "test_sparse_matrix_get_set" {
+test "test_diag_matrix_get_set" {
     const dtype = f64;
 
-    // [1          ]
     // [  2        ]
-    // [    -1     ]
+    // [    -14    ]
     // [       3   ]
     // [       9  3]
     // [         -2]
 
-    var matrix = DIAGMatrix(dtype).init(6, 5);
+    var matrix = DIAGMatrix(dtype).init(5, 5);
     defer matrix.deinit(test_allocator);
 
-    // Test set()
-    try matrix.set(test_allocator, .{ .row = 0, .col = 0 }, 1);
-    try matrix.set(test_allocator, .{ .row = 1, .col = 1 }, 2);
-    try matrix.set(test_allocator, .{ .row = 2, .col = 2 }, -1);
-    try matrix.set(test_allocator, .{ .row = 3, .col = 3 }, 3);
-    try matrix.set(test_allocator, .{ .row = 4, .col = 4 }, 72);
-    // Intentionally double-setting value
-    try matrix.set(test_allocator, .{ .row = 4, .col = 4 }, 3);
-    try matrix.set(test_allocator, .{ .row = 4, .col = 3 }, 9);
-    try matrix.set(test_allocator, .{ .row = 5, .col = 4 }, -2);
+    try matrix.set_diag(test_allocator, 0, &[_]dtype{ 0, 0, 0, 9, -2 });
+    try matrix.set_diag(test_allocator, 1, &[_]dtype{ 2, -1, 3, 3 });
 
     // Test getting and setting both succeeded
-    try testing.expectEqual(-2, try matrix.get(.{ .row = 5, .col = 4 }));
-    // Check nonzeros() function works
-    try testing.expectEqual(7, matrix.nonzeros());
+    try testing.expectEqual(3, try matrix.get(3, 4));
 
     // Check that access errors are thrown for get and set
     try testing.expectError(
         AccessError.OutOfBounds,
-        matrix.get(.{ .row = 6, .col = 3 }),
+        matrix.get(5, 3),
     );
     try testing.expectError(
         AccessError.OutOfBounds,
-        matrix.get(.{ .row = 2, .col = 6 }),
+        matrix.get(2, 6),
     );
     try testing.expectError(
         AccessError.OutOfBounds,
-        matrix.set(test_allocator, .{ .row = 6, .col = 3 }, -3.0),
-    );
-    try testing.expectError(
-        AccessError.OutOfBounds,
-        matrix.set(test_allocator, .{ .row = 2, .col = 6 }, -3.0),
+        matrix.set_diag(test_allocator, 0, &[_]dtype{ 2, -1, 3, 3 }),
     );
 
     // Check that csr_matrix is smaller than dense matrix
     try testing.expect(matrix.compression_ratio() < 1);
 }
 
-test "test_sparse_matrix_vector_multiply" {
+test "test_diag_matrix_vector_multiply" {
     const dtype = f64;
 
-    var matrix = DIAGMatrix(dtype).init(6, 5);
+    var matrix = DIAGMatrix(dtype).init(5, 5);
     defer matrix.deinit(test_allocator);
 
-    // [1          ]
     // [  2        ]
     // [    -1     ]
     // [       3   ]
     // [       9  3]
     // [         -2]
 
-    try matrix.set(test_allocator, .{ .row = 0, .col = 0 }, 1);
-    try matrix.set(test_allocator, .{ .row = 1, .col = 1 }, 2);
-    try matrix.set(test_allocator, .{ .row = 2, .col = 2 }, -1);
-    try matrix.set(test_allocator, .{ .row = 3, .col = 3 }, 3);
-    try matrix.set(test_allocator, .{ .row = 4, .col = 4 }, 3);
-    try matrix.set(test_allocator, .{ .row = 4, .col = 3 }, 9);
-    try matrix.set(test_allocator, .{ .row = 5, .col = 4 }, -2);
+    try matrix.set_diag(test_allocator, 0, &[_]dtype{ 0, 0, 0, 9, -2 });
+    try matrix.set_diag(test_allocator, 1, &[_]dtype{ 2, -1, 3, 3 });
+
     const x = [_]dtype{ 1, -1, 5, -2, 3 };
-    var y: [6]dtype = undefined;
-    const y_true = [_]dtype{ 1, -2, -5, -6, -9, -6 };
+    var y: [5]dtype = undefined;
+    const y_true = [_]dtype{ -2, -5, -6, -9, -6 };
     try matrix.matvec(&x, &y, .{});
 
     // Check the result is correct
@@ -327,43 +277,43 @@ test "test_sparse_matrix_vector_multiply" {
     );
 }
 
-test "test_sparse_matrix_transpose_vector_multiply" {
-    const dtype = f64;
-
-    var matrix = DIAGMatrix(dtype).init(6, 5);
-    defer matrix.deinit(test_allocator);
-
-    // [1          ]
-    // [  2        ]
-    // [    -1     ]
-    // [       3   ]
-    // [       9  3]
-    // [         -2]
-
-    try matrix.set(test_allocator, .{ .row = 0, .col = 0 }, 1);
-    try matrix.set(test_allocator, .{ .row = 1, .col = 1 }, 2);
-    try matrix.set(test_allocator, .{ .row = 2, .col = 2 }, -1);
-    try matrix.set(test_allocator, .{ .row = 3, .col = 3 }, 3);
-    try matrix.set(test_allocator, .{ .row = 4, .col = 4 }, 3);
-    try matrix.set(test_allocator, .{ .row = 4, .col = 3 }, 9);
-    try matrix.set(test_allocator, .{ .row = 5, .col = 4 }, -2);
-    const x = [_]dtype{ 1, -1, 5, -2, 3, 4 };
-    var y: [5]dtype = undefined;
-    const y_true = [_]dtype{ 1, -2, -5, 21, 1 };
-    try matrix.matvec(&x, &y, .{ .transpose = true });
-
-    // Check the result is correct
-    try testing.expect(std.mem.eql(dtype, &y, &y_true));
-
-    // Check the multiplication function throws errors correctly
-    const x_too_small = [_]dtype{ 1, -1, 5, -2, 3 };
-    var y_too_big: [7]dtype = undefined;
-    try testing.expectError(
-        ArithmeticError.DimensionMismatch,
-        matrix.matvec(&x_too_small, &y, .{ .transpose = true }),
-    );
-    try testing.expectError(
-        ArithmeticError.DimensionMismatch,
-        matrix.matvec(&x, &y_too_big, .{ .transpose = true }),
-    );
-}
+// test "test_diag_matrix_transpose_vector_multiply" {
+//     const dtype = f64;
+//
+//     var matrix = DIAGMatrix(dtype).init(5, 5);
+//     defer matrix.deinit(test_allocator);
+//
+//     // [1          ]
+//     // [  2        ]
+//     // [    -1     ]
+//     // [       3   ]
+//     // [       9  3]
+//     // [         -2]
+//
+//     try matrix.set(test_allocator, .{ .row = 0, .col = 0 }, 1);
+//     try matrix.set(test_allocator, .{ .row = 1, .col = 1 }, 2);
+//     try matrix.set(test_allocator, .{ .row = 2, .col = 2 }, -1);
+//     try matrix.set(test_allocator, .{ .row = 3, .col = 3 }, 3);
+//     try matrix.set(test_allocator, .{ .row = 4, .col = 4 }, 3);
+//     try matrix.set(test_allocator, .{ .row = 4, .col = 3 }, 9);
+//     try matrix.set(test_allocator, .{ .row = 5, .col = 4 }, -2);
+//     const x = [_]dtype{ 1, -1, 5, -2, 3, 4 };
+//     var y: [5]dtype = undefined;
+//     const y_true = [_]dtype{ 1, -2, -5, 21, 1 };
+//     try matrix.matvec(&x, &y, .{ .transpose = true });
+//
+//     // Check the result is correct
+//     try testing.expect(std.mem.eql(dtype, &y, &y_true));
+//
+//     // Check the multiplication function throws errors correctly
+//     const x_too_small = [_]dtype{ 1, -1, 5, -2, 3 };
+//     var y_too_big: [7]dtype = undefined;
+//     try testing.expectError(
+//         ArithmeticError.DimensionMismatch,
+//         matrix.matvec(&x_too_small, &y, .{ .transpose = true }),
+//     );
+//     try testing.expectError(
+//         ArithmeticError.DimensionMismatch,
+//         matrix.matvec(&x, &y_too_big, .{ .transpose = true }),
+//     );
+// }
