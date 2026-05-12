@@ -173,8 +173,10 @@ fn dok_matrix_vector_multiply_unsafe(
         const diag = key_value.key_ptr.*;
         const data = key_value.value_ptr.*;
         const in_start: usize = @intCast(@max(0, diag));
-        const in_stop: usize =
-            @as(usize, @intCast(@min(0, diag))) + matrix.nrows();
+        const in_stop: usize = @as(
+            usize,
+            @intCast(@min(0, diag) + @as(isize, @intCast(matrix.nrows()))),
+        );
         const out_start: usize = @intCast(-1 * @min(0, diag));
         for (0..(in_stop - in_start)) |i|
             out_vector[out_start + i] += data[i] * in_vector[in_start + i];
@@ -185,7 +187,6 @@ fn dok_matrix_vector_multiply_unsafe(
 /// without bounds checking and without initializing data in out_vector.
 /// The result is added to out_vector, which is set to zero by the
 /// safe wrapper
-/// TODO: Actually implement.  Currently just mimics non-transpose version
 fn dok_matrix_transpose_vector_multiply_unsafe(
     comptime T: type,
     matrix: DIAGMatrix(T),
@@ -194,11 +195,14 @@ fn dok_matrix_transpose_vector_multiply_unsafe(
 ) void {
     var matrix_iterator = matrix.iterator();
     while (matrix_iterator.next()) |key_value| {
-        const diag = key_value.key_ptr.*;
+        // This is the only difference
+        const diag = -key_value.key_ptr.*;
         const data = key_value.value_ptr.*;
         const in_start: usize = @intCast(@max(0, diag));
-        const in_stop: usize =
-            @as(usize, @intCast(@min(0, diag))) + matrix.nrows();
+        const in_stop: usize = @as(
+            usize,
+            @intCast(@min(0, diag) + @as(isize, @intCast(matrix.nrows()))),
+        );
         const out_start: usize = @intCast(-1 * @min(0, diag));
         for (0..(in_stop - in_start)) |i|
             out_vector[out_start + i] += data[i] * in_vector[in_start + i];
@@ -247,18 +251,19 @@ test "test_diag_matrix_vector_multiply" {
     var matrix = DIAGMatrix(dtype).init(5, 5);
     defer matrix.deinit(test_allocator);
 
-    // [  2        ]
-    // [    -1     ]
-    // [       3   ]
-    // [       9  3]
-    // [         -2]
+    // [   2        ]
+    // [     -1     ]
+    // [        3   ]
+    // [-3      9  3]
+    // [   4      -2]
 
     try matrix.set_diag(test_allocator, 0, &[_]dtype{ 0, 0, 0, 9, -2 });
     try matrix.set_diag(test_allocator, 1, &[_]dtype{ 2, -1, 3, 3 });
+    try matrix.set_diag(test_allocator, -3, &[_]dtype{ -3, 4 });
 
     const x = [_]dtype{ 1, -1, 5, -2, 3 };
     var y: [5]dtype = undefined;
-    const y_true = [_]dtype{ -2, -5, -6, -9, -6 };
+    const y_true = [_]dtype{ -2, -5, -6, -12, -10 };
     try matrix.matvec(&x, &y, .{});
 
     // Check the result is correct
@@ -277,43 +282,39 @@ test "test_diag_matrix_vector_multiply" {
     );
 }
 
-// test "test_diag_matrix_transpose_vector_multiply" {
-//     const dtype = f64;
-//
-//     var matrix = DIAGMatrix(dtype).init(5, 5);
-//     defer matrix.deinit(test_allocator);
-//
-//     // [1          ]
-//     // [  2        ]
-//     // [    -1     ]
-//     // [       3   ]
-//     // [       9  3]
-//     // [         -2]
-//
-//     try matrix.set(test_allocator, .{ .row = 0, .col = 0 }, 1);
-//     try matrix.set(test_allocator, .{ .row = 1, .col = 1 }, 2);
-//     try matrix.set(test_allocator, .{ .row = 2, .col = 2 }, -1);
-//     try matrix.set(test_allocator, .{ .row = 3, .col = 3 }, 3);
-//     try matrix.set(test_allocator, .{ .row = 4, .col = 4 }, 3);
-//     try matrix.set(test_allocator, .{ .row = 4, .col = 3 }, 9);
-//     try matrix.set(test_allocator, .{ .row = 5, .col = 4 }, -2);
-//     const x = [_]dtype{ 1, -1, 5, -2, 3, 4 };
-//     var y: [5]dtype = undefined;
-//     const y_true = [_]dtype{ 1, -2, -5, 21, 1 };
-//     try matrix.matvec(&x, &y, .{ .transpose = true });
-//
-//     // Check the result is correct
-//     try testing.expect(std.mem.eql(dtype, &y, &y_true));
-//
-//     // Check the multiplication function throws errors correctly
-//     const x_too_small = [_]dtype{ 1, -1, 5, -2, 3 };
-//     var y_too_big: [7]dtype = undefined;
-//     try testing.expectError(
-//         ArithmeticError.DimensionMismatch,
-//         matrix.matvec(&x_too_small, &y, .{ .transpose = true }),
-//     );
-//     try testing.expectError(
-//         ArithmeticError.DimensionMismatch,
-//         matrix.matvec(&x, &y_too_big, .{ .transpose = true }),
-//     );
-// }
+test "test_diag_matrix_transpose_vector_multiply" {
+    const dtype = f64;
+
+    var matrix = DIAGMatrix(dtype).init(5, 5);
+    defer matrix.deinit(test_allocator);
+
+    // [   2        ]
+    // [     -1     ]
+    // [        3   ]
+    // [-3      9  3]
+    // [   4      -2]
+
+    try matrix.set_diag(test_allocator, 0, &[_]dtype{ 0, 0, 0, 9, -2 });
+    try matrix.set_diag(test_allocator, 1, &[_]dtype{ 2, -1, 3, 3 });
+    try matrix.set_diag(test_allocator, -3, &[_]dtype{ -3, 4 });
+
+    const x = [_]dtype{ -1, 5, -2, 3, 4 };
+    var y: [5]dtype = undefined;
+    const y_true = [_]dtype{ -9, 14, -5, 21, 1 };
+    try matrix.matvec(&x, &y, .{ .transpose = true });
+
+    // Check the result is correct
+    try testing.expect(std.mem.eql(dtype, &y, &y_true));
+
+    // Check the multiplication function throws errors correctly
+    const x_too_small = [_]dtype{ 1, -1, 5, -2 };
+    var y_too_big: [7]dtype = undefined;
+    try testing.expectError(
+        ArithmeticError.DimensionMismatch,
+        matrix.matvec(&x_too_small, &y, .{ .transpose = true }),
+    );
+    try testing.expectError(
+        ArithmeticError.DimensionMismatch,
+        matrix.matvec(&x, &y_too_big, .{ .transpose = true }),
+    );
+}
