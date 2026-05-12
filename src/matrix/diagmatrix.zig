@@ -34,8 +34,8 @@ pub fn DIAGMatrix(comptime T: type) type {
 
         /// Deinit underlying data
         pub fn deinit(self: *Self, allocator: Allocator) void {
-            for (self.components.values()) |*value| {
-                allocator.free(value.*);
+            for (self.components.values()) |value| {
+                allocator.free(value);
             }
             self.components.deinit(allocator);
         }
