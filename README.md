@@ -19,6 +19,10 @@ general domains and boundary conditions.
 - [x] DILU and Jacobi preconditioners
 - [x] Plugin-like interfaces for preconditioners and sparse solvers
 
+## Dependencies
+Haibun currently depends on [zig-regex](https://github.com/zig-utils/zig-regex) for parsing polyMesh files,
+and has no other dependencies.  Dependencies should be automatically installed during the build process.
+
 ## Building
 Haibun currently uses zig version 0.16.0.
 Haibun uses the zig build system for building and testing.  To build the library, run
