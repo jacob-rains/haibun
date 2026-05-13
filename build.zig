@@ -18,6 +18,11 @@ pub fn build(build_obj: *std.Build) void {
         .preferred_optimize_mode = .Debug,
     });
 
+    const regex = build_obj.dependency("regex", .{
+        .target = target,
+        .optimize = optimize,
+    });
+
     // This creates a "module", which represents a collection of source files
     // alongside some compilation options, such as optimization mode and
     // linked system libraries. Every executable or library we compile
@@ -48,6 +53,8 @@ pub fn build(build_obj: *std.Build) void {
     // where 'foo' is not a file path. In this case, we set up `exe_mod` to
     // import `lib_mod`.
     exe_mod.addImport("haibun", lib_mod);
+    exe_mod.addImport("regex", regex.module("regex"));
+    lib_mod.addImport("regex", regex.module("regex"));
 
     // Now, we will create a static library based on the module we created above.
     // This creates a `std.Build.Step.Compile`, which is the build step
