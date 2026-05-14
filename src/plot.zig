@@ -7,6 +7,10 @@ const haibun = @import("haibun.zig");
 const Vec3 = haibun.vector3.Vector3;
 const Face = haibun.mesh.Face;
 const Mesh = haibun.mesh.Mesh;
+const SparseMatrix = haibun.matrix.SparseMatrix;
+const DOKMatrix = haibun.matrix.DOKMatrix;
+const CSRMatrix = haibun.matrix.CSRMatrix;
+const DIAGMatrix = haibun.matrix.DIAGMatrix;
 
 /// Plots a given face as a 3D polygon in gnuplot format and saves to given file
 fn plot_face(
@@ -79,6 +83,160 @@ fn mesh_extents(comptime T: type, mesh: Mesh(T)) struct {
     };
 }
 
+pub fn plot_dok_matrix(
+    comptime T: type,
+    io: std.Io,
+    matrix_file: *std.Io.File,
+    matrix: DOKMatrix(T),
+    fmt_buf: []u8,
+) !void {
+    var matrix_iterator = matrix.iterator();
+    while (matrix_iterator.next()) |key_val| {
+        try matrix_file.writeStreamingAll(io, try std.fmt.bufPrint(
+            fmt_buf,
+            "{} {}\n",
+            .{ key_val.key_ptr.col, key_val.key_ptr.row },
+        ));
+    }
+}
+
+pub fn plot_csr_matrix(
+    comptime T: type,
+    io: std.Io,
+    matrix_file: *std.Io.File,
+    matrix: CSRMatrix(T),
+    fmt_buf: []u8,
+) !void {
+    for (0..matrix.rows) |row_i| {
+        for (matrix.row_ptrs[row_i]..matrix.row_ptrs[row_i + 1]) |col_j| {
+            try matrix_file.writeStreamingAll(io, try std.fmt.bufPrint(
+                fmt_buf,
+                "{} {}\n",
+                .{ matrix.col_indices[col_j], row_i },
+            ));
+        }
+    }
+}
+
+pub fn plot_diag_matrix(
+    comptime T: type,
+    io: std.Io,
+    matrix_file: *std.Io.File,
+    matrix: DIAGMatrix(T),
+    fmt_buf: []u8,
+) !void {
+    var matrix_iterator = matrix.iterator();
+    while (matrix_iterator.next()) |key_val| {
+        const diag_index = key_val.key_ptr.*;
+        const diag = key_val.value_ptr;
+        const start_col: usize = @intCast(@max(0, diag_index));
+        const start_row: usize = @intCast(-@min(0, diag_index));
+        for (
+            start_row..start_row + diag.len,
+            start_col..start_col + diag.len,
+        ) |row, col| {
+            try matrix_file.writeStreamingAll(io, try std.fmt.bufPrint(
+                fmt_buf,
+                "{} {}\n",
+                .{ col, row },
+            ));
+        }
+    }
+}
+
+pub fn plot_matrix(
+    comptime T: type,
+    io: std.Io,
+    plot_file: *std.Io.File,
+    matrix_file: *std.Io.File,
+    matrix_filename: []const u8,
+    matrix: SparseMatrix(T),
+) !void {
+    var fmt_buf: [128]u8 = undefined;
+    // Write the plot file
+    try plot_file.writeStreamingAll(io, "unset key\n");
+    try plot_file.writeStreamingAll(io, "set yrange");
+    try plot_file.writeStreamingAll(
+        io,
+        try std.fmt.bufPrint(&fmt_buf, " [ {} : 0 ]\n", .{matrix.nrows() - 1}),
+    );
+    try plot_file.writeStreamingAll(
+        io,
+        try std.fmt.bufPrint(
+            &fmt_buf,
+            "plot '{s}' with points pointtype 7\n",
+            .{matrix_filename},
+        ),
+    );
+    // Write the matrix file
+    switch (matrix) {
+        .dok => |dokmatrix| try plot_dok_matrix(
+            T,
+            io,
+            matrix_file,
+            dokmatrix,
+            &fmt_buf,
+        ),
+        .csr => |csrmatrix| try plot_csr_matrix(
+            T,
+            io,
+            matrix_file,
+            csrmatrix,
+            &fmt_buf,
+        ),
+        .diag => |diagmatrix| try plot_diag_matrix(
+            T,
+            io,
+            matrix_file,
+            diagmatrix,
+            &fmt_buf,
+        ),
+    }
+}
+
+pub fn plot_mesh_connectivity(
+    comptime T: type,
+    io: std.Io,
+    allocator: Allocator,
+    plot_file: *std.Io.File,
+    matrix_file: *std.Io.File,
+    matrix_filename: []const u8,
+    mesh: Mesh(T),
+) !void {
+    var connectivity_matrix = SparseMatrix(T){
+        .dok = .init(mesh.elements.?.len, mesh.elements.?.len),
+    };
+    defer connectivity_matrix.deinit(allocator);
+    for (mesh.elements.?) |elem_i| {
+        try connectivity_matrix.dok.set(allocator, .{
+            .row = elem_i.id,
+            .col = elem_i.id,
+        }, 1);
+        for (elem_i.faces) |face_j| {
+            // Check if face is a boundary face
+            if (face_j < mesh.neighbors.?.len) {
+                const neighbor_j = mesh.elements.?[mesh.neighbors.?[face_j]];
+                try connectivity_matrix.dok.set(allocator, .{
+                    .row = elem_i.id,
+                    .col = neighbor_j.id,
+                }, 1);
+                try connectivity_matrix.dok.set(allocator, .{
+                    .row = neighbor_j.id,
+                    .col = elem_i.id,
+                }, 1);
+            }
+        }
+    }
+    try plot_matrix(
+        T,
+        io,
+        plot_file,
+        matrix_file,
+        matrix_filename,
+        connectivity_matrix,
+    );
+}
+
 /// Plots all faces of a given mesh in gnuplot format
 pub fn plot_mesh(
     comptime T: type,
@@ -114,6 +272,72 @@ pub fn plot_mesh(
         try plot_face(T, io, &fmt_buf, file, mesh, face);
     }
     try file.writeStreamingAll(io, "splot -10\n");
+}
+
+test "test_plot_diag_matrix" {
+    const dtype = f64;
+    const io = std.testing.io;
+
+    var matrix = SparseMatrix(dtype){ .diag = DIAGMatrix(dtype).init(5, 5) };
+    defer matrix.deinit(test_allocator);
+
+    // [   2        ]
+    // [     -1     ]
+    // [        3   ]
+    // [-3      9  3]
+    // [   4      -2]
+
+    try matrix.diag.set_diag(test_allocator, 0, &[_]dtype{ 0, 0, 0, 9, -2 });
+    try matrix.diag.set_diag(test_allocator, 1, &[_]dtype{ 2, -1, 3, 3 });
+    try matrix.diag.set_diag(test_allocator, -3, &[_]dtype{ -3, 4 });
+
+    var plot_file: std.Io.File =
+        try std.Io.Dir.cwd().createFile(io, "test-outputs/spy_diag.gp", .{});
+    defer plot_file.close(io);
+    var matrix_file: std.Io.File =
+        try std.Io.Dir.cwd().createFile(io, "test-outputs/diag_matrix.dat", .{});
+    defer matrix_file.close(io);
+    try plot_matrix(dtype, io, &plot_file, &matrix_file, "diag_matrix.dat", matrix);
+}
+
+test "test_plot_matrix" {
+    const dtype = f64;
+    const io = std.testing.io;
+
+    var matrix = SparseMatrix(dtype){ .dok = .init(6, 5) };
+    defer matrix.deinit(test_allocator);
+
+    // [1          ]
+    // [  2        ]
+    // [    -1     ]
+    // [       3   ]
+    // [       9  3]
+    // [         -2]
+
+    try matrix.dok.set(test_allocator, .{ .row = 0, .col = 0 }, 1);
+    try matrix.dok.set(test_allocator, .{ .row = 1, .col = 1 }, 2);
+    try matrix.dok.set(test_allocator, .{ .row = 2, .col = 2 }, -1);
+    try matrix.dok.set(test_allocator, .{ .row = 3, .col = 3 }, 3);
+    try matrix.dok.set(test_allocator, .{ .row = 4, .col = 4 }, 3);
+    try matrix.dok.set(test_allocator, .{ .row = 4, .col = 3 }, 9);
+    try matrix.dok.set(test_allocator, .{ .row = 5, .col = 4 }, -2);
+
+    var csr_matrix = SparseMatrix(dtype){
+        .csr = try haibun.matrix.convert.dok_to_csr(
+            dtype,
+            test_allocator,
+            &matrix.dok,
+        ),
+    };
+    defer csr_matrix.deinit(test_allocator);
+
+    var plot_file: std.Io.File =
+        try std.Io.Dir.cwd().createFile(io, "test-outputs/spy_dok.gp", .{});
+    defer plot_file.close(io);
+    var matrix_file: std.Io.File =
+        try std.Io.Dir.cwd().createFile(io, "test-outputs/dok_matrix.dat", .{});
+    defer matrix_file.close(io);
+    try plot_matrix(dtype, io, &plot_file, &matrix_file, "dok_matrix.dat", csr_matrix);
 }
 
 test "test_plot_triangles" {
@@ -238,12 +462,35 @@ test "test_plot_square_elbow" {
     defer mesh.deinit();
     mesh.process_connectivity();
 
-    var file: std.Io.File =
+    var plot_file: std.Io.File =
         try std.Io.Dir.cwd().createFile(
             io,
             "test-outputs/square_elbow.gp",
             .{},
         );
-    defer file.close(io);
-    try plot_mesh(dtype, io, &file, mesh);
+    defer plot_file.close(io);
+    var matrix_dat_file: std.Io.File =
+        try std.Io.Dir.cwd().createFile(
+            io,
+            "test-outputs/square_elbow_matrix.dat",
+            .{},
+        );
+    defer matrix_dat_file.close(io);
+    var matrix_plot_file: std.Io.File =
+        try std.Io.Dir.cwd().createFile(
+            io,
+            "test-outputs/spy_square_elbow.gp",
+            .{},
+        );
+    defer matrix_plot_file.close(io);
+    try plot_mesh(dtype, io, &plot_file, mesh);
+    try plot_mesh_connectivity(
+        dtype,
+        io,
+        test_allocator,
+        &matrix_plot_file,
+        &matrix_dat_file,
+        "square_elbow_matrix.dat",
+        mesh,
+    );
 }
