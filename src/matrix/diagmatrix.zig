@@ -135,7 +135,7 @@ pub fn DIAGMatrix(comptime T: type) type {
                     return ArithmeticError.DimensionMismatch;
                 } else {
                     @memset(out_vector, 0);
-                    dok_matrix_transpose_vector_multiply_unsafe(
+                    diag_matrix_transpose_vector_multiply_unsafe(
                         T,
                         self,
                         in_vector,
@@ -147,7 +147,7 @@ pub fn DIAGMatrix(comptime T: type) type {
                     return ArithmeticError.DimensionMismatch;
                 } else {
                     @memset(out_vector, 0);
-                    dok_matrix_vector_multiply_unsafe(
+                    diag_matrix_vector_multiply_unsafe(
                         T,
                         self,
                         in_vector,
@@ -162,7 +162,7 @@ pub fn DIAGMatrix(comptime T: type) type {
 /// Performs sparse matrix-vector multiplication without bounds checking
 /// and without initializing data in out_vector.  The result is added to
 /// out_vector, which is set to zero by the safe wrapper below
-fn dok_matrix_vector_multiply_unsafe(
+fn diag_matrix_vector_multiply_unsafe(
     comptime T: type,
     matrix: DIAGMatrix(T),
     in_vector: []const T,
@@ -187,7 +187,7 @@ fn dok_matrix_vector_multiply_unsafe(
 /// without bounds checking and without initializing data in out_vector.
 /// The result is added to out_vector, which is set to zero by the
 /// safe wrapper
-fn dok_matrix_transpose_vector_multiply_unsafe(
+fn diag_matrix_transpose_vector_multiply_unsafe(
     comptime T: type,
     matrix: DIAGMatrix(T),
     in_vector: []const T,
