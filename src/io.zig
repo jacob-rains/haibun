@@ -150,16 +150,11 @@ fn check_successful_json_mesh(
     comptime T: type,
     mesh: NullablePolymesh(T),
 ) JSONParseError!Polymesh(T) {
-    if (mesh.points == null)
-        return IoError.PointReadFailure;
-    if (mesh.faces == null)
-        return IoError.FaceReadFailure;
-    if (mesh.owners == null)
-        return IoError.OwnerReadFailure;
-    if (mesh.neighbors == null)
-        return IoError.NeighborReadFailure;
-    if (mesh.boundaries == null)
-        return IoError.BoundaryReadFailure;
+    if (mesh.points == null) return JSONParseError.PointReadFailure;
+    if (mesh.faces == null) return JSONParseError.FaceReadFailure;
+    if (mesh.owners == null) return JSONParseError.OwnerReadFailure;
+    if (mesh.neighbors == null) return JSONParseError.NeighborReadFailure;
+    if (mesh.boundaries == null) return JSONParseError.BoundaryReadFailure;
     return .{
         .points = mesh.points.?,
         .faces = mesh.faces.?,
