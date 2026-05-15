@@ -18,6 +18,7 @@
 const std = @import("std");
 const testing = std.testing;
 const test_allocator = testing.allocator;
+const test_io = testing.io;
 
 const Allocator = std.mem.Allocator;
 
@@ -439,7 +440,6 @@ test "test_sparse_matrix_vector_multiply" {
 
 test "test_sparse_matrix_vector_multiply_async" {
     const dtype = f64;
-    const io = std.testing.io;
 
     // [1          ]
     // [  2        ]
@@ -464,9 +464,9 @@ test "test_sparse_matrix_vector_multiply_async" {
     const y_true = [_]dtype{ 1, -2, -5, -6, -9, -6 };
     // try matrix.matvec(false, test_allocator, &x, &y, n_threads);
     var group: std.Io.Group = .init;
-    errdefer group.cancel(io);
+    errdefer group.cancel(test_io);
     try matrix.matvec(&x, &y, .{ .async_context = .{
-        .asyncio = io,
+        .asyncio = test_io,
         .thread_group_ptr = &group,
     } });
 

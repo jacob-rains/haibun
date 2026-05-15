@@ -18,6 +18,7 @@
 const std = @import("std");
 const testing = std.testing;
 const testing_allocator = testing.allocator;
+const test_io = std.testing.io;
 
 const Allocator = std.mem.Allocator;
 const ArrayList = std.ArrayList;
@@ -317,12 +318,11 @@ test "test_read_json_boundary" {
     _ = Set;
 
     const dtype = f64;
-    const io = std.testing.io;
     var mesh = try read_json_mesh(
         "test-inputs/meshes/json/elbow-with-boundary.json",
         dtype,
         testing_allocator,
-        io,
+        test_io,
     );
     defer mesh.deinit();
 }
@@ -333,12 +333,11 @@ test "test_read_json" {
     const Set = haibun.set.Set;
 
     const dtype = f64;
-    const io = std.testing.io;
     var mesh = try read_json_mesh(
         "test-inputs/meshes/json/nonorthogonal.json",
         dtype,
         testing_allocator,
-        io,
+        test_io,
     );
     defer mesh.deinit();
 
@@ -458,12 +457,11 @@ test "test_fields_to_csv" {
     const field = haibun.field;
 
     const dtype = f64;
-    const io = std.testing.io;
     var mesh = try read_json_mesh(
         "test-inputs/meshes/json/nonorthogonal.json",
         dtype,
         testing_allocator,
-        io,
+        test_io,
     );
     defer mesh.deinit();
     mesh.process_connectivity();
@@ -508,28 +506,28 @@ test "test_fields_to_csv" {
     try scalar_field_to_csv(
         "test-outputs/elem_phi.csv",
         dtype,
-        io,
+        test_io,
         elem_centroids,
         elem_phi,
     );
     try scalar_field_to_csv(
         "test-outputs/face_phi.csv",
         dtype,
-        io,
+        test_io,
         face_centroids,
         face_phi,
     );
     try vector_field_to_csv(
         "test-outputs/elem_grad_phi.csv",
         dtype,
-        io,
+        test_io,
         elem_centroids,
         elem_grad_phi,
     );
     try vector_field_to_csv(
         "test-outputs/elem_true_grad_phi.csv",
         dtype,
-        io,
+        test_io,
         elem_centroids,
         elem_true_grad_phi,
     );

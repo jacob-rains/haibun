@@ -19,6 +19,7 @@
 const std = @import("std");
 const testing = std.testing;
 const test_allocator = testing.allocator;
+const test_io = testing.io;
 
 const haibun = @import("../haibun.zig");
 const vector3 = haibun.vector3;
@@ -76,12 +77,11 @@ test "test_green_gauss_gradient" {
     const geometry = haibun.geometry;
 
     const dtype = f64;
-    const io = std.testing.io;
     var mesh = try haibun.io.read_json_mesh(
         "test-inputs/meshes/json/laplace_square.json",
         dtype,
         test_allocator,
-        io,
+        test_io,
     );
     defer mesh.deinit();
     mesh.process_connectivity();

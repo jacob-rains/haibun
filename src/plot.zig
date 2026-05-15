@@ -19,6 +19,7 @@
 const std = @import("std");
 const testing = std.testing;
 const test_allocator = testing.allocator;
+const test_io = testing.io;
 const Allocator = std.mem.Allocator;
 
 const haibun = @import("haibun.zig");
@@ -299,7 +300,6 @@ pub fn plot_mesh(
 
 test "test_plot_diag_matrix" {
     const dtype = f64;
-    const io = std.testing.io;
 
     var matrix = SparseMatrix(dtype){ .diag = DIAGMatrix(dtype).init(5, 5) };
     defer matrix.deinit(test_allocator);
@@ -315,17 +315,16 @@ test "test_plot_diag_matrix" {
     try matrix.diag.set_diag(test_allocator, -3, &[_]dtype{ -3, 4 });
 
     var plot_file: std.Io.File =
-        try std.Io.Dir.cwd().createFile(io, "test-outputs/spy_diag.gp", .{});
-    defer plot_file.close(io);
+        try std.Io.Dir.cwd().createFile(test_io, "test-outputs/spy_diag.gp", .{});
+    defer plot_file.close(test_io);
     var matrix_file: std.Io.File =
-        try std.Io.Dir.cwd().createFile(io, "test-outputs/diag_matrix.dat", .{});
-    defer matrix_file.close(io);
-    try plot_matrix(dtype, io, &plot_file, &matrix_file, "diag_matrix.dat", matrix);
+        try std.Io.Dir.cwd().createFile(test_io, "test-outputs/diag_matrix.dat", .{});
+    defer matrix_file.close(test_io);
+    try plot_matrix(dtype, test_io, &plot_file, &matrix_file, "diag_matrix.dat", matrix);
 }
 
 test "test_plot_matrix" {
     const dtype = f64;
-    const io = std.testing.io;
 
     var matrix = SparseMatrix(dtype){ .dok = .init(6, 5) };
     defer matrix.deinit(test_allocator);
@@ -355,18 +354,16 @@ test "test_plot_matrix" {
     defer csr_matrix.deinit(test_allocator);
 
     var plot_file: std.Io.File =
-        try std.Io.Dir.cwd().createFile(io, "test-outputs/spy_dok.gp", .{});
-    defer plot_file.close(io);
+        try std.Io.Dir.cwd().createFile(test_io, "test-outputs/spy_dok.gp", .{});
+    defer plot_file.close(test_io);
     var matrix_file: std.Io.File =
-        try std.Io.Dir.cwd().createFile(io, "test-outputs/dok_matrix.dat", .{});
-    defer matrix_file.close(io);
-    try plot_matrix(dtype, io, &plot_file, &matrix_file, "dok_matrix.dat", csr_matrix);
+        try std.Io.Dir.cwd().createFile(test_io, "test-outputs/dok_matrix.dat", .{});
+    defer matrix_file.close(test_io);
+    try plot_matrix(dtype, test_io, &plot_file, &matrix_file, "dok_matrix.dat", csr_matrix);
 }
 
 test "test_plot_triangles" {
     const Element = haibun.mesh.Element;
-
-    const io = std.testing.io;
 
     const dtype = f64;
     const n_0 = Vec3(dtype){ .x = 0.0, .y = 0.0, .z = 1.0 };
@@ -405,89 +402,86 @@ test "test_plot_triangles" {
     mesh.process_connectivity();
 
     var file: std.Io.File =
-        try std.Io.Dir.cwd().createFile(io, "test-outputs/triangles.gp", .{});
-    defer file.close(io);
-    try plot_mesh(dtype, io, &file, mesh);
+        try std.Io.Dir.cwd().createFile(test_io, "test-outputs/triangles.gp", .{});
+    defer file.close(test_io);
+    try plot_mesh(dtype, test_io, &file, mesh);
 }
 
 test "test_plot_nonorthogonal" {
     const dtype = f64;
-    const io = std.testing.io;
 
     var mesh = try haibun.io.read_json_mesh(
         "test-inputs/meshes/json/nonorthogonal.json",
         dtype,
         test_allocator,
-        io,
+        test_io,
     );
     defer mesh.deinit();
     mesh.process_connectivity();
 
     var file: std.Io.File =
         try std.Io.Dir.cwd().createFile(
-            io,
+            test_io,
             "test-outputs/nonorthogonal.gp",
             .{},
         );
-    defer file.close(io);
-    try plot_mesh(dtype, io, &file, mesh);
+    defer file.close(test_io);
+    try plot_mesh(dtype, test_io, &file, mesh);
 }
 
 test "test_plot_laplace_square" {
     const dtype = f64;
-    const io = std.testing.io;
     var mesh = try haibun.io.read_json_mesh(
         "test-inputs/meshes/json/laplace_square.json",
         dtype,
         test_allocator,
-        io,
+        test_io,
     );
     defer mesh.deinit();
     mesh.process_connectivity();
 
     var file: std.Io.File =
         try std.Io.Dir.cwd().createFile(
-            io,
+            test_io,
             "test-outputs/laplace_square.gp",
             .{},
         );
-    defer file.close(io);
-    try plot_mesh(dtype, io, &file, mesh);
+    defer file.close(test_io);
+    try plot_mesh(dtype, test_io, &file, mesh);
 }
 
 test "test_plot_elbow" {
     const dtype = f64;
-    const io = std.testing.io;
     var mesh = try haibun.io.read_json_mesh(
         "test-inputs/meshes/json/elbow.json",
         dtype,
         test_allocator,
-        io,
+        test_io,
     );
     defer mesh.deinit();
     mesh.process_connectivity();
 
     var file: std.Io.File =
-        try std.Io.Dir.cwd().createFile(io, "test-outputs/elbow.gp", .{});
-    defer file.close(io);
+        try std.Io.Dir.cwd().createFile(test_io, "test-outputs/elbow.gp", .{});
+    defer file.close(test_io);
     var matrix_dat_file: std.Io.File =
         try std.Io.Dir.cwd().createFile(
-            io,
+            test_io,
             "test-outputs/elbow_matrix.dat",
             .{},
         );
-    defer matrix_dat_file.close(io);
+    defer matrix_dat_file.close(test_io);
     var matrix_plot_file: std.Io.File =
         try std.Io.Dir.cwd().createFile(
-            io,
+            test_io,
             "test-outputs/spy_elbow.gp",
             .{},
         );
-    defer matrix_plot_file.close(io);
-    try plot_mesh(dtype, io, &file, mesh);
+    defer matrix_plot_file.close(test_io);
+    try plot_mesh(dtype, test_io, &file, mesh);
     try plot_mesh_connectivity(
         dtype,
-        io,
+        test_io,
         test_allocator,
         &matrix_plot_file,
         &matrix_dat_file,
@@ -498,41 +492,40 @@ test "test_plot_elbow" {
 
 test "test_plot_square_elbow" {
     const dtype = f64;
-    const io = std.testing.io;
     var mesh = try haibun.io.read_json_mesh(
         "test-inputs/meshes/json/square_elbow.json",
         dtype,
         test_allocator,
-        io,
+        test_io,
     );
     defer mesh.deinit();
     mesh.process_connectivity();
 
     var plot_file: std.Io.File =
         try std.Io.Dir.cwd().createFile(
-            io,
+            test_io,
             "test-outputs/square_elbow.gp",
             .{},
         );
-    defer plot_file.close(io);
+    defer plot_file.close(test_io);
     var matrix_dat_file: std.Io.File =
         try std.Io.Dir.cwd().createFile(
-            io,
+            test_io,
             "test-outputs/square_elbow_matrix.dat",
             .{},
         );
-    defer matrix_dat_file.close(io);
+    defer matrix_dat_file.close(test_io);
     var matrix_plot_file: std.Io.File =
         try std.Io.Dir.cwd().createFile(
-            io,
+            test_io,
             "test-outputs/spy_square_elbow.gp",
             .{},
         );
-    defer matrix_plot_file.close(io);
-    try plot_mesh(dtype, io, &plot_file, mesh);
+    defer matrix_plot_file.close(test_io);
+    try plot_mesh(dtype, test_io, &plot_file, mesh);
     try plot_mesh_connectivity(
         dtype,
-        io,
+        test_io,
         test_allocator,
         &matrix_plot_file,
         &matrix_dat_file,

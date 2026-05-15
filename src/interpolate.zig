@@ -18,6 +18,7 @@
 const std = @import("std");
 const testing = std.testing;
 const test_allocator = testing.allocator;
+const test_io = testing.io;
 
 const haibun = @import("haibun.zig");
 const vector3 = haibun.vector3;
@@ -135,13 +136,12 @@ test "test_interpolate_scalar_field_to_interior_faces" {
     const geometry = haibun.geometry;
 
     const dtype = f64;
-    const io = std.testing.io;
     const tol = 1e-3;
     var mesh = try haibun.io.read_json_mesh(
         "test-inputs/meshes/json/laplace_square.json",
         dtype,
         test_allocator,
-        io,
+        test_io,
     );
     defer mesh.deinit();
     mesh.process_connectivity();
@@ -193,13 +193,12 @@ test "test_interpolate_gradient_to_interior_faces" {
     const geometry = haibun.geometry;
 
     const dtype = f64;
-    const io = std.testing.io;
     const tol = 1e-3;
     var mesh = try haibun.io.read_json_mesh(
         "test-inputs/meshes/json/laplace_square.json",
         dtype,
         test_allocator,
-        io,
+        test_io,
     );
     defer mesh.deinit();
     mesh.process_connectivity();
