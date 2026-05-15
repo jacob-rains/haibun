@@ -135,7 +135,10 @@ pub fn read_json_mesh(
         JSONMesh,
         arena_allocator,
         json_text,
-        .{},
+        // This suppresses errors for when the input doesn't match the expected
+        // struct.  It should probably be false in the future once I've worked
+        // out the best way to serialize boundaries
+        .{ .ignore_unknown_fields = true },
     );
     return polymesh_to_mesh(T, allocator, json_mesh);
 }
@@ -226,6 +229,26 @@ test "test_read_polymesh" {
     var mesh = try read_polymesh("tmp", testing_allocator, dtype);
     defer mesh.deinit();
     // mesh.print();
+}
+
+test "test_read_json_boundary" {
+    const Face = haibun.mesh.Face;
+    const Element = haibun.mesh.Element;
+    const Set = haibun.set.Set;
+
+    _ = Face;
+    _ = Element;
+    _ = Set;
+
+    const dtype = f64;
+    const io = std.testing.io;
+    var mesh = try read_json_mesh(
+        "test-inputs/meshes/json/elbow-with-boundary.json",
+        dtype,
+        testing_allocator,
+        io,
+    );
+    defer mesh.deinit();
 }
 
 test "test_read_json" {
