@@ -88,8 +88,8 @@ pub fn DIAGMatrix(comptime T: type) type {
             if (@abs(diag_index) >= self.rows or
                 diag.len != self.rows - @abs(diag_index))
                 return AccessError.OutOfBounds;
-            try self.init_diag(allocator, diag_index, diag);
-            self.set_diag_unsafe(allocator, diag_index, diag);
+            try self.init_diag(allocator, diag_index);
+            self.set_diag_unsafe(diag_index, diag);
         }
 
         pub fn init_diag(
