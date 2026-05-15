@@ -447,7 +447,30 @@ test "test_plot_elbow" {
     var file: std.Io.File =
         try std.Io.Dir.cwd().createFile(io, "test-outputs/elbow.gp", .{});
     defer file.close(io);
+    var matrix_dat_file: std.Io.File =
+        try std.Io.Dir.cwd().createFile(
+            io,
+            "test-outputs/elbow_matrix.dat",
+            .{},
+        );
+    defer matrix_dat_file.close(io);
+    var matrix_plot_file: std.Io.File =
+        try std.Io.Dir.cwd().createFile(
+            io,
+            "test-outputs/spy_elbow.gp",
+            .{},
+        );
+    defer matrix_plot_file.close(io);
     try plot_mesh(dtype, io, &file, mesh);
+    try plot_mesh_connectivity(
+        dtype,
+        io,
+        test_allocator,
+        &matrix_plot_file,
+        &matrix_dat_file,
+        "elbow_matrix.dat",
+        mesh,
+    );
 }
 
 test "test_plot_square_elbow" {
