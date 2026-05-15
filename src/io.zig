@@ -14,6 +14,8 @@ const VectorField = haibun.field.VectorField;
 pub const IoError = error{
     DimensionMismatch,
     OutOfMemory,
+};
+pub const JSONParseError = error{
     JSONSyntaxError,
     BoundaryReadFailure,
     PointReadFailure,
@@ -147,7 +149,7 @@ fn print_boundaries(boundaries: []PatchMeta) void {
 fn check_successful_json_mesh(
     comptime T: type,
     mesh: NullablePolymesh(T),
-) IoError!Polymesh(T) {
+) JSONParseError!Polymesh(T) {
     if (mesh.points == null)
         return IoError.PointReadFailure;
     if (mesh.faces == null)
@@ -189,7 +191,7 @@ pub fn read_json_mesh(
 
     if (!(std.json.validate(arena_allocator, json_text) catch {
         return IoError.OutOfMemory;
-    })) return IoError.JSONSyntaxError;
+    })) return JSONParseError.JSONSyntaxError;
 
     // Parse the full file as the JSON object
     const json_mesh = try std.json.parseFromSliceLeaky(
