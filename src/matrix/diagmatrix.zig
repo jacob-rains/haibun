@@ -251,8 +251,8 @@ test "test_diag_matrix_eql" {
     try matrix_1.set_diag(test_allocator, 1, &[_]dtype{ 2, -1, 3, 3 });
     try matrix_2.set_diag(test_allocator, 0, &[_]dtype{ 0, 0, 0, 9, -2 });
     try matrix_2.set_diag(test_allocator, 1, &[_]dtype{ 2, -1, 3, 3 });
-    try matrix_2.set_diag(test_allocator, 0, &[_]dtype{ 1, 0, 0, 9, -2 });
-    try matrix_2.set_diag(test_allocator, 1, &[_]dtype{ 2, -1, 3, 3 });
+    try matrix_3.set_diag(test_allocator, 0, &[_]dtype{ 1, 0, 0, 9, -2 });
+    try matrix_3.set_diag(test_allocator, 1, &[_]dtype{ 2, -1, 3, 3 });
 
     try testing.expect(matrix_1.eql(matrix_1));
     try testing.expect(matrix_1.eql(matrix_2));

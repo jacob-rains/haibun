@@ -109,9 +109,9 @@ pub fn dok_to_diag(
         const diag_index = col - row;
         if (!diagmatrix.contains_diag(diag_index)) {
             try diagmatrix.init_diag(allocator, diag_index);
-            @memset(diagmatrix, 0);
+            @memset(diagmatrix.components.get(diag_index).?, 0);
         }
-        diagmatrix.components.get(diag_index).?[@min(row, col)] =
+        diagmatrix.components.get(diag_index).?[@intCast(@min(row, col))] =
             key_val.value_ptr.*;
     }
     return diagmatrix;
@@ -200,39 +200,70 @@ test "test_dok_to_csr" {
     try testing.expect(csr_matrix.eql(dok_to_csr_matrix_result));
 }
 
-// test "test_diag_matrix_vector_multiply" {
-//     const dtype = f64;
-//
-//     var matrix = DIAGMatrix(dtype).init(5, 5);
-//     defer matrix.deinit(test_allocator);
-//
-//     // [   2        ]
-//     // [     -1     ]
-//     // [        3   ]
-//     // [-3      9  3]
-//     // [   4      -2]
-//
-//     try matrix.set_diag(test_allocator, 0, &[_]dtype{ 0, 0, 0, 9, -2 });
-//     try matrix.set_diag(test_allocator, 1, &[_]dtype{ 2, -1, 3, 3 });
-//     try matrix.set_diag(test_allocator, -3, &[_]dtype{ -3, 4 });
-//
-//     const x = [_]dtype{ 1, -1, 5, -2, 3 };
-//     var y: [5]dtype = undefined;
-//     const y_true = [_]dtype{ -2, -5, -6, -12, -10 };
-//     try matrix.matvec(&x, &y, .{});
-//
-//     // Check the result is correct
-//     try testing.expect(std.mem.eql(dtype, &y, &y_true));
-//
-//     // Check the multiplication function throws errors correctly
-//     const x_too_big = [_]dtype{ 1, -1, 5, -2, 3, 5 };
-//     var y_too_small: [2]dtype = undefined;
-//     try testing.expectError(
-//         ArithmeticError.DimensionMismatch,
-//         matrix.matvec(&x_too_big, &y, .{}),
-//     );
-//     try testing.expectError(
-//         ArithmeticError.DimensionMismatch,
-//         matrix.matvec(&x, &y_too_small, .{}),
-//     );
-// }
+test "test_dok_to_diag" {
+    const dtype = f64;
+
+    var true_diag = DIAGMatrix(dtype).init(5, 5);
+    defer true_diag.deinit(test_allocator);
+
+    var dok_matrix = DOKMatrix(dtype).init(5, 5);
+    defer dok_matrix.deinit(test_allocator);
+
+    // [   2        ]
+    // [     -1     ]
+    // [        3   ]
+    // [-3      9  3]
+    // [   4      -2]
+
+    try true_diag.set_diag(test_allocator, 0, &[_]dtype{ 0, 0, 0, 9, -2 });
+    try true_diag.set_diag(test_allocator, 1, &[_]dtype{ 2, -1, 3, 3 });
+    try true_diag.set_diag(test_allocator, -3, &[_]dtype{ -3, 4 });
+
+    try dok_matrix.set(test_allocator, .{ .row = 0, .col = 1 }, 2);
+    try dok_matrix.set(test_allocator, .{ .row = 1, .col = 2 }, -1);
+    try dok_matrix.set(test_allocator, .{ .row = 2, .col = 3 }, 3);
+    try dok_matrix.set(test_allocator, .{ .row = 3, .col = 0 }, -3);
+    try dok_matrix.set(test_allocator, .{ .row = 3, .col = 3 }, 9);
+    try dok_matrix.set(test_allocator, .{ .row = 3, .col = 4 }, 3);
+    try dok_matrix.set(test_allocator, .{ .row = 4, .col = 1 }, 4);
+    try dok_matrix.set(test_allocator, .{ .row = 4, .col = 4 }, -2);
+
+    var dok_to_diag_matrix_result =
+        try dok_to_diag(dtype, test_allocator, dok_matrix);
+    defer dok_to_diag_matrix_result.deinit(test_allocator);
+    try testing.expect(dok_to_diag_matrix_result.eql(true_diag));
+}
+
+test "test_diag_to_dok" {
+    const dtype = f64;
+
+    var diag_matrix = DIAGMatrix(dtype).init(5, 5);
+    defer diag_matrix.deinit(test_allocator);
+
+    var true_dok = DOKMatrix(dtype).init(5, 5);
+    defer true_dok.deinit(test_allocator);
+
+    // [   2        ]
+    // [     -1     ]
+    // [        3   ]
+    // [-3      9  3]
+    // [   4      -2]
+
+    try diag_matrix.set_diag(test_allocator, 0, &[_]dtype{ 0, 0, 0, 9, -2 });
+    try diag_matrix.set_diag(test_allocator, 1, &[_]dtype{ 2, -1, 3, 3 });
+    try diag_matrix.set_diag(test_allocator, -3, &[_]dtype{ -3, 4 });
+
+    try true_dok.set(test_allocator, .{ .row = 0, .col = 1 }, 2);
+    try true_dok.set(test_allocator, .{ .row = 1, .col = 2 }, -1);
+    try true_dok.set(test_allocator, .{ .row = 2, .col = 3 }, 3);
+    try true_dok.set(test_allocator, .{ .row = 3, .col = 0 }, -3);
+    try true_dok.set(test_allocator, .{ .row = 3, .col = 3 }, 9);
+    try true_dok.set(test_allocator, .{ .row = 3, .col = 4 }, 3);
+    try true_dok.set(test_allocator, .{ .row = 4, .col = 1 }, 4);
+    try true_dok.set(test_allocator, .{ .row = 4, .col = 4 }, -2);
+
+    var diag_to_dok_matrix_result =
+        try diag_to_dok(dtype, test_allocator, diag_matrix);
+    defer diag_to_dok_matrix_result.deinit(test_allocator);
+    try testing.expect(diag_to_dok_matrix_result.eql(true_dok));
+}
