@@ -105,6 +105,23 @@ pub fn DIAGMatrix(comptime T: type) type {
                 );
         }
 
+        pub fn eql(self: Self, other: DIAGMatrix(T)) bool {
+            if (self.components.count() != other.components.count() //
+            or self.rows != other.rows or self.cols != other.cols)
+                return false;
+
+            var matrix_iterator = self.iterator();
+            while (matrix_iterator.next()) |key_val| {
+                if (other.components.get(key_val.key_ptr.*)) |diag| {
+                    if (!std.mem.eql(T, key_val.value_ptr.*, diag))
+                        return false;
+                } else {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         pub fn set_diag_unsafe(
             self: *Self,
             diag_index: isize,
@@ -218,6 +235,30 @@ fn diag_matrix_transpose_vector_multiply_unsafe(
         for (0..(in_stop - in_start)) |i|
             out_vector[out_start + i] += data[i] * in_vector[in_start + i];
     }
+}
+
+test "test_diag_matrix_eql" {
+    const dtype = f64;
+
+    var matrix_1 = DIAGMatrix(dtype).init(5, 5);
+    defer matrix_1.deinit(test_allocator);
+    var matrix_2 = DIAGMatrix(dtype).init(5, 5);
+    defer matrix_2.deinit(test_allocator);
+    var matrix_3 = DIAGMatrix(dtype).init(5, 5);
+    defer matrix_3.deinit(test_allocator);
+
+    try matrix_1.set_diag(test_allocator, 0, &[_]dtype{ 0, 0, 0, 9, -2 });
+    try matrix_1.set_diag(test_allocator, 1, &[_]dtype{ 2, -1, 3, 3 });
+    try matrix_2.set_diag(test_allocator, 0, &[_]dtype{ 0, 0, 0, 9, -2 });
+    try matrix_2.set_diag(test_allocator, 1, &[_]dtype{ 2, -1, 3, 3 });
+    try matrix_2.set_diag(test_allocator, 0, &[_]dtype{ 1, 0, 0, 9, -2 });
+    try matrix_2.set_diag(test_allocator, 1, &[_]dtype{ 2, -1, 3, 3 });
+
+    try testing.expect(matrix_1.eql(matrix_1));
+    try testing.expect(matrix_1.eql(matrix_2));
+    try testing.expect(matrix_2.eql(matrix_1));
+    try testing.expect(!matrix_1.eql(matrix_3));
+    try testing.expect(!matrix_3.eql(matrix_1));
 }
 
 test "test_diag_matrix_get_set" {
