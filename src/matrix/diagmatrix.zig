@@ -55,6 +55,10 @@ pub fn DIAGMatrix(comptime T: type) type {
             return self_size / dense_size;
         }
 
+        pub fn contains_diag(self: Self, diag: isize) bool {
+            return self.components.contains(diag);
+        }
+
         /// Getter function, doesn't check if index is inside matrix bounds.
         /// Returns value at index if it is stored in the matrix, otherwise
         /// the value at that index is 0
@@ -84,21 +88,28 @@ pub fn DIAGMatrix(comptime T: type) type {
             if (@abs(diag_index) >= self.rows or
                 diag.len != self.rows - @abs(diag_index))
                 return AccessError.OutOfBounds;
-            try self.set_diag_unsafe(allocator, diag_index, diag);
+            try self.init_diag(allocator, diag_index, diag);
+            self.set_diag_unsafe(allocator, diag_index, diag);
         }
 
-        pub fn set_diag_unsafe(
+        pub fn init_diag(
             self: *Self,
             allocator: Allocator,
             diag_index: isize,
-            diag: []const T,
         ) !void {
             if (self.components.get(diag_index) == null)
                 try self.components.put(
                     allocator,
                     diag_index,
-                    try allocator.alloc(T, diag.len),
+                    try allocator.alloc(T, self.rows - @abs(diag_index)),
                 );
+        }
+
+        pub fn set_diag_unsafe(
+            self: *Self,
+            diag_index: isize,
+            diag: []const T,
+        ) void {
             @memcpy(self.components.get(diag_index).?, diag);
         }
 
