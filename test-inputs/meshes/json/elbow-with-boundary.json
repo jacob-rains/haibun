@@ -1,31 +1,37 @@
 {
 	"boundaries": [
-		"wall-1": {
+		{
+			"name": "wall-1",
 			"type": "wall",
 			"nFaces": 100,
 			"startFace": 1300
 		},
-		"inlet-1": {
+		{
+			"name": "inlet-1",
 			"type": "inlet",
 			"nFaces": 8,
 			"startFace": 1400
 		},
-		"inlet-2": {
+		{
+			"name": "inlet-2",
 			"type": "inlet",
 			"nFaces": 4,
 			"startFace": 1408
 		},
-		"outlet": {
+		{
+			"name": "outlet",
 			"type": "outlet",
 			"nFaces": 8,
 			"startFace": 1412
 		},
-		"wall-2": {
+		{
+			"name": "wall-2",
 			"type": "wall",
 			"nFaces": 34,
 			"startFace": 1420
-		}
-		"frontAndBackPlanes": {
+		},
+		{
+			"name": "frontAndBackPlanes",
 			"type": "empty",
 			"nFaces": 1836,
 			"startFace": 1454
