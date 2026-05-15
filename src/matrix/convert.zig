@@ -4,11 +4,9 @@ const test_allocator = testing.allocator;
 
 const Allocator = std.mem.Allocator;
 
-const csr = @import("csrmatrix.zig");
-const dok = @import("dokmatrix.zig");
-
-const DOKMatrix = dok.DOKMatrix;
-const CSRMatrix = csr.CSRMatrix;
+const DOKMatrix = @import("dokmatrix.zig").DOKMatrix;
+const DIAGMatrix = @import("diagmatrix.zig").DIAGMatrix;
+const CSRMatrix = @import("csrmatrix.zig").CSRMatrix;
 
 const InvalidInput = error{EmptyMatrix};
 
@@ -72,6 +70,51 @@ pub fn dok_to_csr(
         index,
     );
     return csrmatrix;
+}
+
+pub fn diag_to_dok(
+    comptime T: type,
+    allocator: Allocator,
+    diagmatrix: DIAGMatrix(T),
+) !DOKMatrix(T) {
+    var dokmatrix = DOKMatrix(T).init(diagmatrix.rows, diagmatrix.cols);
+    errdefer dokmatrix.deinit(allocator);
+    var matrix_iterator = diagmatrix.iterator();
+    while (matrix_iterator.next()) |key_val| {
+        const diag_index = key_val.key_ptr.*;
+        const diag = key_val.value_ptr;
+        for (diag.*, 0..) |val, i| {
+            if (val != 0) {
+                try dokmatrix.set(allocator, .{
+                    .row = @as(usize, @intCast(-@min(0, diag_index))) + i,
+                    .col = @as(usize, @intCast(@max(0, diag_index))) + i,
+                }, val);
+            }
+        }
+    }
+    return dokmatrix;
+}
+
+pub fn dok_to_diag(
+    comptime T: type,
+    allocator: Allocator,
+    dokmatrix: DOKMatrix(T),
+) !DIAGMatrix(T) {
+    var diagmatrix = DIAGMatrix(T).init(dokmatrix.rows, dokmatrix.cols);
+    errdefer diagmatrix.deinit(allocator);
+    var matrix_iterator = dokmatrix.iterator();
+    while (matrix_iterator.next()) |key_val| {
+        const row: isize = @intCast(key_val.key_ptr.row);
+        const col: isize = @intCast(key_val.key_ptr.col);
+        const diag_index = col - row;
+        if (!diagmatrix.contains_diag(diag_index)) {
+            try diagmatrix.init_diag(allocator, diag_index);
+            @memset(diagmatrix, 0);
+        }
+        diagmatrix.components.get(diag_index).?[@min(row, col)] =
+            key_val.value_ptr.*;
+    }
+    return diagmatrix;
 }
 
 test "test_csr_to_dok" {
@@ -156,3 +199,40 @@ test "test_dok_to_csr" {
 
     try testing.expect(csr_matrix.eql(dok_to_csr_matrix_result));
 }
+
+// test "test_diag_matrix_vector_multiply" {
+//     const dtype = f64;
+//
+//     var matrix = DIAGMatrix(dtype).init(5, 5);
+//     defer matrix.deinit(test_allocator);
+//
+//     // [   2        ]
+//     // [     -1     ]
+//     // [        3   ]
+//     // [-3      9  3]
+//     // [   4      -2]
+//
+//     try matrix.set_diag(test_allocator, 0, &[_]dtype{ 0, 0, 0, 9, -2 });
+//     try matrix.set_diag(test_allocator, 1, &[_]dtype{ 2, -1, 3, 3 });
+//     try matrix.set_diag(test_allocator, -3, &[_]dtype{ -3, 4 });
+//
+//     const x = [_]dtype{ 1, -1, 5, -2, 3 };
+//     var y: [5]dtype = undefined;
+//     const y_true = [_]dtype{ -2, -5, -6, -12, -10 };
+//     try matrix.matvec(&x, &y, .{});
+//
+//     // Check the result is correct
+//     try testing.expect(std.mem.eql(dtype, &y, &y_true));
+//
+//     // Check the multiplication function throws errors correctly
+//     const x_too_big = [_]dtype{ 1, -1, 5, -2, 3, 5 };
+//     var y_too_small: [2]dtype = undefined;
+//     try testing.expectError(
+//         ArithmeticError.DimensionMismatch,
+//         matrix.matvec(&x_too_big, &y, .{}),
+//     );
+//     try testing.expectError(
+//         ArithmeticError.DimensionMismatch,
+//         matrix.matvec(&x, &y_too_small, .{}),
+//     );
+// }
