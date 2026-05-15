@@ -55,7 +55,7 @@ pub fn BiCGStab(comptime T: type) type {
 }
 
 /// Solve the linear system Ax=b for sparse A using BiCGStab.
-/// Assumes A is symmetric positive definite.  Does not do bounds checking.
+/// Does not do bounds checking.
 pub fn sparse_solve_bicgstab_unsafe(
     comptime T: type,
     allocator: Allocator,

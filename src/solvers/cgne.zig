@@ -53,7 +53,7 @@ pub fn CGNE(comptime T: type) type {
 }
 
 /// Solve the linear system Ax=b for sparse A using conjugate gradient descent.
-/// Assumes A is symmetric positive definite.  Does not do bounds checking.
+/// Does not do bounds checking.
 pub fn sparse_solve_cgne_unsafe(
     comptime T: type,
     allocator: Allocator,
