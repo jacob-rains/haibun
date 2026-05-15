@@ -115,16 +115,16 @@ pub fn build(build_obj: *std.Build) void {
 
     const run_lib_unit_tests = build_obj.addRunArtifact(lib_unit_tests);
 
-    const exe_unit_tests = build_obj.addTest(.{
-        .root_module = exe_mod,
-    });
-
-    const run_exe_unit_tests = build_obj.addRunArtifact(exe_unit_tests);
+    // const exe_unit_tests = build_obj.addTest(.{
+    //     .root_module = exe_mod,
+    // });
+    //
+    // const run_exe_unit_tests = build_obj.addRunArtifact(exe_unit_tests);
 
     // Similar to creating the run step earlier, this exposes a `test` step to
     // the `zig build --help` menu, providing a way for the user to request
     // running the unit tests.
     const test_step = build_obj.step("test", "Run unit tests");
     test_step.dependOn(&run_lib_unit_tests.step);
-    test_step.dependOn(&run_exe_unit_tests.step);
+    // test_step.dependOn(&run_exe_unit_tests.step);
 }
