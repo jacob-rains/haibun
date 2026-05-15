@@ -1,3 +1,21 @@
+//! mesh.zig: Defines structs used for the internal storage of mesh data.  The
+//! mesh provides complete information about the connectivity of the computational
+//! domain as well as any fields or boundaries defined on it.
+//!
+//! Copyright (C) 2026  Jacob Rains
+//!
+//! This program is free software: you can redistribute it and/or modify
+//! it under the terms of the GNU Affero General Public License as published
+//! by the Free Software Foundation, either version 3 of the License, or
+//! (at your option) any later version.
+//!
+//! This program is distributed in the hope that it will be useful,
+//! but WITHOUT ANY WARRANTY; without even the implied warranty of
+//! MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//! GNU Affero General Public License for more details.
+//!
+//! You should have received a copy of the GNU Affero General Public License
+//! along with this program.  If not, see <https://www.gnu.org/licenses/>.
 const std = @import("std");
 const testing = std.testing;
 const testing_allocator = testing.allocator;
