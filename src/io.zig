@@ -114,6 +114,17 @@ fn polymesh_to_mesh(
     return mesh;
 }
 
+fn print_boundaries(boundaries: []PatchMeta) void {
+    for (boundaries) |boundary| {
+        std.debug.print("{{\n", .{});
+        std.debug.print("\tname: {s}\n", .{boundary.name});
+        std.debug.print("\ttype: {s}\n", .{boundary.type});
+        std.debug.print("\tnFaces: {}\n", .{boundary.nFaces});
+        std.debug.print("\tstartFace: {}\n", .{boundary.startFace});
+        std.debug.print("}}\n", .{});
+    }
+}
+
 pub fn read_json_mesh(
     mesh_filename: []const u8,
     comptime T: type,
@@ -148,6 +159,9 @@ pub fn read_json_mesh(
         // out the best way to serialize boundaries
         .{ .ignore_unknown_fields = true },
     );
+    if (json_mesh.boundaries) |boundaries| {
+        print_boundaries(boundaries);
+    }
     return polymesh_to_mesh(T, allocator, json_mesh);
 }
 
