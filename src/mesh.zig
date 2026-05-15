@@ -320,7 +320,7 @@ pub fn Mesh(comptime T: type) type {
         pub fn elem_scalar_field(
             self: *Self,
             field: []const u8,
-        ) !ScalarField(T) {
+        ) AccessError!ScalarField(T) {
             const scalar_field = self.elem_scalar_fields.?.get(field);
             if (scalar_field) |arr|
                 return arr
@@ -330,7 +330,7 @@ pub fn Mesh(comptime T: type) type {
         pub fn elem_scalar_field_const(
             self: Self,
             field: []const u8,
-        ) !ScalarField(T) {
+        ) AccessError!ScalarField(T) {
             const scalar_field = self.elem_scalar_fields.?.get(field);
             if (scalar_field) |arr|
                 return arr
