@@ -13,8 +13,16 @@ const VectorField = haibun.field.VectorField;
 
 pub const IoError = error{ DimensionMismatch, OutOfMemory, JSONSyntaxError };
 
+pub const PatchMeta = struct {
+    name: []const u8,
+    type: []const u8,
+    nFaces: usize,
+    startFace: usize,
+};
+
 fn polymesh(comptime T: type) type {
     return struct {
+        boundaries: ?[]PatchMeta = null,
         points: [][]T,
         faces: [][]usize,
         owners: []usize,
