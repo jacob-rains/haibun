@@ -36,4 +36,4 @@ zig build test --summary all
 in the haibun directory (If you do it inside the source tree, some tests will fail.)
 
 ## License
-Haibun is free software and is licensed under the [AGPLv3](LICENSE.txt)
+Haibun is free software and is licensed under the [GNU AGPLv3](LICENSE.txt)
