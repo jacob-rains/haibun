@@ -11,7 +11,7 @@ const Mesh = haibun.mesh.Mesh;
 const ScalarField = haibun.field.ScalarField;
 const VectorField = haibun.field.VectorField;
 
-pub const IoError = error{DimensionMismatch};
+pub const IoError = error{ DimensionMismatch, OutOfMemory, JSONSyntaxError };
 
 fn polymesh(comptime T: type) type {
     return struct {
@@ -125,6 +125,10 @@ pub fn read_json_mesh(
         arena_allocator,
         .unlimited,
     );
+
+    if (!(std.json.validate(arena_allocator, json_text) catch {
+        return IoError.OutOfMemory;
+    })) return IoError.JSONSyntaxError;
 
     // Parse the full file as the JSON object
     const json_mesh = try std.json.parseFromSliceLeaky(
@@ -303,32 +307,35 @@ test "test_read_json" {
     try testing.expectEqual(mesh.owners.?.len, true_mesh.owners.?.len);
     try testing.expectEqual(mesh.neighbors.?.len, true_mesh.neighbors.?.len);
 
-    for (0.., mesh.nodes.?) |i, node| {
-        try testing.expect(node.equals(true_mesh.nodes.?[i]));
+    for (true_mesh.nodes.?, mesh.nodes.?) |true_node, node| {
+        try testing.expect(node.equals(true_node));
     }
-    for (0.., mesh.faces.?) |i, face| {
-        try testing.expectEqual(face.id, true_mesh.faces.?[i].id);
+    for (true_mesh.faces.?, mesh.faces.?) |true_face, face| {
+        try testing.expectEqual(face.id, true_face.id);
         try testing.expect(
-            std.mem.eql(usize, face.nodes, true_mesh.faces.?[i].nodes),
+            std.mem.eql(usize, face.nodes, true_face.nodes),
         );
     }
-    for (0.., mesh.elements.?) |i, elem| {
-        try testing.expectEqual(elem.id, true_mesh.elements.?[i].id);
+    for (true_mesh.elements.?, mesh.elements.?) |true_elem, elem| {
+        try testing.expectEqual(elem.id, true_elem.id);
         var elem_faces = Set(usize).init(testing_allocator);
         defer elem_faces.deinit();
         var true_faces = Set(usize).init(testing_allocator);
         defer true_faces.deinit();
 
         try elem_faces.insert_slice(elem.faces);
-        try true_faces.insert_slice(true_mesh.elements.?[i].faces);
+        try true_faces.insert_slice(true_elem.faces);
 
         try testing.expect(elem_faces.equals(true_faces));
     }
-    for (0.., mesh.owners.?) |i, owner_id| {
-        try testing.expectEqual(owner_id, true_mesh.owners.?[i]);
+    for (true_mesh.owners.?, mesh.owners.?) |true_owner_id, owner_id| {
+        try testing.expectEqual(owner_id, true_owner_id);
     }
-    for (0.., mesh.neighbors.?) |i, neighbor_id| {
-        try testing.expectEqual(neighbor_id, true_mesh.neighbors.?[i]);
+    for (
+        true_mesh.neighbors.?,
+        mesh.neighbors.?,
+    ) |true_neighbor_id, neighbor_id| {
+        try testing.expectEqual(neighbor_id, true_neighbor_id);
     }
 }
 
