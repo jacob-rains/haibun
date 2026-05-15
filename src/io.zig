@@ -11,7 +11,16 @@ const Mesh = haibun.mesh.Mesh;
 const ScalarField = haibun.field.ScalarField;
 const VectorField = haibun.field.VectorField;
 
-pub const IoError = error{ DimensionMismatch, OutOfMemory, JSONSyntaxError };
+pub const IoError = error{
+    DimensionMismatch,
+    OutOfMemory,
+    JSONSyntaxError,
+    BoundaryReadFailure,
+    PointReadFailure,
+    FaceReadFailure,
+    OwnerReadFailure,
+    NeighborReadFailure,
+};
 
 pub const PatchMeta = struct {
     name: []const u8,
@@ -20,9 +29,19 @@ pub const PatchMeta = struct {
     startFace: usize,
 };
 
-fn polymesh(comptime T: type) type {
+fn NullablePolymesh(comptime T: type) type {
     return struct {
         boundaries: ?[]PatchMeta = null,
+        points: ?[][]T = null,
+        faces: ?[][]usize = null,
+        owners: ?[]usize = null,
+        neighbors: ?[]usize = null,
+    };
+}
+
+fn Polymesh(comptime T: type) type {
+    return struct {
+        boundaries: []PatchMeta,
         points: [][]T,
         faces: [][]usize,
         owners: []usize,
@@ -33,7 +52,7 @@ fn polymesh(comptime T: type) type {
 fn polymesh_to_mesh(
     comptime T: type,
     allocator: Allocator,
-    pmesh: polymesh(T),
+    pmesh: Polymesh(T),
 ) !Mesh(T) {
     var arena = std.heap.ArenaAllocator.init(allocator);
     defer arena.deinit();
@@ -125,6 +144,29 @@ fn print_boundaries(boundaries: []PatchMeta) void {
     }
 }
 
+fn check_successful_json_mesh(
+    comptime T: type,
+    mesh: NullablePolymesh(T),
+) IoError!Polymesh(T) {
+    if (mesh.points == null)
+        return IoError.PointReadFailure;
+    if (mesh.faces == null)
+        return IoError.FaceReadFailure;
+    if (mesh.owners == null)
+        return IoError.OwnerReadFailure;
+    if (mesh.neighbors == null)
+        return IoError.NeighborReadFailure;
+    if (mesh.boundaries == null)
+        return IoError.BoundaryReadFailure;
+    return .{
+        .points = mesh.points.?,
+        .faces = mesh.faces.?,
+        .owners = mesh.owners.?,
+        .neighbors = mesh.neighbors.?,
+        .boundaries = mesh.boundaries.?,
+    };
+}
+
 pub fn read_json_mesh(
     mesh_filename: []const u8,
     comptime T: type,
@@ -132,7 +174,7 @@ pub fn read_json_mesh(
     io: std.Io,
 ) !Mesh(T) {
     // Structure of JSON file
-    const JSONMesh = polymesh(T);
+    const JSONMesh = NullablePolymesh(T);
     // Arena for memory generated purely for this current function
     var arena = std.heap.ArenaAllocator.init(allocator);
     defer arena.deinit();
@@ -159,10 +201,8 @@ pub fn read_json_mesh(
         // out the best way to serialize boundaries
         .{ .ignore_unknown_fields = true },
     );
-    if (json_mesh.boundaries) |boundaries| {
-        print_boundaries(boundaries);
-    }
-    return polymesh_to_mesh(T, allocator, json_mesh);
+    const polymesh = try check_successful_json_mesh(T, json_mesh);
+    return polymesh_to_mesh(T, allocator, polymesh);
 }
 
 pub fn scalar_field_to_csv(
