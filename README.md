@@ -31,7 +31,7 @@ zig build
 ```
 to run the unit tests, run
 ```
-zig build test
+zig build test --summary all
 ```
 in the haibun directory (If you do it inside the source tree, some tests will fail.)
 
