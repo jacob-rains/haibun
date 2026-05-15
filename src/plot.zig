@@ -160,6 +160,11 @@ pub fn plot_matrix(
         io,
         try std.fmt.bufPrint(&fmt_buf, " [ {} : 0 ]\n", .{matrix.nrows() - 1}),
     );
+    try plot_file.writeStreamingAll(io, "set xrange");
+    try plot_file.writeStreamingAll(
+        io,
+        try std.fmt.bufPrint(&fmt_buf, " [ 0 : {} ]\n", .{matrix.ncols() - 1}),
+    );
     try plot_file.writeStreamingAll(
         io,
         try std.fmt.bufPrint(
