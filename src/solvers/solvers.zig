@@ -3,6 +3,7 @@ const testing = std.testing;
 const test_allocator = testing.allocator;
 const Allocator = std.mem.Allocator;
 
+pub const bicg = @import("bicg.zig");
 pub const bicgstab = @import("bicgstab.zig");
 pub const cg = @import("cg.zig");
 pub const cgne = @import("cgne.zig");
@@ -10,6 +11,7 @@ pub const cgne = @import("cgne.zig");
 test {
     _ = cg;
     _ = cgne;
+    _ = bicg;
     _ = bicgstab;
 }
 
