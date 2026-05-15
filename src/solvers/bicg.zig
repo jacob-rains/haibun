@@ -165,7 +165,6 @@ test "test_sparse_matrix_bicg" {
     var product: [num_rows]dtype = undefined;
 
     // Populate the matrices and the work vectors
-    // The case used in cgne is a degenerate case for BiCG
     // Because A * s is orthogonal to s sometimes
     // We have A = [2  1 0 -- 0  0
     //              -1 2 1 -- 0  0
@@ -225,7 +224,6 @@ test "test_csr_matrix_bicgstab" {
     var product: [num_rows]dtype = undefined;
 
     // Populate the matrices and the work vectors
-    // The case used in cgne is a degenerate case for BiCG
     // Because A * s is orthogonal to s sometimes
     // We have A = [2  1 0 -- 0  0
     //              -1 2 1 -- 0  0
