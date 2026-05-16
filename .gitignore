@@ -43,6 +43,9 @@
 *.[Ss][Cc][Rr]
 *.[Ss][Aa][Vv][Ee]
 
+# TODO file
+TODO.md
+
 ## Excluded folders
 zig-out/
 .zig-cache/
