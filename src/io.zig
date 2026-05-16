@@ -42,13 +42,15 @@ pub const JSONParseError = error{
     NeighborReadFailure,
 };
 
-pub const PatchMeta = struct {
+const PatchMeta = struct {
     name: []const u8,
     type: []const u8,
     nFaces: usize,
     startFace: usize,
 };
 
+/// Polymesh with optional fields so we can load as much of the JSON file as
+/// possible and then determine if there are errors afterwards
 fn NullablePolymesh(comptime T: type) type {
     return struct {
         boundaries: ?[]PatchMeta = null,
@@ -59,6 +61,8 @@ fn NullablePolymesh(comptime T: type) type {
     };
 }
 
+/// Intermediate representation of mesh that can be used to construct the full
+/// haibun Mesh instance
 fn Polymesh(comptime T: type) type {
     return struct {
         boundaries: []PatchMeta,
@@ -69,6 +73,8 @@ fn Polymesh(comptime T: type) type {
     };
 }
 
+/// Converts from the intermediate Polymesh representation to the full haibun
+/// Mesh instance
 fn polymesh_to_mesh(
     comptime T: type,
     allocator: Allocator,
@@ -164,6 +170,10 @@ fn print_boundaries(boundaries: []PatchMeta) void {
     }
 }
 
+/// Zig's JSON parser throws a MissingField error whenever the destination struct
+/// contains a non-optional field that isn't present in the JSON file, but doesn't
+/// specify which field is actually missing.  So we just parse the JSON file as
+/// much as possible, and check here for what was missing.
 fn check_successful_json_mesh(
     comptime T: type,
     mesh: NullablePolymesh(T),
@@ -182,6 +192,7 @@ fn check_successful_json_mesh(
     };
 }
 
+/// Reads a json mesh file and returns a haibun Mesh
 pub fn read_json_mesh(
     mesh_filename: []const u8,
     comptime T: type,
@@ -220,6 +231,11 @@ pub fn read_json_mesh(
     return polymesh_to_mesh(T, allocator, polymesh);
 }
 
+/// Takes a scalar field and a coordinate field and saves it to a csv file
+/// with given filename.  The data is stored as columns in the csv file, with columns:
+///     x | y | z | field
+/// Note the name of the field is NOT stored in the file.  I may change this in
+/// the future but for now I'm just saving the field name as the file name
 pub fn scalar_field_to_csv(
     filename: []const u8,
     comptime T: type,
@@ -252,6 +268,11 @@ pub fn scalar_field_to_csv(
     }
 }
 
+/// Takes a vector field and a coordinate field and saves it to a csv file
+/// with given filename.  The data is stored as columns in the csv file, with columns:
+///     x | y | z | field_x | field_y | field_z
+/// Note the name of the field is NOT stored in the file.  I may change this in
+/// the future but for now I'm just saving the field name as the file name
 pub fn vector_field_to_csv(
     filename: []const u8,
     comptime T: type,
@@ -291,6 +312,8 @@ pub fn vector_field_to_csv(
     }
 }
 
+/// Reads a polymesh directory and returns a haibun Mesh instance.  Currently
+/// not implemented but will be.
 pub fn read_polymesh(
     mesh_dir: []const u8,
     allocator: Allocator,
