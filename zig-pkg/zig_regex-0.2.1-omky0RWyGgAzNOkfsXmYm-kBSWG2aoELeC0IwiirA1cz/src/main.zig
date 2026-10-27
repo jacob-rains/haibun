@@ -22,7 +22,10 @@ const usage_text =
 ;
 
 pub fn main(init: std.process.Init) !void {
-    const allocator = init.gpa;
+    // Release-grade thread-safe allocator: `init.gpa` is a debug/locking
+    // allocator that would serialize the parallel matcher's per-thread DFA
+    // allocations (and slow single-threaded matching too).
+    const allocator = std.heap.smp_allocator;
     const arena = init.arena.allocator();
     const io = init.io;
 
@@ -31,6 +34,8 @@ pub fn main(init: std.process.Init) !void {
     var case_insensitive = false;
     var multiline = false;
     var global = false;
+    var line_grep = false;
+    var line_count_only = false;
     var replacement: ?[]const u8 = null;
     var pattern_str: ?[]const u8 = null;
     var input_str: ?[]const u8 = null;
@@ -61,6 +66,11 @@ pub fn main(init: std.process.Init) !void {
                 multiline = true;
             } else if (std.mem.eql(u8, arg, "-g")) {
                 global = true;
+            } else if (std.mem.eql(u8, arg, "-L")) {
+                line_grep = true;
+            } else if (std.mem.eql(u8, arg, "-c")) {
+                line_grep = true;
+                line_count_only = true;
             } else if (std.mem.eql(u8, arg, "-r")) {
                 i += 1;
                 if (i >= args.len) {
@@ -92,11 +102,11 @@ pub fn main(init: std.process.Init) !void {
     defer if (stdin_alloc) |buf| allocator.free(buf);
 
     const input: []const u8 = if (input_str) |s| s else blk: {
-        var stdin_read_buf: [4096]u8 = undefined;
+        var stdin_read_buf: [64 * 1024]u8 = undefined;
         var reader = Io.File.stdin().reader(io, &stdin_read_buf);
         var result: std.ArrayList(u8) = .empty;
         errdefer result.deinit(allocator);
-        var chunk: [4096]u8 = undefined;
+        var chunk: [64 * 1024]u8 = undefined;
         while (true) {
             const n = try reader.interface.readSliceShort(&chunk);
             if (n == 0) break;
@@ -115,6 +125,46 @@ pub fn main(init: std.process.Init) !void {
         std.process.exit(1);
     };
     defer re.deinit();
+
+    if (line_count_only) {
+        // Count matching lines (the `grep -c` workload). Uses the whole-buffer
+        // literal fast path when applicable, else single-pass isMatch per line.
+        const n = re.countMatchingLinesParallel(input) catch |err| {
+            try stderr.print("error: match failed: {s}\n", .{@errorName(err)});
+            try stderr.flush();
+            std.process.exit(1);
+        };
+        try stdout.print("{d}\n", .{n});
+        try stdout.flush();
+        if (n == 0) std.process.exit(1);
+        return;
+    }
+    if (line_grep) {
+        // Line-oriented grep: report the lines that match. Drives the engine's
+        // whole-buffer matching-line scan (the same path `zg` uses), which reuses
+        // the SIMD literal / required-literal prefilters and single-pass line DFA
+        // instead of dispatching isMatch per line — non-matching lines are skipped
+        // via memchr rather than stepped.
+        const Sink = struct {
+            w: @TypeOf(stdout),
+            input: []const u8,
+            n: usize = 0,
+            fn emit(self: *@This(), ls: usize, le: usize) anyerror!void {
+                self.n += 1;
+                try self.w.writeAll(self.input[ls..le]);
+                try self.w.writeAll("\n");
+            }
+        };
+        var sink = Sink{ .w = stdout, .input = input };
+        re.forMatchingLines(input, &sink, Sink.emit) catch |err| {
+            try stderr.print("error: match failed: {s}\n", .{@errorName(err)});
+            try stderr.flush();
+            std.process.exit(1);
+        };
+        try stdout.flush();
+        if (sink.n == 0) std.process.exit(1);
+        return;
+    }
 
     if (replacement) |repl| {
         const result = if (global)

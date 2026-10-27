@@ -16,6 +16,11 @@ pub fn build(b: *std.Build) void {
     // between Debug, ReleaseSafe, ReleaseFast, and ReleaseSmall. Here we do not
     // set a preferred release mode, allowing the user to decide how to optimize.
     const optimize = b.standardOptimizeOption(.{});
+    const install_benchmarks = b.option(
+        bool,
+        "install-benchmarks",
+        "Install host-specific benchmark executables with the default artifacts",
+    ) orelse false;
     // It's also possible to define more custom flags to toggle optional features
     // of this build script using `b.option()`. All defined flags (including
     // target and optimize options) will be listed when running `zig build --help`
@@ -109,11 +114,8 @@ pub fn build(b: *std.Build) void {
     // installation directory rather than directly from within the cache directory.
     run_cmd.step.dependOn(b.getInstallStep());
 
-    // This allows the user to pass arguments to the application in the build
-    // command itself, like this: `zig build run -- arg1 arg2 etc`
-    if (b.args) |args| {
-        run_cmd.addArgs(args);
-    }
+    const run_arg = b.option([]const u8, "run-arg", "Pass one argument to the run executable") orelse null;
+    if (run_arg) |arg| run_cmd.addArg(arg);
 
     // Creates an executable that will run `test` blocks from the provided module.
     // Here `mod` needs to define a target, which is why earlier we made sure to
@@ -174,7 +176,6 @@ pub fn build(b: *std.Build) void {
         }),
     });
     const run_posix_classes_tests = b.addRunArtifact(posix_classes_tests);
-    _ = run_posix_classes_tests; // Temporarily unused
 
     const backreferences_tests = b.addTest(.{
         .root_module = b.createModule(.{
@@ -248,6 +249,42 @@ pub fn build(b: *std.Build) void {
     });
     const run_string_anchors_tests = b.addRunArtifact(string_anchors_tests);
 
+    const anchored_search_tests = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tests/anchored_search.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{
+                .{ .name = "regex", .module = mod },
+            },
+        }),
+    });
+    const run_anchored_search_tests = b.addRunArtifact(anchored_search_tests);
+
+    const differential_fuzz_tests = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tests/differential_fuzz.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{
+                .{ .name = "regex", .module = mod },
+            },
+        }),
+    });
+    const run_differential_fuzz_tests = b.addRunArtifact(differential_fuzz_tests);
+
+    const random_fuzz_tests = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tests/random_fuzz.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{
+                .{ .name = "regex", .module = mod },
+            },
+        }),
+    });
+    const run_random_fuzz_tests = b.addRunArtifact(random_fuzz_tests);
+
     const multiline_dotall_tests = b.addTest(.{
         .root_module = b.createModule(.{
             .root_source_file = b.path("tests/multiline_dotall.zig"),
@@ -295,7 +332,28 @@ pub fn build(b: *std.Build) void {
         }),
     });
     const run_fuzz_tests = b.addRunArtifact(fuzz_tests);
-    _ = run_fuzz_tests; // Temporarily unused
+
+    const benchmark_mod = b.createModule(.{
+        .root_source_file = b.path("src/benchmark.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "regex", .module = mod },
+        },
+    });
+    const benchmarks_tests = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tests/benchmarks.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{
+                .{ .name = "regex", .module = mod },
+                .{ .name = "benchmark", .module = benchmark_mod },
+            },
+        }),
+    });
+    benchmarks_tests.root_module.link_libc = true;
+    const run_benchmarks_tests = b.addRunArtifact(benchmarks_tests);
 
     // A top level step for running all tests. dependOn can be called multiple
     // times and since the two run steps do not depend on one another, this will
@@ -305,19 +363,39 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&run_exe_tests.step);
     test_step.dependOn(&run_case_insensitive_tests.step);
     test_step.dependOn(&run_integration_tests.step);
-    // Temporarily disabled - POSIX parsing needs redesign
-    // test_step.dependOn(&run_posix_classes_tests.step);
+    test_step.dependOn(&run_posix_classes_tests.step);
     test_step.dependOn(&run_backreferences_tests.step);
     test_step.dependOn(&run_iterator_tests.step);
     test_step.dependOn(&run_non_capturing_groups_tests.step);
     test_step.dependOn(&run_utf8_unicode_tests.step);
     test_step.dependOn(&run_thread_safety_tests.step);
     test_step.dependOn(&run_string_anchors_tests.step);
+    test_step.dependOn(&run_anchored_search_tests.step);
+    test_step.dependOn(&run_differential_fuzz_tests.step);
+    test_step.dependOn(&run_random_fuzz_tests.step);
     test_step.dependOn(&run_multiline_dotall_tests.step);
     test_step.dependOn(&run_named_captures_tests.step);
     test_step.dependOn(&run_lazy_quantifiers_tests.step);
-    // Temporarily disabled - fuzz tests need refinement
-    // test_step.dependOn(&run_fuzz_tests.step);
+    test_step.dependOn(&run_fuzz_tests.step);
+    test_step.dependOn(&run_benchmarks_tests.step);
+
+    // Bounded developer/consumer gate that excludes fuzz, stress, and benchmark
+    // suites. The full `test` step remains the issue-boundary qualification gate.
+    const test_core_step = b.step("test-core", "Run bounded core correctness tests");
+    test_core_step.dependOn(&run_mod_tests.step);
+    test_core_step.dependOn(&run_exe_tests.step);
+    test_core_step.dependOn(&run_case_insensitive_tests.step);
+    test_core_step.dependOn(&run_integration_tests.step);
+    test_core_step.dependOn(&run_posix_classes_tests.step);
+    test_core_step.dependOn(&run_backreferences_tests.step);
+    test_core_step.dependOn(&run_iterator_tests.step);
+    test_core_step.dependOn(&run_non_capturing_groups_tests.step);
+    test_core_step.dependOn(&run_utf8_unicode_tests.step);
+    test_core_step.dependOn(&run_string_anchors_tests.step);
+    test_core_step.dependOn(&run_anchored_search_tests.step);
+    test_core_step.dependOn(&run_multiline_dotall_tests.step);
+    test_core_step.dependOn(&run_named_captures_tests.step);
+    test_core_step.dependOn(&run_lazy_quantifiers_tests.step);
 
     // Regression tests for specific fixes
     const regression_tests = b.addTest(.{
@@ -330,6 +408,9 @@ pub fn build(b: *std.Build) void {
             },
         }),
     });
+    // The findAll-quadratic regression test uses libc's monotonic clock for a
+    // time bound (Zig 0.16 std.time has no Timer/nanoTimestamp).
+    regression_tests.root_module.link_libc = true;
     const run_regression_tests = b.addRunArtifact(regression_tests);
     test_step.dependOn(&run_regression_tests.step);
 
@@ -375,6 +456,20 @@ pub fn build(b: *std.Build) void {
     const run_parser_compiler_edge_cases_tests = b.addRunArtifact(parser_compiler_edge_cases_tests);
     test_step.dependOn(&run_parser_compiler_edge_cases_tests.step);
 
+    // Inline flag groups / scoped modifiers (issue #9)
+    const inline_modifiers_tests = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tests/inline_modifiers.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{
+                .{ .name = "regex", .module = mod },
+            },
+        }),
+    });
+    const run_inline_modifiers_tests = b.addRunArtifact(inline_modifiers_tests);
+    test_step.dependOn(&run_inline_modifiers_tests.step);
+
     // Just like flags, top level steps are also listed in the `--help` menu.
     //
     // The Zig build system is entirely implemented in userland, which means
@@ -417,7 +512,7 @@ pub fn build(b: *std.Build) void {
             },
         }),
     });
-    b.installArtifact(benchmark);
+    if (install_benchmarks) b.installArtifact(benchmark);
 
     const benchmark_run = b.addRunArtifact(benchmark);
     const benchmark_step = b.step("bench", "Run benchmarks");
@@ -435,11 +530,63 @@ pub fn build(b: *std.Build) void {
             },
         }),
     });
-    b.installArtifact(prefix_bench);
+    if (install_benchmarks) b.installArtifact(prefix_bench);
 
     const prefix_bench_run = b.addRunArtifact(prefix_bench);
     const prefix_bench_step = b.step("bench-prefix", "Run prefix optimization benchmarks");
     prefix_bench_step.dependOn(&prefix_bench_run.step);
+
+    // findAll throughput benchmark (issue #10) — also the head-to-head program
+    // used by benchmarks/compare.sh against the Rust regex crate.
+    const findall_bench = b.addExecutable(.{
+        .name = "findall_bench",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("benchmarks/findall_throughput.zig"),
+            .target = target,
+            .optimize = .ReleaseFast,
+            .imports = &.{
+                .{ .name = "regex", .module = mod },
+            },
+        }),
+    });
+    // clock_gettime for monotonic timing.
+    findall_bench.root_module.link_libc = true;
+    if (install_benchmarks) b.installArtifact(findall_bench);
+
+    const findall_bench_run = b.addRunArtifact(findall_bench);
+    const findall_bench_arg = b.option([]const u8, "findall-bench-arg", "Pass one argument to the findAll benchmark") orelse null;
+    if (findall_bench_arg) |arg| findall_bench_run.addArg(arg);
+    const findall_bench_step = b.step("bench-findall", "Run findAll throughput benchmark (issue #10)");
+    findall_bench_step.dependOn(&findall_bench_run.step);
+
+    // `zg` — ripgrep-style grep used to reproduce the issue #10 benchmarks
+    // (multi-file corpus and single large file) head to head against `rg`.
+    const zg = b.addExecutable(.{
+        .name = "zg",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("benchmarks/zg.zig"),
+            .target = target,
+            .optimize = .ReleaseFast,
+            .imports = &.{
+                .{ .name = "regex", .module = mod },
+            },
+        }),
+    });
+    if (install_benchmarks) b.installArtifact(zg);
+
+    const line_count_bench = b.addExecutable(.{
+        .name = "line_count_bench",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("benchmarks/line_count_bench.zig"),
+            .target = target,
+            .optimize = .ReleaseFast,
+            .imports = &.{
+                .{ .name = "regex", .module = mod },
+            },
+        }),
+    });
+    line_count_bench.root_module.link_libc = true;
+    if (install_benchmarks) b.installArtifact(line_count_bench);
 
     // Add debug visualization example
     const debug_example = b.addExecutable(.{

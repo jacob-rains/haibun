@@ -1,4 +1,5 @@
 const std = @import("std");
+const unicode = @import("unicode.zig");
 
 /// Character type used throughout the library
 pub const Char = u8;
@@ -35,6 +36,23 @@ pub const CharClass = struct {
         }
         return if (self.negated) !found else found;
     }
+
+    /// Case-insensitive membership test. Folding is applied to the *membership*
+    /// decision (testing the character and its ASCII case variants), and only
+    /// then is negation applied — so a negated class like `[^a]` under `i`
+    /// correctly rejects both `a` and `A`.
+    pub fn matchesCI(self: CharClass, c: Char) bool {
+        const lo = std.ascii.toLower(c);
+        const up = std.ascii.toUpper(c);
+        var found = false;
+        for (self.ranges) |range| {
+            if (range.contains(c) or range.contains(lo) or range.contains(up)) {
+                found = true;
+                break;
+            }
+        }
+        return if (self.negated) !found else found;
+    }
 };
 
 /// Regex compilation flags
@@ -44,7 +62,85 @@ pub const CompileFlags = packed struct {
     dot_all: bool = false,
     extended: bool = false,
     unicode: bool = false,
+    /// The `v` (unicodeSets) flag: character classes use set notation.
+    unicode_sets: bool = false,
+    /// ECMAScript-conformance mode. Parsing: disable PCRE/Perl extensions
+    /// ECMAScript lacks (standalone inline modifiers `(?ims)`, unicode-escaped
+    /// modifier flags). Matching: leftmost-first captures and match ends with
+    /// RepeatMatcher's iteration rules, CR/U+2028/U+2029 as multiline line
+    /// terminators, and Canonicalize for ignoreCase backreferences. Without it
+    /// the Thompson engines stay leftmost-longest, which is also wrong for
+    /// PCRE/Perl (leftmost-first backtrackers) but is left as it was.
+    ecmascript: bool = false,
 };
+
+pub fn isEcmaLineTerminator(cp: unicode.Codepoint) bool {
+    return cp == '\n' or cp == '\r' or cp == 0x2028 or cp == 0x2029;
+}
+
+/// Whether U+2028 or U+2029 (WTF-8 `E2 80 A8` / `E2 80 A9`) starts at `i`.
+pub fn isLsPsAt(input: []const u8, i: usize) bool {
+    return i + 2 < input.len and input[i] == 0xE2 and input[i + 1] == 0x80 and
+        (input[i + 2] == 0xA8 or input[i + 2] == 0xA9);
+}
+
+/// Multiline `^` holds at `pos` when the character before it is a line
+/// terminator (ECMA-262 22.2.2.4 CompileAssertion). ECMAScript's
+/// LineTerminator (12.3) is LF, CR, U+2028 and U+2029; other dialects keep
+/// the LF-only rule.
+pub fn lineTerminatorBefore(input: []const u8, pos: usize, flags: CompileFlags) bool {
+    if (pos == 0 or pos > input.len) return false;
+    const b = input[pos - 1];
+    if (b == '\n') return true;
+    if (!flags.ecmascript) return false;
+    return b == '\r' or ((b == 0xA8 or b == 0xA9) and pos >= 3 and isLsPsAt(input, pos - 3));
+}
+
+/// Multiline `$` holds at `pos` when the character at it is a line
+/// terminator; see `lineTerminatorBefore`.
+pub fn lineTerminatorAt(input: []const u8, pos: usize, flags: CompileFlags) bool {
+    if (pos >= input.len) return false;
+    const b = input[pos];
+    if (b == '\n') return true;
+    if (!flags.ecmascript) return false;
+    return b == '\r' or isLsPsAt(input, pos);
+}
+
+pub fn isHighSurrogate(cp: unicode.Codepoint) bool {
+    return cp >= 0xD800 and cp <= 0xDBFF;
+}
+
+pub fn isLowSurrogate(cp: unicode.Codepoint) bool {
+    return cp >= 0xDC00 and cp <= 0xDFFF;
+}
+
+pub fn ecmaCodePointLen(input: []const u8, pos: usize) ?usize {
+    if (pos >= input.len) return null;
+    const first = unicode.decodeUtf8Lenient(input[pos..]) orelse return null;
+    if (isHighSurrogate(first.codepoint)) {
+        const next = pos + first.len;
+        if (next < input.len) {
+            if (unicode.decodeUtf8Lenient(input[next..])) |second| {
+                if (isLowSurrogate(second.codepoint)) return first.len + second.len;
+            }
+        }
+    }
+    return first.len;
+}
+
+pub fn dotMatchLen(input: []const u8, pos: usize, flags: CompileFlags) ?usize {
+    if (pos >= input.len) return null;
+
+    const dec = unicode.decodeUtf8Lenient(input[pos..]) orelse {
+        const b = input[pos];
+        if (!flags.dot_all and (b == '\n' or b == '\r')) return null;
+        return 1;
+    };
+
+    if (!flags.dot_all and isEcmaLineTerminator(dec.codepoint)) return null;
+    if (!flags.unicode and dec.codepoint > 0xFFFF) return null;
+    return if (flags.unicode) ecmaCodePointLen(input, pos) orelse dec.len else dec.len;
+}
 
 /// Span in the source pattern (for error reporting)
 pub const Span = struct {

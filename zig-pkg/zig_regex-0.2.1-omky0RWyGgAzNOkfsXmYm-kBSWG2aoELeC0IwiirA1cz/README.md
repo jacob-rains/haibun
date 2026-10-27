@@ -234,6 +234,16 @@ Contributions are welcome! Please:
 4. Ensure all tests pass (`zig build test`)
 5. Submit a pull request
 
+## Community
+
+For help, discussion about best practices, or any other conversation that would benefit from being searchable:
+
+[Discussions on GitHub](https://github.com/zig-utils/zig-regex/discussions)
+
+For casual chit-chat with others using this package:
+
+[Join the zig-utils Discord Server](https://discord.gg/f7wBym6JF2)
+
 ## License
 
 MIT License - see [LICENSE](LICENSE) file for details.

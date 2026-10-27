@@ -19,6 +19,7 @@ const std = @import("std");
 pub const Regex = @import("regex.zig").Regex;
 pub const Match = @import("regex.zig").Match;
 pub const RegexError = @import("errors.zig").RegexError;
+pub const CompileErrorReason = @import("errors.zig").CompileErrorReason;
 pub const ErrorContext = @import("errors.zig").ErrorContext;
 pub const ErrorHelper = @import("errors.zig").ErrorHelper;
 
@@ -82,7 +83,9 @@ pub const c_api = @import("c_api.zig");
 pub const common = @import("common.zig");
 pub const parser = @import("parser.zig");
 pub const compiler = @import("compiler.zig");
+pub const utf8_class = @import("utf8_class.zig");
 pub const optimizer = @import("optimizer.zig");
+pub const reverse = @import("reverse.zig");
 pub const debug = @import("debug.zig");
 pub const profiling = @import("profiling.zig");
 

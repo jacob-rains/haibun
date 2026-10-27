@@ -139,48 +139,26 @@ pub const GeneralCategory = enum {
     Cn, // Other, not assigned
 };
 
-/// Get the Unicode General Category for a codepoint
-/// This is a simplified implementation covering common ranges
+const gc_data = @import("unicode_gc_data.zig");
+
+/// Get the Unicode General Category for a codepoint, via a binary search over
+/// the generated `UnicodeData.txt` range table. Code points outside every
+/// listed range are unassigned (`Cn`).
 pub fn getGeneralCategory(cp: Codepoint) GeneralCategory {
-    // ASCII fast path
-    if (cp < 0x80) {
-        if (cp >= 'A' and cp <= 'Z') return .Lu;
-        if (cp >= 'a' and cp <= 'z') return .Ll;
-        if (cp >= '0' and cp <= '9') return .Nd;
-        if (cp == ' ' or cp == '\t' or cp == '\n' or cp == '\r') return .Zs;
-        if (cp <= 0x1F or cp == 0x7F) return .Cc;
-        // Punctuation and symbols
-        if ((cp >= 0x21 and cp <= 0x2F) or (cp >= 0x3A and cp <= 0x40) or
-            (cp >= 0x5B and cp <= 0x60) or (cp >= 0x7B and cp <= 0x7E))
-        {
-            // Simplified: treat all as punctuation
-            return .Po;
+    const ranges = gc_data.gc_ranges;
+    var lo: usize = 0;
+    var hi: usize = ranges.len;
+    while (lo < hi) {
+        const mid = lo + (hi - lo) / 2;
+        const r = ranges[mid];
+        if (cp < r.start) {
+            hi = mid;
+        } else if (cp > r.end) {
+            lo = mid + 1;
+        } else {
+            return r.cat;
         }
-        return .Cn;
     }
-
-    // Latin-1 Supplement (0x80-0xFF)
-    if (cp <= 0xFF) {
-        if (cp >= 0xC0 and cp <= 0xD6) return .Lu;
-        if (cp >= 0xD8 and cp <= 0xDE) return .Lu;
-        if (cp >= 0xE0 and cp <= 0xF6) return .Ll;
-        if (cp >= 0xF8 and cp <= 0xFF) return .Ll;
-        if (cp >= 0x80 and cp <= 0x9F) return .Cc;
-        if (cp == 0xA0) return .Zs;
-        return .Po; // Simplified for other Latin-1 symbols
-    }
-
-    // Basic Multilingual Plane (BMP) ranges
-    // This is a simplified categorization
-    if (cp >= 0x0100 and cp <= 0x017F) return .Ll; // Latin Extended-A (simplified)
-    if (cp >= 0x0180 and cp <= 0x024F) return .Ll; // Latin Extended-B (simplified)
-    if (cp >= 0x0370 and cp <= 0x03FF) return .Ll; // Greek (simplified)
-    if (cp >= 0x0400 and cp <= 0x04FF) return .Ll; // Cyrillic (simplified)
-    if (cp >= 0x0600 and cp <= 0x06FF) return .Lo; // Arabic
-    if (cp >= 0x4E00 and cp <= 0x9FFF) return .Lo; // CJK Unified Ideographs
-    if (cp >= 0xAC00 and cp <= 0xD7AF) return .Lo; // Hangul Syllables
-
-    // Default to unassigned for anything else
     return .Cn;
 }
 
@@ -261,84 +239,586 @@ test "UTF-8 encoding" {
 /// Unicode property names for \p{Property} matching
 pub const UnicodeProperty = enum {
     // General categories (short & long forms)
-    Letter, L,
-    Lowercase_Letter, Ll,
-    Uppercase_Letter, Lu,
-    Titlecase_Letter, Lt,
-    Modifier_Letter, Lm,
-    Other_Letter, Lo,
+    Letter,
+    L,
+    Cased_Letter,
+    LC,
+    Lowercase_Letter,
+    Ll,
+    Uppercase_Letter,
+    Lu,
+    Titlecase_Letter,
+    Lt,
+    Modifier_Letter,
+    Lm,
+    Other_Letter,
+    Lo,
 
-    Mark, M,
-    Nonspacing_Mark, Mn,
-    Spacing_Mark, Mc,
-    Enclosing_Mark, Me,
+    Mark,
+    M,
+    Nonspacing_Mark,
+    Mn,
+    Spacing_Mark,
+    Mc,
+    Enclosing_Mark,
+    Me,
 
-    Number, N,
-    Decimal_Number, Nd,
-    Letter_Number, Nl,
-    Other_Number, No,
+    Number,
+    N,
+    Decimal_Number,
+    Nd,
+    Letter_Number,
+    Nl,
+    Other_Number,
+    No,
 
-    Punctuation, P,
-    Connector_Punctuation, Pc,
-    Dash_Punctuation, Pd,
-    Open_Punctuation, Ps,
-    Close_Punctuation, Pe,
-    Initial_Punctuation, Pi,
-    Final_Punctuation, Pf,
-    Other_Punctuation, Po,
+    Punctuation,
+    P,
+    Connector_Punctuation,
+    Pc,
+    Dash_Punctuation,
+    Pd,
+    Open_Punctuation,
+    Ps,
+    Close_Punctuation,
+    Pe,
+    Initial_Punctuation,
+    Pi,
+    Final_Punctuation,
+    Pf,
+    Other_Punctuation,
+    Po,
 
-    Symbol, S,
-    Math_Symbol, Sm,
-    Currency_Symbol, Sc,
-    Modifier_Symbol, Sk,
-    Other_Symbol, So,
+    Symbol,
+    S,
+    Math_Symbol,
+    Sm,
+    Currency_Symbol,
+    Sc,
+    Modifier_Symbol,
+    Sk,
+    Other_Symbol,
+    So,
 
-    Separator, Z,
-    Space_Separator, Zs,
-    Line_Separator, Zl,
-    Paragraph_Separator, Zp,
+    Separator,
+    Z,
+    Space_Separator,
+    Zs,
+    Line_Separator,
+    Zl,
+    Paragraph_Separator,
+    Zp,
 
-    Other, C,
-    Control, Cc,
-    Format, Cf,
-    Surrogate, Cs,
-    Private_Use, Co,
-    Not_Assigned, Cn,
+    Other,
+    C,
+    Control,
+    Cc,
+    Format,
+    Cf,
+    Surrogate,
+    Cs,
+    Private_Use,
+    Co,
+    Not_Assigned,
+    Cn,
 
     pub fn fromString(s: []const u8) ?UnicodeProperty {
         const map = std.StaticStringMap(UnicodeProperty).initComptime(.{
-            .{ "Letter", .Letter }, .{ "L", .L },
+            .{ "Letter", .Letter },                     .{ "L", .L },
+            .{ "Cased_Letter", .Cased_Letter },         .{ "LC", .LC },
             .{ "Lowercase_Letter", .Lowercase_Letter }, .{ "Ll", .Ll },
             .{ "Uppercase_Letter", .Uppercase_Letter }, .{ "Lu", .Lu },
-            .{ "Number", .Number }, .{ "N", .N },
-            .{ "Decimal_Number", .Decimal_Number }, .{ "Nd", .Nd },
-            .{ "Punctuation", .Punctuation }, .{ "P", .P },
-            .{ "Symbol", .Symbol }, .{ "S", .S },
-            .{ "Separator", .Separator }, .{ "Z", .Z },
-            .{ "Space_Separator", .Space_Separator }, .{ "Zs", .Zs },
-            .{ "Control", .Control }, .{ "Cc", .Cc },
+            .{ "Titlecase_Letter", .Titlecase_Letter }, .{ "Lt", .Lt },
+            .{ "Modifier_Letter", .Modifier_Letter },   .{ "Lm", .Lm },
+            .{ "Other_Letter", .Other_Letter },         .{ "Lo", .Lo },
+            .{ "Mark", .Mark },                         .{ "M", .M },
+            .{ "Combining_Mark", .Mark },               .{ "Nonspacing_Mark", .Nonspacing_Mark },
+            .{ "Mn", .Mn },                             .{ "Spacing_Mark", .Spacing_Mark },
+            .{ "Mc", .Mc },                             .{ "Enclosing_Mark", .Enclosing_Mark },
+            .{ "Me", .Me },                             .{ "Number", .Number },
+            .{ "N", .N },                               .{ "Decimal_Number", .Decimal_Number },
+            .{ "Nd", .Nd },                             .{ "digit", .Decimal_Number },
+            .{ "Letter_Number", .Letter_Number },       .{ "Nl", .Nl },
+            .{ "Other_Number", .Other_Number },         .{ "No", .No },
+            .{ "Punctuation", .Punctuation },           .{ "P", .P },
+            .{ "punct", .Punctuation },                 .{ "Connector_Punctuation", .Connector_Punctuation },
+            .{ "Pc", .Pc },                             .{ "Dash_Punctuation", .Dash_Punctuation },
+            .{ "Pd", .Pd },                             .{ "Open_Punctuation", .Open_Punctuation },
+            .{ "Ps", .Ps },                             .{ "Close_Punctuation", .Close_Punctuation },
+            .{ "Pe", .Pe },                             .{ "Initial_Punctuation", .Initial_Punctuation },
+            .{ "Pi", .Pi },                             .{ "Final_Punctuation", .Final_Punctuation },
+            .{ "Pf", .Pf },                             .{ "Other_Punctuation", .Other_Punctuation },
+            .{ "Po", .Po },                             .{ "Symbol", .Symbol },
+            .{ "S", .S },                               .{ "Math_Symbol", .Math_Symbol },
+            .{ "Sm", .Sm },                             .{ "Currency_Symbol", .Currency_Symbol },
+            .{ "Sc", .Sc },                             .{ "Modifier_Symbol", .Modifier_Symbol },
+            .{ "Sk", .Sk },                             .{ "Other_Symbol", .Other_Symbol },
+            .{ "So", .So },                             .{ "Separator", .Separator },
+            .{ "Z", .Z },                               .{ "Space_Separator", .Space_Separator },
+            .{ "Zs", .Zs },                             .{ "Line_Separator", .Line_Separator },
+            .{ "Zl", .Zl },                             .{ "Paragraph_Separator", .Paragraph_Separator },
+            .{ "Zp", .Zp },                             .{ "Other", .Other },
+            .{ "C", .C },                               .{ "Control", .Control },
+            .{ "Cc", .Cc },                             .{ "cntrl", .Cc },
+            .{ "Format", .Format },                     .{ "Cf", .Cf },
+            .{ "Surrogate", .Surrogate },               .{ "Cs", .Cs },
+            .{ "Private_Use", .Private_Use },           .{ "Co", .Co },
+            .{ "Unassigned", .Not_Assigned },           .{ "Cn", .Cn },
         });
         return map.get(s);
     }
 };
 
-/// Check if codepoint matches a Unicode property
+/// Check if codepoint matches a Unicode General_Category property (a single
+/// category like `Lu`, or a super-category like `L`/`N`/`P`/…).
 pub fn matchesProperty(cp: Codepoint, property: UnicodeProperty) bool {
+    return matchesCategory(getGeneralCategory(cp), property);
+}
+
+fn matchesCategory(c: GeneralCategory, property: UnicodeProperty) bool {
     return switch (property) {
-        .Letter, .L => isLetter(cp),
-        .Lowercase_Letter, .Ll => isInCategory(cp, .Ll),
-        .Uppercase_Letter, .Lu => isInCategory(cp, .Lu),
-        .Number, .N => isDigit(cp),
-        .Decimal_Number, .Nd => isInCategory(cp, .Nd),
-        .Punctuation, .P => blk: {
-            const cat = getGeneralCategory(cp);
-            break :blk cat == .Pc or cat == .Pd or cat == .Ps or
-                cat == .Pe or cat == .Pi or cat == .Pf or cat == .Po;
-        },
-        .Space_Separator, .Zs => isInCategory(cp, .Zs),
-        .Control, .Cc => isInCategory(cp, .Cc),
-        else => false,
+        .Letter, .L => c == .Lu or c == .Ll or c == .Lt or c == .Lm or c == .Lo,
+        .Cased_Letter, .LC => c == .Lu or c == .Ll or c == .Lt,
+        .Lowercase_Letter, .Ll => c == .Ll,
+        .Uppercase_Letter, .Lu => c == .Lu,
+        .Titlecase_Letter, .Lt => c == .Lt,
+        .Modifier_Letter, .Lm => c == .Lm,
+        .Other_Letter, .Lo => c == .Lo,
+        .Mark, .M => c == .Mn or c == .Mc or c == .Me,
+        .Nonspacing_Mark, .Mn => c == .Mn,
+        .Spacing_Mark, .Mc => c == .Mc,
+        .Enclosing_Mark, .Me => c == .Me,
+        .Number, .N => c == .Nd or c == .Nl or c == .No,
+        .Decimal_Number, .Nd => c == .Nd,
+        .Letter_Number, .Nl => c == .Nl,
+        .Other_Number, .No => c == .No,
+        .Punctuation, .P => c == .Pc or c == .Pd or c == .Ps or c == .Pe or c == .Pi or c == .Pf or c == .Po,
+        .Connector_Punctuation, .Pc => c == .Pc,
+        .Dash_Punctuation, .Pd => c == .Pd,
+        .Open_Punctuation, .Ps => c == .Ps,
+        .Close_Punctuation, .Pe => c == .Pe,
+        .Initial_Punctuation, .Pi => c == .Pi,
+        .Final_Punctuation, .Pf => c == .Pf,
+        .Other_Punctuation, .Po => c == .Po,
+        .Symbol, .S => c == .Sm or c == .Sc or c == .Sk or c == .So,
+        .Math_Symbol, .Sm => c == .Sm,
+        .Currency_Symbol, .Sc => c == .Sc,
+        .Modifier_Symbol, .Sk => c == .Sk,
+        .Other_Symbol, .So => c == .So,
+        .Separator, .Z => c == .Zs or c == .Zl or c == .Zp,
+        .Space_Separator, .Zs => c == .Zs,
+        .Line_Separator, .Zl => c == .Zl,
+        .Paragraph_Separator, .Zp => c == .Zp,
+        .Other, .C => c == .Cc or c == .Cf or c == .Cs or c == .Co or c == .Cn,
+        .Control, .Cc => c == .Cc,
+        .Format, .Cf => c == .Cf,
+        .Surrogate, .Cs => c == .Cs,
+        .Private_Use, .Co => c == .Co,
+        .Not_Assigned, .Cn => c == .Cn,
     };
+}
+
+// ===== Script / Script_Extensions / binary properties (Unicode 17.0.0) =======
+
+const prop_data = @import("unicode_prop_data.zig");
+
+/// Like `decodeUtf8` but also accepts a lone surrogate encoded as 3-byte WTF-8
+/// (`0xED 0xA0–0xBF 0x80–0xBF`). A `/u` regex classifies a lone surrogate as its
+/// own code point (e.g. `\P{L}` matches one), and `String.fromCodePoint(0xD800)`
+/// produces exactly that encoding, so property matching must decode it.
+pub fn decodeUtf8Lenient(bytes: []const u8) ?struct { codepoint: Codepoint, len: u3 } {
+    if (decodeUtf8(bytes)) |d| {
+        return .{ .codepoint = d.codepoint, .len = d.len };
+    } else |_| {}
+    if (bytes.len >= 3 and bytes[0] == 0xED and (bytes[1] & 0xC0) == 0x80 and (bytes[2] & 0xC0) == 0x80) {
+        const cp = (@as(Codepoint, bytes[0] & 0x0F) << 12) |
+            (@as(Codepoint, bytes[1] & 0x3F) << 6) |
+            (bytes[2] & 0x3F);
+        if (cp >= 0xD800 and cp <= 0xDFFF) return .{ .codepoint = cp, .len = 3 };
+    }
+    return null;
+}
+
+/// A resolved `\p{...}` operand: a General_Category, a Script, a
+/// Script_Extensions, or a binary property.
+pub const PropSpec = union(enum) {
+    gc: UnicodeProperty,
+    script: u16,
+    script_extensions: u16,
+    binary: prop_data.BinaryProp,
+};
+
+/// Resolve a `\p{lhs=rhs}` (or lone `\p{name}`) operand to a PropSpec, matching
+/// the spec's UnicodeMatchProperty / LoneUnicodePropertyNameOrValue. `lhs` is
+/// null for the lone form.
+pub fn resolveProperty(lhs: ?[]const u8, name: []const u8, strict_aliases: bool) ?PropSpec {
+    if (lhs) |l| {
+        if (eqi(l, "gc") or eqi(l, "General_Category"))
+            return if (unicodePropertyFromString(name)) |p| .{ .gc = p } else null;
+        if (eqi(l, "sc") or eqi(l, "Script"))
+            return if (scriptIdFromString(name)) |id| .{ .script = id } else null;
+        if (eqi(l, "scx") or eqi(l, "Script_Extensions"))
+            return if (scriptIdFromString(name)) |id| .{ .script_extensions = id } else null;
+        if (!strict_aliases) {
+            if (looseEquals(l, "General_Category"))
+                return if (unicodePropertyFromStringLoose(name)) |p| .{ .gc = p } else null;
+            if (looseEquals(l, "Script"))
+                return if (scriptIdFromStringLoose(name)) |id| .{ .script = id } else null;
+            if (looseEquals(l, "Script_Extensions"))
+                return if (scriptIdFromStringLoose(name)) |id| .{ .script_extensions = id } else null;
+        }
+        return null;
+    }
+    // Lone form: a binary property name, a General_Category value, or a script
+    // shorthand. Use Script_Extensions for bare scripts, which matches common
+    // PCRE/Rust-regex behavior and handles shared/inherited marks naturally.
+    if (binaryPropertyFromString(name)) |bp| return .{ .binary = bp };
+    if (unicodePropertyFromString(name)) |p| return .{ .gc = p };
+    if (scriptIdFromString(name)) |id| return .{ .script_extensions = id };
+    if (!strict_aliases) {
+        if (binaryPropertyFromStringLoose(name)) |bp| return .{ .binary = bp };
+        if (unicodePropertyFromStringLoose(name)) |p| return .{ .gc = p };
+        if (scriptIdFromStringLoose(name)) |id| return .{ .script_extensions = id };
+    }
+    return null;
+}
+
+fn eqi(a: []const u8, b: []const u8) bool {
+    return std.mem.eql(u8, a, b);
+}
+
+fn looseChar(c: u8) ?u8 {
+    if (std.ascii.isAlphanumeric(c)) return std.ascii.toLower(c);
+    return switch (c) {
+        '_', '-', ' ' => null,
+        else => c,
+    };
+}
+
+fn looseEquals(a: []const u8, b: []const u8) bool {
+    var ai: usize = 0;
+    var bi: usize = 0;
+    while (true) {
+        while (ai < a.len and looseChar(a[ai]) == null) ai += 1;
+        while (bi < b.len and looseChar(b[bi]) == null) bi += 1;
+        if (ai >= a.len or bi >= b.len) return ai >= a.len and bi >= b.len;
+        const ac = looseChar(a[ai]) orelse unreachable;
+        const bc = looseChar(b[bi]) orelse unreachable;
+        if (ac != bc) return false;
+        ai += 1;
+        bi += 1;
+    }
+}
+
+fn unicodePropertyFromString(name: []const u8) ?UnicodeProperty {
+    return UnicodeProperty.fromString(name);
+}
+
+fn unicodePropertyFromStringLoose(name: []const u8) ?UnicodeProperty {
+    if (unicodePropertyFromString(name)) |p| return p;
+    const info = @typeInfo(UnicodeProperty).@"enum";
+    if (@hasField(@TypeOf(info), "field_names")) {
+        inline for (info.field_names) |field_name| {
+            if (looseEquals(name, field_name)) return @field(UnicodeProperty, field_name);
+        }
+    } else {
+        inline for (info.fields) |field| {
+            if (looseEquals(name, field.name)) return @field(UnicodeProperty, field.name);
+        }
+    }
+    return null;
+}
+
+fn binaryPropertyFromString(name: []const u8) ?prop_data.BinaryProp {
+    return prop_data.binaryFromName(name);
+}
+
+fn binaryPropertyFromStringLoose(name: []const u8) ?prop_data.BinaryProp {
+    if (binaryPropertyFromString(name)) |bp| return bp;
+    const info = @typeInfo(prop_data.BinaryProp).@"enum";
+    if (@hasField(@TypeOf(info), "field_names")) {
+        inline for (info.field_names) |field_name| {
+            if (looseEquals(name, field_name)) return @field(prop_data.BinaryProp, field_name);
+        }
+    } else {
+        inline for (info.fields) |field| {
+            if (looseEquals(name, field.name)) return @field(prop_data.BinaryProp, field.name);
+        }
+    }
+    return null;
+}
+
+fn canonicalAliasFromLoose(name: []const u8, buf: *[128]u8) ?[]const u8 {
+    var out: usize = 0;
+    var word_start = true;
+    var saw_sep = false;
+    for (name) |c| {
+        if (c == '_' or c == '-' or c == ' ') {
+            saw_sep = out > 0;
+            word_start = true;
+            continue;
+        }
+        if (!std.ascii.isAlphanumeric(c)) return null;
+        if (saw_sep) {
+            if (out >= buf.len) return null;
+            buf[out] = '_';
+            out += 1;
+            saw_sep = false;
+        }
+        if (out >= buf.len) return null;
+        buf[out] = if (word_start) std.ascii.toUpper(c) else std.ascii.toLower(c);
+        out += 1;
+        word_start = false;
+    }
+    return buf[0..out];
+}
+
+fn scriptIdFromString(name: []const u8) ?u16 {
+    return prop_data.scriptId(name);
+}
+
+fn scriptIdFromStringLoose(name: []const u8) ?u16 {
+    if (prop_data.scriptId(name)) |id| return id;
+    var canonical_buf: [128]u8 = undefined;
+    if (canonicalAliasFromLoose(name, &canonical_buf)) |canonical| {
+        if (prop_data.scriptId(canonical)) |id| return id;
+    }
+    return null;
+}
+
+/// The Script value of a codepoint (Unknown when not in any explicit range).
+pub fn scriptOf(cp: Codepoint) u16 {
+    const ranges = prop_data.sc_ranges;
+    var lo: usize = 0;
+    var hi: usize = ranges.len;
+    while (lo < hi) {
+        const mid = lo + (hi - lo) / 2;
+        const r = ranges[mid];
+        if (cp < r.lo) hi = mid else if (cp > r.hi) lo = mid + 1 else return r.sc;
+    }
+    return prop_data.unknown_script;
+}
+
+fn matchScriptExtensions(cp: Codepoint, sc: u16) bool {
+    const ranges = prop_data.scx_ranges;
+    var lo: usize = 0;
+    var hi: usize = ranges.len;
+    while (lo < hi) {
+        const mid = lo + (hi - lo) / 2;
+        const r = ranges[mid];
+        if (cp < r.lo) {
+            hi = mid;
+        } else if (cp > r.hi) {
+            lo = mid + 1;
+        } else {
+            for (prop_data.scx_pool[r.start .. r.start + r.len]) |id| if (id == sc) return true;
+            return false;
+        }
+    }
+    // Codepoints not listed in ScriptExtensions inherit Script_Extensions = { Script }.
+    return scriptOf(cp) == sc;
+}
+
+fn inRanges(cp: Codepoint, ranges: []const prop_data.R) bool {
+    var lo: usize = 0;
+    var hi: usize = ranges.len;
+    while (lo < hi) {
+        const mid = lo + (hi - lo) / 2;
+        const r = ranges[mid];
+        if (cp < r.lo) hi = mid else if (cp > r.hi) lo = mid + 1 else return true;
+    }
+    return false;
+}
+
+fn matchBinary(cp: Codepoint, bp: prop_data.BinaryProp) bool {
+    return switch (bp) {
+        .ASCII => cp <= 0x7F,
+        .Any => true,
+        .Assigned => getGeneralCategory(cp) != .Cn,
+        else => inRanges(cp, prop_data.binaryRanges(bp)),
+    };
+}
+
+/// ECMAScript IdentifierStart for RegExp group names: Unicode ID_Start plus
+/// `$` and `_` (both allowed by IdentifierName but not by Unicode ID_Start).
+pub fn isIdentifierStart(cp: Codepoint) bool {
+    return cp == '$' or cp == '_' or matchBinary(cp, .ID_Start);
+}
+
+/// ECMAScript IdentifierContinue for RegExp group names: Unicode ID_Continue
+/// plus `$`, U+200C ZERO WIDTH NON-JOINER, and U+200D ZERO WIDTH JOINER.
+pub fn isIdentifierContinue(cp: Codepoint) bool {
+    return cp == '$' or cp == 0x200C or cp == 0x200D or matchBinary(cp, .ID_Continue);
+}
+
+/// Match a codepoint against any resolved `\p{...}` operand.
+pub fn matchesSpec(cp: Codepoint, spec: PropSpec) bool {
+    return switch (spec) {
+        .gc => |p| matchesProperty(cp, p),
+        .script => |id| scriptOf(cp) == id,
+        .script_extensions => |id| matchScriptExtensions(cp, id),
+        .binary => |bp| matchBinary(cp, bp),
+    };
+}
+
+/// Stateful property matcher for repeated scans. Generated Test262 property
+/// escape tests feed code points in ascending order, so reusing the current
+/// Unicode range avoids doing a fresh binary search for every code point.
+pub const SpecMatcher = struct {
+    spec: PropSpec,
+    gc_idx: usize = 0,
+    sc_idx: usize = 0,
+    scx_idx: usize = 0,
+    binary_idx: usize = 0,
+
+    pub fn init(spec: PropSpec) SpecMatcher {
+        return .{ .spec = spec };
+    }
+
+    pub fn matches(self: *SpecMatcher, cp: Codepoint) bool {
+        return switch (self.spec) {
+            .gc => |p| matchesCategory(self.generalCategoryOf(cp), p),
+            .script => |id| self.scriptOf(cp) == id,
+            .script_extensions => |id| self.matchScriptExtensions(cp, id),
+            .binary => |bp| self.matchBinary(cp, bp),
+        };
+    }
+
+    fn generalCategoryOf(self: *SpecMatcher, cp: Codepoint) GeneralCategory {
+        const ranges = &gc_data.gc_ranges;
+        if (cachedGcRangeIndex(ranges, &self.gc_idx, cp)) |idx| return ranges[idx].cat;
+        return .Cn;
+    }
+
+    fn scriptOf(self: *SpecMatcher, cp: Codepoint) u16 {
+        const ranges = &prop_data.sc_ranges;
+        if (cachedScRangeIndex(ranges, &self.sc_idx, cp)) |idx| return ranges[idx].sc;
+        return prop_data.unknown_script;
+    }
+
+    fn matchScriptExtensions(self: *SpecMatcher, cp: Codepoint, sc: u16) bool {
+        const ranges = &prop_data.scx_ranges;
+        if (cachedScxRangeIndex(ranges, &self.scx_idx, cp)) |idx| {
+            const r = ranges[idx];
+            for (prop_data.scx_pool[r.start .. r.start + r.len]) |id| if (id == sc) return true;
+            return false;
+        }
+        return self.scriptOf(cp) == sc;
+    }
+
+    fn matchBinary(self: *SpecMatcher, cp: Codepoint, bp: prop_data.BinaryProp) bool {
+        return switch (bp) {
+            .ASCII => cp <= 0x7F,
+            .Any => true,
+            .Assigned => self.generalCategoryOf(cp) != .Cn,
+            else => cachedBinaryRangeContains(prop_data.binaryRanges(bp), &self.binary_idx, cp),
+        };
+    }
+};
+
+fn cachedGcRangeIndex(ranges: []const gc_data.GcRange, idx: *usize, cp: Codepoint) ?usize {
+    if (cachedRangeIndexStartEnd(ranges, idx, cp)) |i| return i;
+    return null;
+}
+
+fn cachedScRangeIndex(ranges: []const prop_data.ScRange, idx: *usize, cp: Codepoint) ?usize {
+    if (cachedRangeIndexLoHi(prop_data.ScRange, ranges, idx, cp)) |i| return i;
+    return null;
+}
+
+fn cachedScxRangeIndex(ranges: []const prop_data.ScxRange, idx: *usize, cp: Codepoint) ?usize {
+    if (cachedRangeIndexLoHi(prop_data.ScxRange, ranges, idx, cp)) |i| return i;
+    return null;
+}
+
+fn cachedBinaryRangeContains(ranges: []const prop_data.R, idx: *usize, cp: Codepoint) bool {
+    return cachedRangeIndexLoHi(prop_data.R, ranges, idx, cp) != null;
+}
+
+fn cachedRangeIndexStartEnd(ranges: []const gc_data.GcRange, idx: *usize, cp: Codepoint) ?usize {
+    if (ranges.len == 0) return null;
+    if (idx.* >= ranges.len) idx.* = ranges.len - 1;
+    var i = idx.*;
+    const cur = ranges[i];
+    if (cp >= cur.start and cp <= cur.end) return i;
+    if (cp < cur.start) {
+        if (i == 0) return null;
+        const prev = ranges[i - 1];
+        if (cp > prev.end) return null;
+        if (cp >= prev.start) {
+            idx.* = i - 1;
+            return i - 1;
+        }
+    }
+    if (cp > cur.end) {
+        while (i + 1 < ranges.len and cp > ranges[i].end) i += 1;
+        idx.* = i;
+        const r = ranges[i];
+        return if (cp >= r.start and cp <= r.end) i else null;
+    }
+    return binaryGcRangeIndex(ranges, idx, cp);
+}
+
+fn cachedRangeIndexLoHi(comptime Range: type, ranges: []const Range, idx: *usize, cp: Codepoint) ?usize {
+    if (ranges.len == 0) return null;
+    if (idx.* >= ranges.len) idx.* = ranges.len - 1;
+    var i = idx.*;
+    const cur = ranges[i];
+    if (cp >= cur.lo and cp <= cur.hi) return i;
+    if (cp < cur.lo) {
+        if (i == 0) return null;
+        const prev = ranges[i - 1];
+        if (cp > prev.hi) return null;
+        if (cp >= prev.lo) {
+            idx.* = i - 1;
+            return i - 1;
+        }
+    }
+    if (cp > cur.hi) {
+        while (i + 1 < ranges.len and cp > ranges[i].hi) i += 1;
+        idx.* = i;
+        const r = ranges[i];
+        return if (cp >= r.lo and cp <= r.hi) i else null;
+    }
+    return binaryLoHiRangeIndex(Range, ranges, idx, cp);
+}
+
+fn binaryGcRangeIndex(ranges: []const gc_data.GcRange, idx: *usize, cp: Codepoint) ?usize {
+    var lo: usize = 0;
+    var hi: usize = ranges.len;
+    while (lo < hi) {
+        const mid = lo + (hi - lo) / 2;
+        const r = ranges[mid];
+        if (cp < r.start) {
+            hi = mid;
+        } else if (cp > r.end) {
+            lo = mid + 1;
+        } else {
+            idx.* = mid;
+            return mid;
+        }
+    }
+    idx.* = @min(lo, ranges.len - 1);
+    return null;
+}
+
+fn binaryLoHiRangeIndex(comptime Range: type, ranges: []const Range, idx: *usize, cp: Codepoint) ?usize {
+    var lo: usize = 0;
+    var hi: usize = ranges.len;
+    while (lo < hi) {
+        const mid = lo + (hi - lo) / 2;
+        const r = ranges[mid];
+        if (cp < r.lo) {
+            hi = mid;
+        } else if (cp > r.hi) {
+            lo = mid + 1;
+        } else {
+            idx.* = mid;
+            return mid;
+        }
+    }
+    idx.* = @min(lo, ranges.len - 1);
+    return null;
 }
 
 test "Unicode categories" {
@@ -368,7 +848,7 @@ test "Unicode property matching" {
 // Edge case tests
 test "unicode: invalid UTF-8 sequences" {
     // Truncated multi-byte sequence
-    const truncated = [_]u8{ 0xC3 }; // Should be 2 bytes but only 1
+    const truncated = [_]u8{0xC3}; // Should be 2 bytes but only 1
     try std.testing.expectError(error.InvalidUtf8, decodeUtf8(&truncated));
 
     // Invalid continuation byte
@@ -432,12 +912,12 @@ test "unicode: round-trip encoding/decoding" {
 
     // Test various codepoints can be encoded and decoded back
     const test_codepoints = [_]Codepoint{
-        0x0000, 0x007F,        // ASCII boundaries
-        0x0080, 0x07FF,        // 2-byte boundaries
-        0x0800, 0xFFFF,        // 3-byte boundaries
-        0x10000, 0x10FFFF,     // 4-byte boundaries
-        'a', 'Z', '0', '9',    // Common ASCII
-        0x00E9, 0x20AC,        // Common non-ASCII
+        0x0000, 0x007F, // ASCII boundaries
+        0x0080, 0x07FF, // 2-byte boundaries
+        0x0800, 0xFFFF, // 3-byte boundaries
+        0x10000, 0x10FFFF, // 4-byte boundaries
+        'a', 'Z', '0', '9', // Common ASCII
+        0x00E9, 0x20AC, // Common non-ASCII
     };
 
     for (test_codepoints) |cp| {
@@ -557,14 +1037,14 @@ test "unicode: CJK and extended ranges" {
     try std.testing.expectEqual(GeneralCategory.Lo, getGeneralCategory(0x9FFF));
     try std.testing.expect(matchesProperty(0x4E00, .Letter));
 
-    // Hangul Syllables
+    // Hangul Syllables (block runs U+AC00..U+D7A3; U+D7A4..U+D7AF are unassigned)
     try std.testing.expectEqual(GeneralCategory.Lo, getGeneralCategory(0xAC00));
-    try std.testing.expectEqual(GeneralCategory.Lo, getGeneralCategory(0xD7AF));
+    try std.testing.expectEqual(GeneralCategory.Lo, getGeneralCategory(0xD7A3));
     try std.testing.expect(matchesProperty(0xAC00, .Letter));
 
-    // Arabic
-    try std.testing.expectEqual(GeneralCategory.Lo, getGeneralCategory(0x0600));
-    try std.testing.expect(matchesProperty(0x0600, .Letter));
+    // Arabic (U+0600 is the ARABIC NUMBER SIGN, a format char; use a real letter)
+    try std.testing.expectEqual(GeneralCategory.Lo, getGeneralCategory(0x0627)); // ARABIC LETTER ALEF
+    try std.testing.expect(matchesProperty(0x0627, .Letter));
 }
 
 // Stress and integration tests

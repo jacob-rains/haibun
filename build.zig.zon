@@ -39,7 +39,7 @@
     .dependencies = .{
         .regex = .{
             .url = "https://github.com/zig-utils/zig-regex/archive/main.tar.gz",
-            .hash = "zig_regex-0.1.1-omky0bjpBgA0ErSVuRVtEfBTEx9KwzCt1_OBtFzQtG70", // zig will provide this
+            .hash = "zig_regex-0.2.1-omky0RWyGgAzNOkfsXmYm-kBSWG2aoELeC0IwiirA1cz", // zig will provide this
         },
     },
 
