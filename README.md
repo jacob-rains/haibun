@@ -24,7 +24,7 @@ Haibun currently depends on [zig-regex](https://github.com/zig-utils/zig-regex) 
 and has no other dependencies.  Dependencies should be automatically installed during the build process.
 
 ## Building
-Haibun currently uses zig version 0.16.0.
+Haibun currently uses zig version 0.17.0.
 Haibun uses the zig build system for building and testing.  To build the library, run
 ```
 zig build
